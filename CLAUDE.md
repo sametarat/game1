@@ -1,0 +1,30 @@
+# oyun1 – Roblox oyunu
+
+## İletişim
+- Kullanıcıyla Türkçe konuş. Kod ve kod yorumları İngilizce olsun.
+- Büyük değişikliklerden (mimari, veri kaydı, satın alma sistemi) önce kısa bir plan sun ve onay al.
+
+## Proje yapısı (Rojo)
+- `src/server` → ServerScriptService, `src/client` → StarterPlayerScripts, `src/shared` → ReplicatedStorage.
+- Oyun mantığını (ekonomi, ödüller, tarifler) Roblox API'si kullanmadan `src/shared` altında saf modüller olarak yaz; böylece Lune ile test edilebilsin.
+- Tasarım kararları `docs/TASARIM.md` dosyasında. Bir özellik eklemeden önce oku, değiştirince güncelle.
+
+## Her adımın sonunda
+1. `stylua src` ile formatla.
+2. `selene src` ile lint et (`selene.toml` içinde `std = "roblox"`).
+3. `tests/` altındaki Lune testlerini çalıştır. Yeni mantık = yeni test.
+4. Anlamlı bir mesajla `git commit`, ardından `git push`.
+
+## Güvenlik ve sağlamlık
+- Sunucu otoritesi: para, eşya, satın alma ve ilerleme sadece sunucuda değişir. İstemciden gelen her RemoteEvent/RemoteFunction verisini doğrula; istemciye asla güvenme.
+- Veri kaydı: DataStore çağrılarını pcall ile sar, yeniden dene, oturum kilidi kullan (ProfileStore). Oyuncu çıkarken ve sunucu kapanırken kaydet.
+- Satın almalar: `MarketplaceService.ProcessReceipt` idempotent olmalı. `PurchaseGranted` sadece veri başarıyla kaydedildikten sonra dönsün.
+- API anahtarları ve şifreler asla repoya girmez. `ROBLOX_API_KEY` ortam değişkeninden okunur; `.env` dosyaları `.gitignore`'da.
+
+## Para kazanma kuralları (oyuncuların çoğu çocuk)
+- Robux ile alınan şansa dayalı her şeyde (yumurta, çark, sandık, şans artırıcı) satın almadan önce tüm olasılıkları yüzde olarak göster; toplamları %100 olsun.
+- Yanıltıcı arayüz yok: sahte geri sayım, gizli fiyat, yanlışlıkla satın aldıran buton yok.
+- Para harcamayan oyuncu da oyunu keyifle oynayabilmeli; satışlar hız, kozmetik ve kolaylık sağlasın.
+
+## Performans
+- Oyuncuların çoğu mobilde: arayüz her ekran boyutunda ölçeklensin, dokunmatik kontroller çalışsın, parça sayısı düşük tutulsun.
