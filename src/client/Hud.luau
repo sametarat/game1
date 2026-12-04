@@ -9,14 +9,15 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Inventory = require(ReplicatedStorage.Shared.Inventory)
-local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
-local Recipes = require(ReplicatedStorage.Shared.Recipes)
+local ClientStateTypes = require(ReplicatedStorage.Shared.ClientState)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Selection = require(ReplicatedStorage.Shared.Selection)
 local Tutorial = require(ReplicatedStorage.Shared.Tutorial)
 local Sfx = require(script.Parent.Sfx)
 local Ui = require(script.Parent.Ui)
 
-type ClientState = PlayerData.ClientState
+type ClientState = ClientStateTypes.ClientState
 
 export type Callbacks = {
 	onMix: (slotA: number, slotB: number) -> (),
@@ -400,8 +401,8 @@ function Hud.create(callbacks: Callbacks)
 	local shopPanel, shopList = makePanel("🛒 Ingredient Shop")
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = shopList })
 	local shopBuyButtons: { [string]: TextButton } = {}
-	for order, id in Recipes.Ingredients do
-		local info = Recipes.IngredientInfo[id]
+	for order, id in Catalog.Ingredients do
+		local info = Catalog.IngredientInfo[id]
 		local row = rowFrame(shopList, order)
 		local swatch = Ui.make("Frame", {
 			Size = UDim2.fromOffset(36, 36),
@@ -452,7 +453,7 @@ function Hud.create(callbacks: Callbacks)
 		local inventory = if state then state.inventory else {}
 		for index, box in { boxA, boxB } do
 			local id = inventory[selected[index] or 0]
-			local info = id and Recipes.IngredientInfo[id]
+			local info = id and Catalog.IngredientInfo[id]
 			box.Text = if info then info.icon else "?"
 			box.BackgroundColor3 = if info
 				then Ui.rgb(info.color):Lerp(Color3.new(0, 0, 0), 0.35)
@@ -474,7 +475,7 @@ function Hud.create(callbacks: Callbacks)
 			local iconLabel = button:FindFirstChild("Icon") :: TextLabel
 			local nameLabel = button:FindFirstChild("Name") :: TextLabel
 			if id then
-				local info = Recipes.IngredientInfo[id]
+				local info = Catalog.IngredientInfo[id]
 				iconLabel.Text = info.icon
 				nameLabel.Text = info.displayName
 				button.BackgroundColor3 = Ui.rgb(info.color):Lerp(Color3.new(0, 0, 0), 0.35)
@@ -501,8 +502,8 @@ function Hud.create(callbacks: Callbacks)
 		elseif #selected < 2 then
 			statusLabel.Text = "Tap two ingredients, then mix at the cauldron"
 		else
-			local a = Recipes.IngredientInfo[state.inventory[selected[1]]]
-			local b = Recipes.IngredientInfo[state.inventory[selected[2]]]
+			local a = Catalog.IngredientInfo[state.inventory[selected[1]]]
+			local b = Catalog.IngredientInfo[state.inventory[selected[2]]]
 			statusLabel.Text = string.format("%s + %s = ???", a.displayName, b.displayName)
 		end
 	end
@@ -517,7 +518,7 @@ function Hud.create(callbacks: Callbacks)
 			table.insert(ids, id)
 		end
 		table.sort(ids, function(x, y)
-			return Recipes.Results[x].displayName < Recipes.Results[y].displayName
+			return Catalog.Results[x].displayName < Catalog.Results[y].displayName
 		end)
 		if #ids == 0 then
 			Ui.label({
@@ -530,7 +531,7 @@ function Hud.create(callbacks: Callbacks)
 			return
 		end
 		for order, id in ids do
-			local info = Recipes.Results[id]
+			local info = Catalog.Results[id]
 			local count = state.collection[id]
 			local row = rowFrame(itemsList, order)
 			Ui.label({
@@ -564,7 +565,7 @@ function Hud.create(callbacks: Callbacks)
 				callbacks.onEquip(if isEquipped then "" else id)
 			end)
 			-- Two taps to sell, so nothing is sold by accident.
-			local sellText = string.format("Sell +%d 🪙", info.sellValue)
+			local sellText = string.format("Sell +%d 🪙", state.sellValues[id] or 0)
 			local sell = Ui.button({
 				Size = UDim2.fromOffset(134, 40),
 				AnchorPoint = Vector2.new(1, 0.5),
@@ -598,7 +599,7 @@ function Hud.create(callbacks: Callbacks)
 	local function renderBook()
 		clearList(bookList)
 		local discovered = if state then state.discovered else {}
-		local entries = Recipes.getBookEntries(discovered)
+		local entries = Catalog.getBookEntries(discovered, if state then state.recipeCount else 0)
 		local found = 0
 		for order, entry in entries do
 			if entry.found then
@@ -612,7 +613,7 @@ function Hud.create(callbacks: Callbacks)
 			})
 			Ui.corner(cell, 10)
 			if entry.found and entry.resultId then
-				Ui.stroke(cell, RARITY_COLORS[Recipes.Results[entry.resultId].rarity], 2)
+				Ui.stroke(cell, RARITY_COLORS[Catalog.Results[entry.resultId].rarity], 2)
 			end
 			Ui.label({
 				Size = UDim2.new(1, -10, 0, 30),
@@ -640,7 +641,7 @@ function Hud.create(callbacks: Callbacks)
 	local function renderShop()
 		local coins = if state then state.coins else 0
 		for id, button in shopBuyButtons do
-			local affordable = coins >= Recipes.IngredientInfo[id].price
+			local affordable = coins >= Catalog.IngredientInfo[id].price
 			button.BackgroundColor3 = if affordable then Ui.Colors.good else Ui.Colors.slotEmpty
 		end
 	end
@@ -754,7 +755,7 @@ function Hud.create(callbacks: Callbacks)
 		nearCauldron = near
 		-- Arriving with nothing picked: pre-select a good pair (a new recipe if the bag has one).
 		if near and state and #selected < 2 and not state.isBrewing then
-			local pair = Tutorial.suggestPair(state.inventory, state.discovered)
+			local pair = Tutorial.suggestPair(state.inventory, state.guidePartners)
 			if pair then
 				selected = pair
 			end
@@ -887,12 +888,12 @@ function Hud.create(callbacks: Callbacks)
 	function hud.showResult(
 		outcome: { resultId: string, isNewDiscovery: boolean, reward: number, beginnersLuck: boolean? }
 	)
-		local info = Recipes.Results[outcome.resultId]
+		local info = Catalog.Results[outcome.resultId]
 		if not info then
 			hud.holdCoins(false)
 			return
 		end
-		local isGloop = outcome.resultId == Recipes.GLOOP
+		local isGloop = outcome.resultId == Catalog.GLOOP
 		resultTitle.Text = if isGloop then "Splat! Gloop!" else info.displayName .. "!"
 		rarityBand.Text = string.upper(info.rarity)
 		rarityBand.BackgroundColor3 = RARITY_COLORS[info.rarity]
@@ -953,7 +954,7 @@ function Hud.create(callbacks: Callbacks)
 		cauldronPanel.Visible = nearCauldron and not brewing and openPanel == nil
 		brewBar.Visible = brewing
 		if brewing then
-			local total = PlayerData.getBrewDuration(1)
+			local total = Config.BREW_SECONDS
 			local left = math.max(0, brewEndsAt - os.clock())
 			brewFill.Size = UDim2.fromScale(1 - left / total, 1)
 			statusLabel.Text = if left > 0 then string.format("Brewing... %ds", math.ceil(left)) else "Almost done..."

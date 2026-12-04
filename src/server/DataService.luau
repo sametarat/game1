@@ -3,12 +3,11 @@
 -- In Studio a mock store is used unless ServerScriptService has the attribute UseRealDataStore = true.
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
-local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
+local PlayerData = require(script.Parent.PlayerData)
 
 type Data = PlayerData.Data
 

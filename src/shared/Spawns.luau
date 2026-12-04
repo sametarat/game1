@@ -2,7 +2,7 @@
 -- Ingredient spawn point layout and scaling. Pure.
 
 local Config = if script then require(script.Parent.Config) else require("./Config")
-local Recipes = if script then require(script.Parent.Recipes) else require("./Recipes")
+local Catalog = if script then require(script.Parent.Catalog) else require("./Catalog")
 
 local Spawns = {}
 
@@ -30,9 +30,9 @@ end
 
 -- Picks an ingredient from a random number in [0, 1).
 function Spawns.pickIngredient(roll: number): string
-	local count = #Recipes.Ingredients
+	local count = #Catalog.Ingredients
 	local index = math.clamp(math.floor(roll * count) + 1, 1, count)
-	return Recipes.Ingredients[index]
+	return Catalog.Ingredients[index]
 end
 
 return Spawns

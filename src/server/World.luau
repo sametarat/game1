@@ -6,7 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Recipes = require(ReplicatedStorage.Shared.Recipes)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Spawns = require(ReplicatedStorage.Shared.Spawns)
 
 local World = {}
@@ -129,7 +129,7 @@ local function setIngredient(point: SpawnPoint, ingredient: string?)
 	local icon = part:FindFirstChild("Icon") :: BillboardGui?
 	local name = part:FindFirstChild("NameTag") :: BillboardGui?
 	if ingredient then
-		local info = Recipes.IngredientInfo[ingredient]
+		local info = Catalog.IngredientInfo[ingredient]
 		part.Color = rgb(info.color)
 		part.Transparency = 0
 	else
@@ -140,7 +140,7 @@ local function setIngredient(point: SpawnPoint, ingredient: string?)
 			gui.Enabled = ingredient ~= nil
 			local text = gui:FindFirstChildOfClass("TextLabel")
 			if text and ingredient then
-				local info = Recipes.IngredientInfo[ingredient]
+				local info = Catalog.IngredientInfo[ingredient]
 				text.Text = if gui == icon then info.icon else info.displayName
 			end
 		end

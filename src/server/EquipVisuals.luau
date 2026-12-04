@@ -4,7 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Recipes = require(ReplicatedStorage.Shared.Recipes)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 
 local EquipVisuals = {}
 
@@ -21,7 +21,7 @@ function EquipVisuals.apply(player: Player, resultId: string)
 		old:Destroy()
 	end
 
-	local info = Recipes.Results[resultId]
+	local info = Catalog.Results[resultId]
 	local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if resultId == "" or not info or not rootPart then
 		return

@@ -1,5 +1,5 @@
 local T = require("./TestLib")
-local Recipes = require("../src/shared/Recipes")
+local Recipes = require("./Recipes")
 
 return T.describe("Recipes", function()
 	T.it("has 10 ingredients, each with info", function()
@@ -27,7 +27,7 @@ return T.describe("Recipes", function()
 	T.it("every result has valid metadata", function()
 		for id, info in Recipes.Results do
 			T.expectTrue(info.kind == "Pet" or info.kind == "Gear", "kind for " .. id)
-			T.expectTrue(info.sellValue > 0, "sellValue for " .. id)
+			T.expectTrue(Recipes.getSellValue(id) > 0, "sellValue for " .. id)
 			T.expectTrue(Recipes.isIngredient(info.visual.base), "visual base for " .. id)
 		end
 	end)
@@ -53,7 +53,7 @@ return T.describe("Recipes", function()
 		T.expectEqual(r, Recipes.GLOOP)
 		T.expectEqual(k, nil)
 		T.expectEqual((Recipes.mix("Ice", "Ice")), Recipes.GLOOP)
-		T.expectTrue(Recipes.Results[Recipes.GLOOP].sellValue < Recipes.Results.PizzaCat.sellValue)
+		T.expectTrue(Recipes.getSellValue(Recipes.GLOOP) < Recipes.getSellValue("PizzaCat"))
 	end)
 
 	T.it("rejects invalid input (untrusted client data)", function()

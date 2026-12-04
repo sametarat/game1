@@ -7,7 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Recipes = require(ReplicatedStorage.Shared.Recipes)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Effects = require(script.Effects)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
@@ -62,7 +62,7 @@ hud = Hud.create({
 local showId = 0
 
 remote(R.BrewStarted).OnClientEvent:Connect(function(info: any)
-	if type(info) ~= "table" or not Recipes.isIngredient(info.a) or not Recipes.isIngredient(info.b) then
+	if type(info) ~= "table" or not Catalog.isIngredient(info.a) or not Catalog.isIngredient(info.b) then
 		return
 	end
 	local seconds = if type(info.seconds) == "number" then info.seconds else Config.BREW_SECONDS
@@ -108,7 +108,7 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 		return
 	end
 	showId += 1
-	local isGloop = outcome.resultId == Recipes.GLOOP
+	local isGloop = outcome.resultId == Catalog.GLOOP
 	Sfx.play(if isGloop then "gloop" else "explode")
 	Effects.reveal(outcome.resultId)
 	Effects.zoom(1.5)

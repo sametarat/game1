@@ -2,7 +2,7 @@
 -- Ingredient inventory: a compact list of ingredient ids (no holes, so it saves cleanly).
 -- Slot numbers are list positions 1..#inventory.
 
-local Recipes = if script then require(script.Parent.Recipes) else require("./Recipes")
+local Catalog = if script then require(script.Parent.Catalog) else require("./Catalog")
 
 local Inventory = {}
 
@@ -21,7 +21,7 @@ function Inventory.isValidSlot(inventory: { string }, slot: unknown): boolean
 end
 
 function Inventory.add(inventory: { string }, ingredientId: unknown): boolean
-	if not Recipes.isIngredient(ingredientId) or Inventory.isFull(inventory) then
+	if not Catalog.isIngredient(ingredientId) or Inventory.isFull(inventory) then
 		return false
 	end
 	table.insert(inventory, ingredientId :: string)
@@ -54,7 +54,7 @@ function Inventory.sanitize(inventory: unknown): { string }
 		if #clean >= Inventory.MAX_SLOTS then
 			break
 		end
-		if Recipes.isIngredient(item) then
+		if Catalog.isIngredient(item) then
 			table.insert(clean, item)
 		end
 	end

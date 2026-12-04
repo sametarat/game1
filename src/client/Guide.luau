@@ -5,10 +5,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
+local ClientStateTypes = require(ReplicatedStorage.Shared.ClientState)
 local Tutorial = require(ReplicatedStorage.Shared.Tutorial)
 
-type ClientState = PlayerData.ClientState
+type ClientState = ClientStateTypes.ClientState
 
 local Guide = {}
 
@@ -89,7 +89,7 @@ function Guide.start(
 				})
 			end
 		end
-		return Tutorial.pickTarget(state.inventory, candidates)
+		return Tutorial.pickTarget(state.inventory, candidates, state.guidePartners)
 	end
 
 	task.spawn(function()

@@ -1,6 +1,6 @@
 local T = require("./TestLib")
 local Spawns = require("../src/shared/Spawns")
-local Recipes = require("../src/shared/Recipes")
+local Recipes = require("./Recipes")
 
 return T.describe("Spawns", function()
 	T.it("scales with players: 2 per player, at least 10", function()

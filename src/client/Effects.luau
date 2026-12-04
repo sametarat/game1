@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local Recipes = require(ReplicatedStorage.Shared.Recipes)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 
 local Effects = {}
 
@@ -136,7 +136,7 @@ end
 function Effects.flyIngredient(ingredientId: string, delaySeconds: number)
 	local character = Players.LocalPlayer.Character
 	local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local info = Recipes.IngredientInfo[ingredientId]
+	local info = Catalog.IngredientInfo[ingredientId]
 	if not rootPart or not info or not liquid then
 		return
 	end
@@ -192,8 +192,8 @@ function Effects.brew(a: string, b: string, seconds: number)
 	end
 	localBrewing = true
 	setIntensity(true)
-	local colorA = rgb(Recipes.IngredientInfo[a].color)
-	local colorB = rgb(Recipes.IngredientInfo[b].color)
+	local colorA = rgb(Catalog.IngredientInfo[a].color)
+	local colorB = rgb(Catalog.IngredientInfo[b].color)
 	local t0 = os.clock()
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
@@ -232,7 +232,7 @@ function Effects.reveal(resultId: string)
 	light.Brightness = 10
 	tween(light, 1, { Brightness = 2 })
 
-	local info = Recipes.Results[resultId]
+	local info = Catalog.Results[resultId]
 	if not info then
 		return
 	end
@@ -252,7 +252,7 @@ function Effects.reveal(resultId: string)
 	if visual.effect == "Fire" or visual.effect == "Smoke" or visual.effect == "Sparkles" then
 		Instance.new(visual.effect :: any).Parent = model
 	end
-	local baseIcon = Recipes.IngredientInfo[visual.base]
+	local baseIcon = Catalog.IngredientInfo[visual.base]
 	if baseIcon then
 		local gui = Instance.new("BillboardGui")
 		gui.Size = UDim2.fromScale(4, 4)

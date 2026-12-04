@@ -12,8 +12,13 @@
 
 ## MVP içeriği
 - 10 temel malzeme: Cat, Rocket, Pizza, Volcano, Ghost, Skateboard, Ice, Lightning, Slime, Banana.
-- 30 tarif. Tarifler `src/shared/Recipes.luau` içinde saf veri olsun (anahtar = sıralanmış malzeme çifti). Bilinmeyen çiftler komik bir "Gloop" sonucu verir.
-- Tarif modülü (`src/shared/Recipes.luau`): 30 tarif = 29 farklı çift + 1 aynı malzeme çifti (Cat+Cat → Mega Cat). Toplam 55 olası çiftin geri kalanı Gloop verir.
+- 30 tarif = 29 farklı çift + 1 aynı malzeme çifti (Cat+Cat → Mega Cat). Anahtar sıralanmış malzeme çiftidir ("Cat+Rocket"). Toplam 55 olası çiftin geri kalanı komik bir "Gloop" sonucu verir.
+- **Tarifler gizli, sadece sunucuda:**
+  - `src/shared/Catalog.luau` (istemci de görür): malzeme ve sonuçların görünüm bilgileri (isim, ikon, renk, nadirlik, dükkân fiyatı, görsel) ve keşif ödülleri.
+  - `src/server/RecipeBook.luau` (sadece `ServerScriptService`): hangi çiftin hangi sonucu verdiği, satış fiyatları ve tarif kuralları. Oyuncu verisi kuralları da (`src/server/PlayerData.luau`) sunucuda.
+  - İstemci sadece şunları alır: oyuncunun kendi keşifleri (anahtar → sonuç), sahip olduğu sonuçların satış fiyatları ve toplam tarif sayısı. Keşfedilmeyenler "???" kalır.
+  - Bilinçli küçük sızıntılar: sonuç isimleri ve görsellerin temel malzemesi (ör. "Banana Rocket") ipucu verir. İlk karışımdan önce rehber için yalnızca çantadaki ilk malzemenin tarif ortakları gönderilir (`guidePartners`).
+  - `tests/secrecy.spec.luau`, istemcinin görebildiği kodda tarif tablosu olmadığını test eder.
 - Sonuçlar Pet ya da Gear olur. Her sonucun bir nadirliği vardır (Common / Rare / Epic).
 - Gloop, Keşif Defteri'ne sayılmaz ve keşif ödülü vermez.
 
@@ -55,7 +60,7 @@
   - Harita merkezinde büyük kazan (gövde ve neon yeşil sıvı, sadece 2 Part). Üstünde her yerden görünen "🧪 CAULDRON" yazısı var.
   - İstemci yeşil bir PointLight, kabarcık ve buhar parçacıkları ekler. Biri pişirirken kaynama hızlanır (sunucudaki `Active` niteliği).
 - **Karıştırma anı:** Sunucudaki pişirme süresi 5 sn olarak kalır. İstemci bu süreyi şöyle doldurur:
-  1. **Panel:** Kazana 16 stud yaklaşınca `[ikon] + [ikon] = ❓` paneli ve büyük MIX! butonu açılır. Hiç seçim yoksa yeni bir tarif oluşturan çift (yoksa ilk iki slot) önceden seçilir.
+  1. **Panel:** Kazana 16 stud yaklaşınca `[ikon] + [ikon] = ❓` paneli ve büyük MIX! butonu açılır. Hiç seçim yoksa ilk karışımda ipucuna göre bir tarif çifti, sonrasında ilk iki slot önceden seçilir.
   2. **Uçuş:** Malzemeler kazana uçar.
   3. **Çalkalanma:** Kazan sallanır, sıvının rengi iki malzemenin rengi arasında gidip gelir.
   4. **Geri sayım:** Ekranda büyük harflerle 3-2-1.
@@ -68,7 +73,7 @@
 - **Sesler:** Her aşamanın bir sesi var. Tüm ses ID'leri `src/shared/Sounds.luau` içinde; şimdilik yerleşik `rbxasset://sounds/...` yer tutucuları kullanılıyor. Creator Store ID'leri gelince değiştirilecek. Boş ID sessiz geçer.
 - **İlk 30 saniye:**
   - **Rehber:** Üstte `1/3 Grab 2 ingredients → 2/3 Go to the cauldron → 3/3 Mix!` yazar. İlk karışım başlayınca kaybolur.
-  - **Parlayan iz (Beam):** 1. adımda en yakın malzemeye gider. Çantada tek malzeme varsa onunla tarif oluşturan en yakın malzemeyi tercih eder. 2. adımda kazana gider.
+  - **Parlayan iz (Beam):** 1. adımda en yakın malzemeye gider. Çantada tek malzeme varsa, sunucunun gönderdiği ipucuna (`guidePartners`) göre onunla tarif oluşturan en yakın malzemeyi tercih eder. 2. adımda kazana gider.
   - **Beginner's luck:** Oyuncunun ilk karışımı tarif değilse (Gloop olacaksa), sunucu onu ilk malzemeyi içeren gerçek bir tarife çevirir. Keşif Defteri o tarifin gerçek malzemelerini kaydeder; ekranda "🍀 Beginner's luck!" yazar. Bu sadece bir kez olur.
 - **Netlik:**
   - Malzeme noktalarının üstünde büyük emoji ikonları var (🐱🚀🍕🌋👻🛹🧊⚡🟢🍌, `IngredientInfo.icon`); uzaktan görünür.

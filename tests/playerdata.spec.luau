@@ -1,6 +1,6 @@
 local T = require("./TestLib")
-local PlayerData = require("../src/shared/PlayerData")
-local Recipes = require("../src/shared/Recipes")
+local PlayerData = require("../src/server/PlayerData")
+local Recipes = require("./Recipes")
 local Config = require("../src/shared/Config")
 
 local function fresh()
@@ -144,7 +144,7 @@ return T.describe("PlayerData", function()
 		d.equipped = "PizzaCat"
 		local coins = d.coins
 		local value = PlayerData.sellResult(d, "PizzaCat") :: number
-		T.expectEqual(value, Recipes.Results.PizzaCat.sellValue)
+		T.expectEqual(value, Recipes.getSellValue("PizzaCat"))
 		T.expectEqual(d.equipped, "PizzaCat")
 		PlayerData.sellResult(d, "PizzaCat")
 		T.expectEqual(d.collection.PizzaCat, nil)

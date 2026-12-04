@@ -1,0 +1,19 @@
+--!strict
+-- Shape of the state snapshot the server sends to each client (StateUpdate remote).
+
+export type ClientState = {
+	coins: number,
+	inventory: { string },
+	collection: { [string]: number }, -- result id -> count
+	sellValues: { [string]: number }, -- result id -> coins, only for owned results
+	equipped: string,
+	discovered: { [string]: string }, -- recipe key -> result id, only this player's discoveries
+	recipeCount: number, -- total recipes, for the Discovery Book
+	completion: number, -- 0-100
+	totalMixes: number,
+	guidePartners: { string }, -- first-minute hint; empty after the first brew
+	isBrewing: boolean,
+	brewSecondsLeft: number,
+}
+
+return {}

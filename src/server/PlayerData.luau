@@ -2,9 +2,12 @@
 -- Player save data and every rule that changes it. Pure (no Roblox APIs), so it is tested with Lune.
 -- The server validates context (distance, rate limits, data loaded) and then calls these functions.
 
-local Config = if script then require(script.Parent.Config) else require("./Config")
-local Inventory = if script then require(script.Parent.Inventory) else require("./Inventory")
-local Recipes = if script then require(script.Parent.Recipes) else require("./Recipes")
+local Shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
+local Catalog = if Shared then require(Shared.Catalog) else require("../shared/Catalog")
+local ClientStateTypes = if Shared then require(Shared.ClientState) else require("../shared/ClientState")
+local Config = if Shared then require(Shared.Config) else require("../shared/Config")
+local Inventory = if Shared then require(Shared.Inventory) else require("../shared/Inventory")
+local RecipeBook = if script then require(script.Parent.RecipeBook) else require("./RecipeBook")
 
 local PlayerData = {}
 
@@ -36,17 +39,7 @@ export type BrewOutcome = {
 	beginnersLuck: boolean, -- first ever brew was upgraded from Gloop to a real recipe
 }
 
-export type ClientState = {
-	coins: number,
-	inventory: { string },
-	collection: { [string]: number },
-	equipped: string,
-	discovered: { [string]: boolean },
-	completion: number,
-	totalMixes: number,
-	isBrewing: boolean,
-	brewSecondsLeft: number,
-}
+export type ClientState = ClientStateTypes.ClientState
 
 function PlayerData.newTemplate(): Data
 	return {
@@ -73,7 +66,7 @@ function PlayerData.sanitize(data: Data)
 	local collection = {}
 	if type(data.collection) == "table" then
 		for id, count in data.collection do
-			if Recipes.Results[id] and isCount(count) and math.floor(count) > 0 then
+			if Catalog.isResult(id) and isCount(count) and math.floor(count) > 0 then
 				collection[id] = math.floor(count)
 			end
 		end
@@ -83,7 +76,7 @@ function PlayerData.sanitize(data: Data)
 	local discovered = {}
 	if type(data.discovered) == "table" then
 		for key, value in data.discovered do
-			if value == true and Recipes.isRecipeKey(key) then
+			if value == true and RecipeBook.isRecipeKey(key) then
 				discovered[key] = true
 			end
 		end
@@ -107,8 +100,8 @@ function PlayerData.sanitize(data: Data)
 		pending ~= nil
 		and (
 			type(pending) ~= "table"
-			or not Recipes.isIngredient(pending.a)
-			or not Recipes.isIngredient(pending.b)
+			or not Catalog.isIngredient(pending.a)
+			or not Catalog.isIngredient(pending.b)
 			or type(pending.id) ~= "number"
 		)
 	then
@@ -127,7 +120,7 @@ end
 
 -- Picking up a free ingredient from a spawn point.
 function PlayerData.collectIngredient(data: Data, ingredientId: unknown): (boolean, string?)
-	if not Recipes.isIngredient(ingredientId) then
+	if not Catalog.isIngredient(ingredientId) then
 		return false, "InvalidIngredient"
 	end
 	if Inventory.isFull(data.inventory) then
@@ -139,13 +132,13 @@ end
 
 -- Buying an ingredient with coins at the shop.
 function PlayerData.buyIngredient(data: Data, ingredientId: unknown): (boolean, string?)
-	if not Recipes.isIngredient(ingredientId) then
+	if not Catalog.isIngredient(ingredientId) then
 		return false, "InvalidIngredient"
 	end
 	if Inventory.isFull(data.inventory) then
 		return false, "InventoryFull"
 	end
-	local price = Recipes.IngredientInfo[ingredientId :: string].price
+	local price = Catalog.IngredientInfo[ingredientId :: string].price
 	if data.coins < price then
 		return false, "NotEnoughCoins"
 	end
@@ -188,7 +181,7 @@ function PlayerData.finishBrew(data: Data): BrewOutcome?
 	end
 	data.pendingBrew = nil
 
-	local resultId, recipeKey = Recipes.mix(pending.a, pending.b)
+	local resultId, recipeKey = RecipeBook.mix(pending.a, pending.b)
 	if not resultId then
 		-- Cannot happen after sanitize, but never crash or lose data over it: refund.
 		Inventory.add(data.inventory, pending.a)
@@ -200,7 +193,7 @@ function PlayerData.finishBrew(data: Data): BrewOutcome?
 	-- The Discovery Book records that recipe's real ingredients, so it never shows wrong info.
 	local beginnersLuck = false
 	if data.stats.totalMixes == 0 and recipeKey == nil then
-		local luckyId, luckyKey = Recipes.getBeginnerRecipe(pending.a, pending.b)
+		local luckyId, luckyKey = RecipeBook.getBeginnerRecipe(pending.a, pending.b)
 		if luckyId and luckyKey then
 			resultId, recipeKey = luckyId, luckyKey
 			beginnersLuck = true
@@ -217,7 +210,7 @@ function PlayerData.finishBrew(data: Data): BrewOutcome?
 			isNew = true
 			data.discovered[recipeKey] = true
 			data.stats.discoveries += 1
-			reward = Recipes.getDiscoveryReward(resultId)
+			reward = Catalog.getDiscoveryReward(resultId)
 			addCoins(data, reward)
 		end
 	else
@@ -235,7 +228,7 @@ end
 
 -- Sells one of a result. Returns the coins earned.
 function PlayerData.sellResult(data: Data, resultId: unknown): (number?, string?)
-	if type(resultId) ~= "string" or not Recipes.Results[resultId] then
+	if not Catalog.isResult(resultId) then
 		return nil, "InvalidResult"
 	end
 	local count = data.collection[resultId] or 0
@@ -250,7 +243,7 @@ function PlayerData.sellResult(data: Data, resultId: unknown): (number?, string?
 	else
 		data.collection[resultId] = count - 1
 	end
-	local value = Recipes.Results[resultId].sellValue
+	local value = RecipeBook.getSellValue(resultId)
 	addCoins(data, value)
 	return value, nil
 end
@@ -261,7 +254,7 @@ function PlayerData.equip(data: Data, resultId: unknown): (boolean, string?)
 		data.equipped = ""
 		return true, nil
 	end
-	if type(resultId) ~= "string" or not Recipes.Results[resultId] then
+	if not Catalog.isResult(resultId) then
 		return false, "InvalidResult"
 	end
 	if (data.collection[resultId] or 0) <= 0 then
@@ -272,15 +265,37 @@ function PlayerData.equip(data: Data, resultId: unknown): (boolean, string?)
 end
 
 -- Snapshot sent to the client. Copies tables so the client message never aliases save data.
+-- Reveals only what this player already knows: their own discoveries (key -> result), sell
+-- values of results they own, and the total recipe count. The recipe table stays on the server.
 function PlayerData.toClientState(data: Data, brewSecondsLeft: number?): ClientState
+	local discovered: { [string]: string } = {}
+	for key in data.discovered do
+		local resultId = RecipeBook.getResultForKey(key)
+		if resultId then
+			discovered[key] = resultId
+		end
+	end
+	local sellValues: { [string]: number } = {}
+	for resultId in data.collection do
+		sellValues[resultId] = RecipeBook.getSellValue(resultId)
+	end
+	-- First-minute guide hint only: which ingredients go with the first one in the bag.
+	-- Sent only before the first brew, so it reveals very little.
+	local guidePartners: { string } = {}
+	if data.stats.totalMixes == 0 and #data.inventory >= 1 then
+		guidePartners = RecipeBook.getPartners(data.inventory[1])
+	end
 	return {
 		coins = data.coins,
 		inventory = table.clone(data.inventory),
 		collection = table.clone(data.collection),
+		sellValues = sellValues,
 		equipped = data.equipped,
-		discovered = table.clone(data.discovered),
-		completion = Recipes.getCompletionPercent(data.discovered),
+		discovered = discovered,
+		recipeCount = RecipeBook.getRecipeCount(),
+		completion = RecipeBook.getCompletionPercent(data.discovered),
 		totalMixes = data.stats.totalMixes,
+		guidePartners = guidePartners,
 		isBrewing = data.pendingBrew ~= nil,
 		brewSecondsLeft = if data.pendingBrew then math.max(0, brewSecondsLeft or 0) else 0,
 	}

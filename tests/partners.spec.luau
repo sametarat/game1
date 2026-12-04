@@ -1,5 +1,5 @@
 local T = require("./TestLib")
-local Recipes = require("../src/shared/Recipes")
+local Recipes = require("./Recipes")
 
 return T.describe("Recipe partners and beginner recipe", function()
 	T.it("every ingredient has an emoji icon", function()

@@ -1,8 +1,8 @@
 --!strict
 -- First-minute guide: which step the player is on, where the guide trail points,
 -- and which two bag slots to pre-select at the cauldron. Pure.
-
-local Recipes = if script then require(script.Parent.Recipes) else require("./Recipes")
+-- The client does not know the recipe table; during the tutorial the server sends `partners`:
+-- the ingredients that make a recipe with the first ingredient in the bag.
 
 local Tutorial = {}
 
@@ -29,12 +29,12 @@ end
 export type Candidate = { id: any, ingredient: string, distance: number }
 
 -- Picks the spawn the guide trail should point at. With one ingredient in the bag it prefers
--- the nearest ingredient that makes a recipe with it; otherwise the nearest one.
-function Tutorial.pickTarget(bag: { string }, candidates: { Candidate }): any
-	local partners: { [string]: boolean } = {}
-	if #bag == 1 then
-		for _, p in Recipes.getPartners(bag[1]) do
-			partners[p] = true
+-- the nearest partner ingredient (from the server hint); otherwise the nearest one.
+function Tutorial.pickTarget(bag: { string }, candidates: { Candidate }, partners: { string }?): any
+	local partnerSet: { [string]: boolean } = {}
+	if #bag == 1 and partners then
+		for _, p in partners do
+			partnerSet[p] = true
 		end
 	end
 	local best, bestDistance = nil, math.huge
@@ -43,7 +43,7 @@ function Tutorial.pickTarget(bag: { string }, candidates: { Candidate }): any
 		if c.distance < bestDistance then
 			best, bestDistance = c.id, c.distance
 		end
-		if partners[c.ingredient] and c.distance < bestPartnerDistance then
+		if partnerSet[c.ingredient] and c.distance < bestPartnerDistance then
 			bestPartner, bestPartnerDistance = c.id, c.distance
 		end
 	end
@@ -51,25 +51,20 @@ function Tutorial.pickTarget(bag: { string }, candidates: { Candidate }): any
 end
 
 -- Two slots to pre-select when the player reaches the cauldron with nothing picked.
--- Prefers a pair that is a recipe the player has not discovered yet, then any recipe,
--- then simply the first two slots. Returns nil if the bag has fewer than two items.
-function Tutorial.suggestPair(bag: { string }, discovered: { [string]: boolean }): { number }?
+-- With a server hint, pairs slot 1 with a partner of it; otherwise the first two slots.
+-- Returns nil if the bag has fewer than two items.
+function Tutorial.suggestPair(bag: { string }, partners: { string }?): { number }?
 	if #bag < 2 then
 		return nil
 	end
-	local anyRecipe: { number }? = nil
-	for i = 1, #bag - 1 do
-		for j = i + 1, #bag do
-			local key = Recipes.makeKey(bag[i], bag[j])
-			if key and Recipes.isRecipeKey(key) then
-				if not discovered[key] then
-					return { i, j }
-				end
-				anyRecipe = anyRecipe or { i, j }
+	if partners then
+		for j = 2, #bag do
+			if table.find(partners, bag[j]) then
+				return { 1, j }
 			end
 		end
 	end
-	return anyRecipe or { 1, 2 }
+	return { 1, 2 }
 end
 
 return Tutorial

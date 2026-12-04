@@ -131,3 +131,30 @@ Tamamlandı; ayrıntılar ve Studio kontrol listesi yukarıdaki "5. adım – Oy
 1. Normal oynanışta (koşarak toplama, kazana gidip karıştırma) Output'ta hiç `[MovementCheck]` uyarısı çıkmamalı.
 2. Server görünümünde komut çubuğundan karakteri uzağa ışınla, örneğin `game.Players:GetPlayers()[1].Character:PivotTo(CFrame.new(0, 10, 0))`, ve hemen kazanda karıştırmayı dene. Eylem reddedilmeli ve uyarı loglanmalı. Birkaç saniye sonra tekrar denenince çalışmalı.
 3. Karakteri reset'le (öl ve yeniden doğ), ardından hemen bir malzeme topla. Reddedilmemeli.
+
+## G3 – Tarifleri sunucuya taşı (2026-12-05)
+
+**Yapılanlar**
+- `src/shared/Recipes.luau` ikiye bölündü:
+  - `src/shared/Catalog.luau` (istemci de görür): isim, ikon, renk, nadirlik, fiyat, görsel ve keşif ödülleri.
+  - `src/server/RecipeBook.luau` (sadece sunucu): tarif tablosu, satış fiyatları, tarif ortakları, Beginner's luck tarifi ve tamamlanma yüzdesi.
+- `PlayerData` sunucuya taşındı (`src/server/PlayerData.luau`). İstemci durum tipi `src/shared/ClientState.luau` dosyasında.
+- İstemciye giden durum artık sadece şunları içeriyor:
+  - Oyuncunun keşifleri (anahtar → sonuç).
+  - Sahip olduğu sonuçların satış fiyatları.
+  - Toplam tarif sayısı.
+  - İlk karışımdan önce rehber ipucu (`guidePartners`).
+- Keşif Defteri bulunanları sıralı gösteriyor, kalan kutular "???". Önceden sabit 30 kutu vardı.
+- Derlenen place dosyasında tarif tablosunun yalnızca `ServerScriptService.Server.RecipeBook` içinde olduğu doğrulandı.
+- Yeni test `tests/secrecy.spec.luau`:
+  - Catalog'da tarif arama fonksiyonu yok.
+  - İstemci veya shared kodunda "malzeme, malzeme, sonuç" üçlüsü geçmiyor.
+  - İstemci durumu sadece kendi keşiflerini içeriyor.
+- **Testler:** 70 test geçiyor.
+
+**Studio'da elle test**
+1. Play'de Explorer → ReplicatedStorage.Shared içinde `Recipes` ya da `PlayerData` olmamalı; `Catalog`, `ClientState`, `Tutorial` vb. olmalı.
+2. Keşif Defteri ilk açılışta 30 adet "???" göstermeli. Bir tarif bulunca o tarif başa gelmeli (isim ve malzemelerle), yüzde artmalı.
+3. Items panelinde "Sell +X" fiyatı görünmeli ve satınca coin tam o kadar artmalı.
+4. Rehberin izi, ilk malzemeden sonra yine onunla tarif oluşturan malzemeye gitmeli.
+5. 5. adım listesindeki karıştırma gösterisi aynen çalışmalı.

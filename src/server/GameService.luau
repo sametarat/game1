@@ -8,9 +8,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Inventory = require(ReplicatedStorage.Shared.Inventory)
-local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
+local PlayerData = require(script.Parent.PlayerData)
 local RateLimiter = require(ReplicatedStorage.Shared.RateLimiter)
-local Recipes = require(ReplicatedStorage.Shared.Recipes)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 
 local DataService = require(script.Parent.DataService)
 local EquipVisuals = require(script.Parent.EquipVisuals)
@@ -156,7 +156,7 @@ local function onCollect(player: Player, data: Data, spawnId: any)
 end
 
 local function onBuy(player: Player, data: Data, ingredientId: any)
-	if not Recipes.isIngredient(ingredientId) then
+	if not Catalog.isIngredient(ingredientId) then
 		return
 	end
 	if not isNear(player, World.getShopPosition()) then
@@ -192,7 +192,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 		sendState(player, data)
 		return
 	end
-	local info = Recipes.Results[outcome.resultId]
+	local info = Catalog.Results[outcome.resultId]
 	remotes.BrewResult:FireClient(player, {
 		resultId = outcome.resultId,
 		recipeKey = outcome.recipeKey,

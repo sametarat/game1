@@ -1,6 +1,6 @@
 -- Economy invariants: mixing and selling must never be an infinite coin loop.
 local T = require("./TestLib")
-local Recipes = require("../src/shared/Recipes")
+local Recipes = require("./Recipes")
 
 local function cheapestPairCost(): number
 	local cheapest = math.huge
@@ -16,18 +16,21 @@ return T.describe("Economy", function()
 			local a, b = string.match(key, "^(%a+)%+(%a+)$")
 			local cost = Recipes.getPairCost(a, b) :: number
 			local resultId = Recipes.getResultForKey(key) :: string
-			local sell = Recipes.Results[resultId].sellValue
+			local sell = Recipes.getSellValue(resultId)
 			T.expectTrue(sell >= 1, key .. " must sell for at least 1 coin")
 			T.expectTrue(sell < cost, string.format("%s sells for %d but costs %d", key, sell, cost))
 		end
 	end)
 
 	T.it("Gloop sells for less than any pair of ingredients", function()
-		local gloop = Recipes.Results[Recipes.GLOOP].sellValue
+		local gloop = Recipes.getSellValue(Recipes.GLOOP)
 		T.expectTrue(gloop < cheapestPairCost())
 		for id, info in Recipes.Results do
 			if id ~= Recipes.GLOOP then
-				T.expectTrue(gloop <= info.sellValue, "Gloop must be worth the least, but " .. id .. " is lower")
+				T.expectTrue(
+					gloop <= Recipes.getSellValue(id),
+					"Gloop must be worth the least, but " .. id .. " is lower"
+				)
 			end
 		end
 	end)
@@ -37,7 +40,7 @@ return T.describe("Economy", function()
 			for j = i, #Recipes.Ingredients do
 				local b = Recipes.Ingredients[j]
 				local resultId = Recipes.mix(a, b) :: string
-				local profit = Recipes.Results[resultId].sellValue - (Recipes.getPairCost(a, b) :: number)
+				local profit = Recipes.getSellValue(resultId) - (Recipes.getPairCost(a, b) :: number)
 				T.expectTrue(profit < 0, string.format("%s+%s gives profit %d", a, b, profit))
 			end
 		end

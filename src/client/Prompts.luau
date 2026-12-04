@@ -6,7 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Recipes = require(ReplicatedStorage.Shared.Recipes)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 
 export type Callbacks = {
 	onCollect: (spawnId: number) -> (),
@@ -34,7 +34,7 @@ local function watchSpawn(part: Instance, callbacks: Callbacks)
 	local prompt = makePrompt(part, "Pick up", "")
 	local function refresh()
 		local ingredient = part:GetAttribute("Ingredient")
-		local info = if type(ingredient) == "string" then Recipes.IngredientInfo[ingredient] else nil
+		local info = if type(ingredient) == "string" then Catalog.IngredientInfo[ingredient] else nil
 		prompt.Enabled = info ~= nil
 		prompt.ObjectText = if info then info.displayName else ""
 	end
