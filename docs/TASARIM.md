@@ -13,6 +13,9 @@
 ## MVP içeriği
 - 10 temel malzeme: Cat, Rocket, Pizza, Volcano, Ghost, Skateboard, Ice, Lightning, Slime, Banana.
 - 30 tarif. Tarifler `src/shared/Recipes.luau` içinde saf veri olsun (anahtar = sıralanmış malzeme çifti). Bilinmeyen çiftler komik bir "Gloop" sonucu verir.
+- Tarif modülü (`src/shared/Recipes.luau`): 30 tarif = 29 farklı çift + 1 aynı malzeme çifti (Cat+Cat → Mega Cat). Toplam 55 olası çiftin geri kalanı Gloop verir.
+- Sonuçlar Pet ya da Gear olur, nadirliğe göre satılır: Common 15, Rare 30, Epic 60 coin. Gloop 2 coin eder, Keşif Defteri'ne sayılmaz.
+- Malzeme fiyatları dükkânda 5–20 coin arası.
 - Keşif Defteri arayüzü: bulunanlar + "???" kutuları + tamamlanma yüzdesi.
 - Görseller: Sonuçlar temel modele parça/renk/boyut/parçacık efekti eklenerek üretilsin. Önce basit Part'larla yer tutucu, sonra Creator Store modelleri.
 

@@ -1,0 +1,220 @@
+--!strict
+-- Pure recipe data and mixing rules. No Roblox APIs, so it can be tested with Lune.
+
+local Recipes = {}
+
+export type ResultKind = "Pet" | "Gear"
+export type Rarity = "Common" | "Rare" | "Epic"
+export type RGB = { number } -- {r, g, b}, 0-255
+
+export type IngredientInfo = {
+	displayName: string,
+	price: number, -- shop price in coins
+	color: RGB,
+}
+
+export type ResultInfo = {
+	displayName: string,
+	kind: ResultKind,
+	rarity: Rarity,
+	sellValue: number, -- coins
+	-- Placeholder visual: base ingredient model, tinted and scaled, optional effect.
+	visual: { base: string, color: RGB, scale: number, effect: string? },
+}
+
+Recipes.GLOOP = "Gloop"
+
+-- Order here is the display order in the UI.
+Recipes.Ingredients = {
+	"Cat",
+	"Rocket",
+	"Pizza",
+	"Volcano",
+	"Ghost",
+	"Skateboard",
+	"Ice",
+	"Lightning",
+	"Slime",
+	"Banana",
+}
+
+Recipes.IngredientInfo = {
+	Cat = { displayName = "Cat", price = 10, color = { 255, 170, 80 } },
+	Rocket = { displayName = "Rocket", price = 15, color = { 220, 60, 60 } },
+	Pizza = { displayName = "Pizza", price = 8, color = { 250, 200, 90 } },
+	Volcano = { displayName = "Volcano", price = 20, color = { 120, 50, 30 } },
+	Ghost = { displayName = "Ghost", price = 15, color = { 235, 235, 255 } },
+	Skateboard = { displayName = "Skateboard", price = 10, color = { 60, 60, 70 } },
+	Ice = { displayName = "Ice", price = 8, color = { 150, 220, 255 } },
+	Lightning = { displayName = "Lightning", price = 20, color = { 255, 240, 60 } },
+	Slime = { displayName = "Slime", price = 8, color = { 110, 230, 90 } },
+	Banana = { displayName = "Banana", price = 5, color = { 255, 225, 70 } },
+} :: { [string]: IngredientInfo }
+
+local SELL_VALUE: { [Rarity]: number } = {
+	Common = 15,
+	Rare = 30,
+	Epic = 60,
+}
+
+local function result(
+	displayName: string,
+	kind: ResultKind,
+	rarity: Rarity,
+	base: string,
+	color: RGB,
+	scale: number,
+	effect: string?
+): ResultInfo
+	return {
+		displayName = displayName,
+		kind = kind,
+		rarity = rarity,
+		sellValue = SELL_VALUE[rarity],
+		visual = { base = base, color = color, scale = scale, effect = effect },
+	}
+end
+
+-- Keyed by result id.
+Recipes.Results = {
+	AstroCat = result("Astro Cat", "Pet", "Rare", "Cat", { 200, 200, 255 }, 1, "Sparkles"),
+	PizzaCat = result("Pizza Cat", "Pet", "Common", "Cat", { 250, 190, 80 }, 1),
+	GhostKitty = result("Ghost Kitty", "Pet", "Rare", "Cat", { 240, 240, 255 }, 1, "Smoke"),
+	SnowLeopard = result("Snow Leopard", "Pet", "Rare", "Cat", { 230, 245, 255 }, 1.2),
+	ZapCat = result("Zap Cat", "Pet", "Epic", "Cat", { 255, 240, 60 }, 1, "Sparkles"),
+	GooCat = result("Goo Cat", "Pet", "Common", "Cat", { 110, 230, 90 }, 1),
+	BananaCat = result("Banana Cat", "Pet", "Common", "Cat", { 255, 225, 70 }, 1),
+	SkaterCat = result("Skater Cat", "Pet", "Common", "Cat", { 255, 170, 80 }, 1),
+	LavaLion = result("Lava Lion", "Pet", "Epic", "Cat", { 230, 80, 20 }, 1.4, "Fire"),
+	MegaCat = result("Mega Cat", "Pet", "Rare", "Cat", { 255, 170, 80 }, 2),
+	DeliveryRocket = result("Delivery Rocket", "Gear", "Common", "Rocket", { 250, 200, 90 }, 1),
+	RocketBoard = result("Rocket Board", "Gear", "Rare", "Skateboard", { 220, 60, 60 }, 1, "Fire"),
+	PhantomJet = result("Phantom Jet", "Gear", "Epic", "Rocket", { 235, 235, 255 }, 1, "Smoke"),
+	ThunderRocket = result("Thunder Rocket", "Gear", "Epic", "Rocket", { 255, 240, 60 }, 1.2, "Sparkles"),
+	BananaRocket = result("Banana Rocket", "Gear", "Common", "Rocket", { 255, 225, 70 }, 1),
+	SteamCloud = result("Steam Cloud", "Pet", "Rare", "Ghost", { 200, 200, 200 }, 1.2, "Smoke"),
+	LavaPizza = result("Lava Pizza", "Gear", "Rare", "Pizza", { 230, 80, 20 }, 1, "Fire"),
+	HauntedPizza = result("Haunted Pizza", "Gear", "Common", "Pizza", { 200, 200, 255 }, 1, "Smoke"),
+	FrozenPizza = result("Frozen Pizza", "Gear", "Common", "Pizza", { 150, 220, 255 }, 1),
+	BananaPizza = result("Banana Pizza", "Gear", "Common", "Pizza", { 255, 225, 70 }, 1),
+	BananaPeelBoard = result("Banana Peel Board", "Gear", "Common", "Skateboard", { 255, 225, 70 }, 1),
+	BananaBlob = result("Banana Blob", "Pet", "Common", "Slime", { 255, 225, 70 }, 1),
+	EctoBlob = result("Ecto Blob", "Pet", "Rare", "Slime", { 170, 255, 170 }, 1, "Smoke"),
+	Slushie = result("Slushie", "Gear", "Common", "Ice", { 110, 230, 200 }, 1),
+	ElectroJelly = result("Electro Jelly", "Pet", "Rare", "Slime", { 255, 240, 60 }, 1, "Sparkles"),
+	ThunderDragon = result("Thunder Dragon", "Pet", "Epic", "Volcano", { 80, 80, 200 }, 1.5, "Sparkles"),
+	FrostSpirit = result("Frost Spirit", "Pet", "Rare", "Ghost", { 150, 220, 255 }, 1, "Sparkles"),
+	IceSkates = result("Ice Skates", "Gear", "Common", "Skateboard", { 150, 220, 255 }, 1),
+	HoverBoard = result("Hover Board", "Gear", "Epic", "Skateboard", { 255, 240, 60 }, 1, "Sparkles"),
+	MagmaSlug = result("Magma Slug", "Pet", "Rare", "Slime", { 230, 80, 20 }, 1, "Fire"),
+	[Recipes.GLOOP] = result("Gloop", "Pet", "Common", "Slime", { 140, 120, 90 }, 0.8),
+} :: { [string]: ResultInfo }
+-- Gloop is not a recipe: it is the fallback for unknown pairs and is worth less.
+Recipes.Results[Recipes.GLOOP].sellValue = 2
+
+-- Pairs are written in any order here; they are normalized into sorted keys below.
+local RECIPE_LIST: { { string } } = {
+	{ "Cat", "Rocket", "AstroCat" },
+	{ "Cat", "Pizza", "PizzaCat" },
+	{ "Cat", "Ghost", "GhostKitty" },
+	{ "Cat", "Ice", "SnowLeopard" },
+	{ "Cat", "Lightning", "ZapCat" },
+	{ "Cat", "Slime", "GooCat" },
+	{ "Cat", "Banana", "BananaCat" },
+	{ "Cat", "Skateboard", "SkaterCat" },
+	{ "Cat", "Volcano", "LavaLion" },
+	{ "Cat", "Cat", "MegaCat" },
+	{ "Rocket", "Pizza", "DeliveryRocket" },
+	{ "Rocket", "Skateboard", "RocketBoard" },
+	{ "Rocket", "Ghost", "PhantomJet" },
+	{ "Rocket", "Lightning", "ThunderRocket" },
+	{ "Rocket", "Banana", "BananaRocket" },
+	{ "Ice", "Volcano", "SteamCloud" },
+	{ "Pizza", "Volcano", "LavaPizza" },
+	{ "Pizza", "Ghost", "HauntedPizza" },
+	{ "Pizza", "Ice", "FrozenPizza" },
+	{ "Pizza", "Banana", "BananaPizza" },
+	{ "Skateboard", "Banana", "BananaPeelBoard" },
+	{ "Slime", "Banana", "BananaBlob" },
+	{ "Ghost", "Slime", "EctoBlob" },
+	{ "Ice", "Slime", "Slushie" },
+	{ "Lightning", "Slime", "ElectroJelly" },
+	{ "Lightning", "Volcano", "ThunderDragon" },
+	{ "Ghost", "Ice", "FrostSpirit" },
+	{ "Ice", "Skateboard", "IceSkates" },
+	{ "Lightning", "Skateboard", "HoverBoard" },
+	{ "Slime", "Volcano", "MagmaSlug" },
+}
+
+function Recipes.isIngredient(value: unknown): boolean
+	return type(value) == "string" and Recipes.IngredientInfo[value] ~= nil
+end
+
+-- Returns the order-independent key for a pair ("Cat+Rocket"), or nil if either value is not an ingredient.
+function Recipes.makeKey(a: unknown, b: unknown): string?
+	if not Recipes.isIngredient(a) or not Recipes.isIngredient(b) then
+		return nil
+	end
+	local x, y = a :: string, b :: string
+	if y < x then
+		x, y = y, x
+	end
+	return x .. "+" .. y
+end
+
+-- Recipe key -> result id.
+local RECIPES: { [string]: string } = {}
+local RECIPE_KEYS: { string } = {}
+for _, entry in RECIPE_LIST do
+	local key = Recipes.makeKey(entry[1], entry[2])
+	assert(key, "Recipe uses an unknown ingredient: " .. entry[1] .. " + " .. entry[2])
+	assert(RECIPES[key] == nil, "Duplicate recipe: " .. key)
+	assert(Recipes.Results[entry[3]], "Recipe has an unknown result: " .. entry[3])
+	RECIPES[key] = entry[3]
+	table.insert(RECIPE_KEYS, key)
+end
+table.sort(RECIPE_KEYS)
+
+-- Mixes two ingredients. Returns (resultId, recipeKey) for a known recipe,
+-- (GLOOP, nil) for a valid but unknown pair, or (nil, nil) for invalid input.
+function Recipes.mix(a: unknown, b: unknown): (string?, string?)
+	local key = Recipes.makeKey(a, b)
+	if not key then
+		return nil, nil
+	end
+	local resultId = RECIPES[key]
+	if resultId then
+		return resultId, key
+	end
+	return Recipes.GLOOP, nil
+end
+
+function Recipes.isRecipeKey(value: unknown): boolean
+	return type(value) == "string" and RECIPES[value] ~= nil
+end
+
+function Recipes.getResultForKey(key: string): string?
+	return RECIPES[key]
+end
+
+-- Sorted list of all recipe keys (for the Discovery Book).
+function Recipes.getRecipeKeys(): { string }
+	return table.clone(RECIPE_KEYS)
+end
+
+function Recipes.getRecipeCount(): number
+	return #RECIPE_KEYS
+end
+
+-- Discovery Book completion, 0-100 (rounded down). Ignores entries that are not real recipes.
+function Recipes.getCompletionPercent(discovered: { [string]: boolean }): number
+	local found = 0
+	for key, value in discovered do
+		if value == true and RECIPES[key] then
+			found += 1
+		end
+	end
+	return math.floor(found * 100 / #RECIPE_KEYS)
+end
+
+return Recipes

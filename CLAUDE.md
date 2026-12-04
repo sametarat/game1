@@ -12,6 +12,7 @@
 ## Her adımın sonunda
 1. `stylua src` ile formatla.
 2. `selene src` ile lint et (`selene.toml` içinde `std = "roblox"`).
+   - **GEÇİCİ OLARAK DEVRE DIŞI (2026-12-05):** Bu VPS'in sanal CPU'sunda `avx`/`pclmulqdq` yok; selene 0.33 Roblox std'yi indirirken `SIGILL` ile çöküyor (ağ erişimi sorunsuz). Çözüm: başka bir makinede `selene generate-roblox-std` ile üretilen `roblox.yml`'ı proje köküne eklemek veya VPS'te "host CPU" modunu açmak. Çözülünce bu notu sil ve lint'i yeniden çalıştır.
 3. `tests/` altındaki Lune testlerini çalıştır. Yeni mantık = yeni test.
 4. Anlamlı bir mesajla `git commit`, ardından `git push`.
 
