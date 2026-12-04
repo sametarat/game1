@@ -1,0 +1,123 @@
+--!strict
+-- Loads and saves player data with ProfileStore (session locked, autosaved).
+-- In Studio a mock store is used unless ServerScriptService has the attribute UseRealDataStore = true.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
+local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
+
+type Data = PlayerData.Data
+
+local STORE_NAME = "PlayerData_v1"
+
+local DataService = {}
+
+local useRealStore = not RunService:IsStudio() or ServerScriptService:GetAttribute("UseRealDataStore") == true
+local baseStore = ProfileStore.New(STORE_NAME, PlayerData.newTemplate())
+local store = if useRealStore then baseStore else baseStore.Mock
+
+if RunService:IsStudio() then
+	print(
+		if useRealStore
+			then "[DataService] Studio: using the REAL DataStore (UseRealDataStore = true)"
+			else "[DataService] Studio: using the MOCK DataStore (data resets when the test ends)"
+	)
+end
+
+local profiles: { [Player]: any } = {}
+local loadedCallbacks: { (Player, Data) -> () } = {}
+
+-- Runs callback for every player whose data finishes loading (and for players already loaded).
+function DataService.onLoaded(callback: (Player, Data) -> ())
+	table.insert(loadedCallbacks, callback)
+	for player, profile in profiles do
+		task.spawn(callback, player, profile.Data)
+	end
+end
+
+-- Returns the player's data only while the session is active on this server.
+function DataService.getData(player: Player): Data?
+	local profile = profiles[player]
+	if profile and profile:IsActive() then
+		return profile.Data
+	end
+	return nil
+end
+
+local function onPlayerAdded(player: Player)
+	local profile = store:StartSessionAsync("Player_" .. player.UserId, {
+		Cancel = function()
+			return player.Parent ~= Players
+		end,
+	})
+
+	if profile == nil then
+		-- Could not get the session (DataStore down or another server holds it too long).
+		if player.Parent == Players then
+			player:Kick("Could not load your data. Please rejoin in a moment.")
+		end
+		return
+	end
+
+	profile:AddUserId(player.UserId) -- GDPR
+	profile:Reconcile()
+	PlayerData.sanitize(profile.Data)
+
+	-- A brew still pending at load means the last server crashed mid-brew: finish it now.
+	PlayerData.finishBrew(profile.Data)
+
+	-- Runs synchronously right before the final save (leave, shutdown or another server taking over),
+	-- so a brew in progress is granted and saved instead of lost. Must not yield.
+	profile.OnLastSave:Connect(function()
+		PlayerData.finishBrew(profile.Data)
+	end)
+
+	profile.OnSessionEnd:Connect(function()
+		profiles[player] = nil
+		if player.Parent == Players then
+			player:Kick("Your data was opened on another server. Please rejoin.")
+		end
+	end)
+
+	if player.Parent ~= Players then
+		-- Left while loading.
+		profile:EndSession()
+		return
+	end
+
+	profiles[player] = profile
+	for _, callback in loadedCallbacks do
+		task.spawn(callback, player, profile.Data)
+	end
+end
+
+local function onPlayerRemoving(player: Player)
+	local profile = profiles[player]
+	if profile then
+		-- EndSession fires OnLastSave, which finishes any pending brew before saving.
+		profile:EndSession()
+	end
+end
+
+function DataService.start()
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
+
+	-- ProfileStore saves all active profiles on shutdown itself (firing OnLastSave first).
+	-- This extra hook covers the mock store, which skips the shutdown save, so the
+	-- in-memory data stays consistent too.
+	game:BindToClose(function()
+		for _, profile in profiles do
+			PlayerData.finishBrew(profile.Data)
+		end
+	end)
+end
+
+return DataService

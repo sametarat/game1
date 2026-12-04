@@ -1,0 +1,259 @@
+--!strict
+-- Remote handlers. Every request is rate limited, type checked, distance checked against the
+-- server-side character position, and then applied through the pure PlayerData rules.
+-- Nothing the client sends is trusted.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Inventory = require(ReplicatedStorage.Shared.Inventory)
+local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
+local RateLimiter = require(ReplicatedStorage.Shared.RateLimiter)
+local Recipes = require(ReplicatedStorage.Shared.Recipes)
+
+local DataService = require(script.Parent.DataService)
+local EquipVisuals = require(script.Parent.EquipVisuals)
+local World = require(script.Parent.World)
+
+type Data = PlayerData.Data
+
+local GameService = {}
+
+local MAX_RANGE = Config.INTERACT_RANGE + Config.RANGE_TOLERANCE
+local RATE_WARN_INTERVAL = 10 -- seconds between rate-limit warnings per player
+
+local NOTICE_TEXT: { [string]: string } = {
+	InventoryFull = "Your bag is full! Mix or sell something first.",
+	NotEnoughCoins = "Not enough coins.",
+	TooFar = "Get closer!",
+	AlreadyBrewing = "Your potion is still brewing!",
+	InvalidSlot = "Pick two ingredients to mix.",
+}
+
+local remotes: { [string]: RemoteEvent } = {}
+local limiters: { RateLimiter.RateLimiter } = {}
+local lastRateWarn: { [Player]: number } = {}
+-- Server-only brew timing; the pending brew itself lives in the save data.
+local activeBrews: { [Player]: { id: number, endsAt: number } } = {}
+
+local function createRemotes()
+	local folder = Instance.new("Folder")
+	folder.Name = "Remotes"
+	for _, name in Config.Remotes do
+		local remote = Instance.new("RemoteEvent")
+		remote.Name = name
+		remote.Parent = folder
+		remotes[name] = remote
+	end
+	folder.Parent = ReplicatedStorage
+end
+
+local function isNear(player: Player, position: Vector3): boolean
+	local character = player.Character
+	if not character then
+		return false
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not humanoid or humanoid.Health <= 0 or not rootPart then
+		return false
+	end
+	return (rootPart.Position - position).Magnitude <= MAX_RANGE
+end
+
+local function notify(player: Player, code: string?)
+	local text = code and NOTICE_TEXT[code]
+	if text then
+		remotes.Notice:FireClient(player, text)
+	end
+end
+
+local function sendState(player: Player, data: Data)
+	local brew = activeBrews[player]
+	local secondsLeft = if brew then brew.endsAt - os.clock() else 0
+	remotes.StateUpdate:FireClient(player, PlayerData.toClientState(data, secondsLeft))
+end
+
+local function refreshCauldron()
+	World.setCauldronActive(next(activeBrews) ~= nil)
+end
+
+-- Connects a client->server remote with rate limiting and a loaded-data check.
+local function bind(name: string, handler: (Player, Data, ...any) -> ())
+	local limits = Config.RateLimits[name]
+	local limiter = RateLimiter.new(limits.capacity, limits.refillPerSecond)
+	table.insert(limiters, limiter)
+
+	remotes[name].OnServerEvent:Connect(function(player: Player, ...: any)
+		if not limiter:allow(player) then
+			local now = os.clock()
+			if now - (lastRateWarn[player] or -math.huge) > RATE_WARN_INTERVAL then
+				lastRateWarn[player] = now
+				warn(string.format("[RateLimit] user %d is spamming %s", player.UserId, name))
+			end
+			return
+		end
+		local data = DataService.getData(player)
+		if not data then
+			return -- still loading or leaving
+		end
+		handler(player, data, ...)
+	end)
+end
+
+local function applyEquipVisual(player: Player, data: Data)
+	EquipVisuals.apply(player, data.equipped)
+end
+
+local function onCollect(player: Player, data: Data, spawnId: any)
+	local ingredient, position = World.getAvailableSpawn(spawnId)
+	if not ingredient or not position then
+		return -- already taken or invalid id
+	end
+	if not isNear(player, position) then
+		notify(player, "TooFar")
+		return
+	end
+	if Inventory.isFull(data.inventory) then
+		notify(player, "InventoryFull")
+		return
+	end
+	-- No yields between the checks above and here, so nobody else can take it in between.
+	local taken = World.takeIngredient(spawnId)
+	if taken then
+		PlayerData.collectIngredient(data, taken)
+		sendState(player, data)
+	end
+end
+
+local function onBuy(player: Player, data: Data, ingredientId: any)
+	if not Recipes.isIngredient(ingredientId) then
+		return
+	end
+	if not isNear(player, World.getShopPosition()) then
+		notify(player, "TooFar")
+		return
+	end
+	local ok, err = PlayerData.buyIngredient(data, ingredientId)
+	if not ok then
+		notify(player, err)
+	end
+	sendState(player, data)
+end
+
+local function finishTimedBrew(player: Player, data: Data, brewId: number)
+	local brew = activeBrews[player]
+	if brew and brew.id == brewId then
+		activeBrews[player] = nil
+		refreshCauldron()
+	end
+	-- If the session ended meanwhile, OnLastSave already granted the result.
+	if DataService.getData(player) ~= data then
+		return
+	end
+	local pending = data.pendingBrew
+	if not pending or pending.id ~= brewId then
+		return
+	end
+	local outcome = PlayerData.finishBrew(data)
+	if not outcome then
+		sendState(player, data)
+		return
+	end
+	local info = Recipes.Results[outcome.resultId]
+	remotes.BrewResult:FireClient(player, {
+		resultId = outcome.resultId,
+		recipeKey = outcome.recipeKey,
+		isNewDiscovery = outcome.isNewDiscovery,
+		reward = outcome.reward,
+	})
+	if outcome.isNewDiscovery then
+		-- This server only (MVP: no cross-server announcements).
+		remotes.Announcement:FireAllClients(
+			string.format("⭐ %s discovered %s for the first time!", player.DisplayName, info.displayName)
+		)
+	end
+	sendState(player, data)
+end
+
+local function onBrew(player: Player, data: Data, slotA: any, slotB: any)
+	if not isNear(player, World.getCauldronPosition()) then
+		notify(player, "TooFar")
+		return
+	end
+	local pending, err = PlayerData.startBrew(data, slotA, slotB)
+	if not pending then
+		notify(player, err)
+		sendState(player, data)
+		return
+	end
+	-- Each player has their own brew, so many players can use the cauldron at once.
+	local duration = PlayerData.getBrewDuration(1)
+	activeBrews[player] = { id = pending.id, endsAt = os.clock() + duration }
+	refreshCauldron()
+	sendState(player, data)
+	task.delay(duration, finishTimedBrew, player, data, pending.id)
+end
+
+local function onSell(player: Player, data: Data, resultId: any)
+	local wasEquipped = data.equipped
+	local value, err = PlayerData.sellResult(data, resultId)
+	if not value then
+		notify(player, err)
+		return
+	end
+	if data.equipped ~= wasEquipped then
+		applyEquipVisual(player, data)
+	end
+	sendState(player, data)
+end
+
+local function onEquip(player: Player, data: Data, resultId: any)
+	local ok = PlayerData.equip(data, resultId)
+	if ok then
+		applyEquipVisual(player, data)
+		sendState(player, data)
+	end
+end
+
+local function onRequestState(player: Player, data: Data)
+	sendState(player, data)
+end
+
+local function onLoaded(player: Player, data: Data)
+	sendState(player, data)
+	local function onCharacter(character: Model)
+		character:WaitForChild("HumanoidRootPart", 10)
+		if DataService.getData(player) == data then
+			applyEquipVisual(player, data)
+		end
+	end
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
+end
+
+function GameService.start()
+	createRemotes()
+	bind(Config.Remotes.CollectIngredient, onCollect)
+	bind(Config.Remotes.BuyIngredient, onBuy)
+	bind(Config.Remotes.Brew, onBrew)
+	bind(Config.Remotes.SellResult, onSell)
+	bind(Config.Remotes.Equip, onEquip)
+	bind(Config.Remotes.RequestState, onRequestState)
+
+	DataService.onLoaded(onLoaded)
+
+	Players.PlayerRemoving:Connect(function(player)
+		activeBrews[player] = nil
+		lastRateWarn[player] = nil
+		for _, limiter in limiters do
+			limiter:remove(player)
+		end
+		refreshCauldron()
+	end)
+end
+
+return GameService

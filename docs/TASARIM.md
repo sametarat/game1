@@ -26,8 +26,22 @@
 - Keşif Defteri arayüzü: bulunanlar + "???" kutuları + tamamlanma yüzdesi.
 - Görseller: Sonuçlar temel modele parça/renk/boyut/parçacık efekti eklenerek üretilsin. Önce basit Part'larla yer tutucu, sonra Creator Store modelleri.
 
+## Dünya ve kazan
+- **Malzeme noktaları:** Sayı oyuncu sayısına göre ölçeklenir: oyuncu başına 2, en az 10. Noktalar merkez çevresinde halkalar halinde dizilir. Toplanan nokta 5 saniye sonra rastgele bir malzemeyle yenilenir.
+- **Kazan:** Pişirme durumu oyuncu başınadır. Aynı kazanı birden fazla oyuncu aynı anda kullanabilir, ama her oyuncunun aynı anda tek bir pişirmesi olabilir. Pişme 5 saniye sürer. En az bir oyuncu pişirirken kazanda alev efekti görünür.
+- **Dükkân:** Malzemeler coin ile alınır. Yeni oyuncu 20 coin ile başlar.
+- **Etkileşim mesafesi:** İstemcide 12 stud. Sunucu gecikme payıyla 18 stud'a kadar kabul eder ve konumu her zaman kendi `HumanoidRootPart` kaydından okur.
+- **Sonuçlar:** Pet ve Gear'lar 10 slotluk malzeme envanterinden ayrı bir koleksiyonda adet olarak tutulur. Bir tanesi kuşanılabilir: Pet omzun yanında süzülür, Gear önde tutulur (karakter başına tek Part).
+
 ## Veri (ProfileStore)
-coins, envanter, keşfedilen tarifler, istatistikler (toplam karışım vb.).
+- **Alanlar:** coins, inventory (malzeme listesi), collection (sonuç → adet), equipped, discovered (tarif anahtarı → true), stats (totalMixes, discoveries, gloops, coinsEarned), pendingBrew.
+- **Pişirme kaybolmaz:** Pişirme başlarken malzemeler düşülür ve `pendingBrew` kaydedilir; ikisi aynı adımda olur. Oyuncu pişirme sırasında çıkarsa ya da sunucu kapanırsa, sonuç son kayıttan hemen önce (`OnLastSave`) anında verilir ve kaydedilir. Sunucu çökerse yarım pişirme bir sonraki girişte tamamlanır.
+- **Yükleme:** Yüklenen veri `PlayerData.sanitize` ile onarılır (geçersiz malzeme, negatif coin vb. düzeltilir).
+- **Studio:** Varsayılan olarak sahte (mock) DataStore kullanılır. Gerçek DataStore için `ServerScriptService`'e `UseRealDataStore = true` niteliği eklenir ve "Enable Studio Access to API Services" açılır.
+
+## Güvenlik (sunucu)
+- **Hız sınırı:** Her RemoteEvent'in oyuncu başına bir sınırı var (token bucket, değerler `Config.RateLimits` içinde). Sınırı aşan istekler atılır, uyarı en fazla 10 saniyede bir loglanır.
+- **Doğrulama:** Tüm girdiler tür ve aralık kontrolünden geçer. Oyun kuralları saf `PlayerData` modülündedir ve Lune ile test edilir.
 
 ## Para kazanma (MVP'de sadece iki ürün)
 - Game Pass: "Fast Cauldron" (2x hızlı pişme).

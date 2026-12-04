@@ -1,0 +1,269 @@
+--!strict
+-- Player save data and every rule that changes it. Pure (no Roblox APIs), so it is tested with Lune.
+-- The server validates context (distance, rate limits, data loaded) and then calls these functions.
+
+local Config = if script then require(script.Parent.Config) else require("./Config")
+local Inventory = if script then require(script.Parent.Inventory) else require("./Inventory")
+local Recipes = if script then require(script.Parent.Recipes) else require("./Recipes")
+
+local PlayerData = {}
+
+export type PendingBrew = { id: number, a: string, b: string }
+
+export type Stats = {
+	totalMixes: number,
+	discoveries: number,
+	gloops: number,
+	coinsEarned: number,
+}
+
+export type Data = {
+	coins: number,
+	inventory: { string },
+	collection: { [string]: number }, -- result id -> count
+	equipped: string, -- result id, or "" for nothing
+	discovered: { [string]: boolean }, -- recipe key -> true
+	stats: Stats,
+	pendingBrew: PendingBrew?, -- set while brewing; ingredients are already removed
+	nextBrewId: number,
+}
+
+export type BrewOutcome = {
+	resultId: string,
+	recipeKey: string?, -- nil for Gloop
+	isNewDiscovery: boolean,
+	reward: number,
+}
+
+export type ClientState = {
+	coins: number,
+	inventory: { string },
+	collection: { [string]: number },
+	equipped: string,
+	discovered: { [string]: boolean },
+	completion: number,
+	isBrewing: boolean,
+	brewSecondsLeft: number,
+}
+
+function PlayerData.newTemplate(): Data
+	return {
+		coins = Config.STARTING_COINS,
+		inventory = {},
+		collection = {},
+		equipped = "",
+		discovered = {},
+		stats = { totalMixes = 0, discoveries = 0, gloops = 0, coinsEarned = 0 },
+		pendingBrew = nil,
+		nextBrewId = 1,
+	}
+end
+
+local function isCount(value: unknown): boolean
+	return type(value) == "number" and value == value and value >= 0 and value ~= math.huge
+end
+
+-- Repairs loaded data in place so later code can trust its shape (old versions, bugs, manual edits).
+function PlayerData.sanitize(data: Data)
+	data.coins = if isCount(data.coins) then math.floor(data.coins) else Config.STARTING_COINS
+	data.inventory = Inventory.sanitize(data.inventory)
+
+	local collection = {}
+	if type(data.collection) == "table" then
+		for id, count in data.collection do
+			if Recipes.Results[id] and isCount(count) and math.floor(count) > 0 then
+				collection[id] = math.floor(count)
+			end
+		end
+	end
+	data.collection = collection
+
+	local discovered = {}
+	if type(data.discovered) == "table" then
+		for key, value in data.discovered do
+			if value == true and Recipes.isRecipeKey(key) then
+				discovered[key] = true
+			end
+		end
+	end
+	data.discovered = discovered
+
+	if type(data.equipped) ~= "string" or (data.collection[data.equipped] or 0) <= 0 then
+		data.equipped = ""
+	end
+
+	local stats = if type(data.stats) == "table" then data.stats else {} :: any
+	for _, name in { "totalMixes", "discoveries", "gloops", "coinsEarned" } do
+		if not isCount(stats[name]) then
+			stats[name] = 0
+		end
+	end
+	data.stats = stats
+
+	local pending = data.pendingBrew
+	if
+		pending ~= nil
+		and (
+			type(pending) ~= "table"
+			or not Recipes.isIngredient(pending.a)
+			or not Recipes.isIngredient(pending.b)
+			or type(pending.id) ~= "number"
+		)
+	then
+		data.pendingBrew = nil
+	end
+
+	if not isCount(data.nextBrewId) or data.nextBrewId < 1 then
+		data.nextBrewId = 1
+	end
+end
+
+local function addCoins(data: Data, amount: number)
+	data.coins += amount
+	data.stats.coinsEarned += amount
+end
+
+-- Picking up a free ingredient from a spawn point.
+function PlayerData.collectIngredient(data: Data, ingredientId: unknown): (boolean, string?)
+	if not Recipes.isIngredient(ingredientId) then
+		return false, "InvalidIngredient"
+	end
+	if Inventory.isFull(data.inventory) then
+		return false, "InventoryFull"
+	end
+	Inventory.add(data.inventory, ingredientId)
+	return true, nil
+end
+
+-- Buying an ingredient with coins at the shop.
+function PlayerData.buyIngredient(data: Data, ingredientId: unknown): (boolean, string?)
+	if not Recipes.isIngredient(ingredientId) then
+		return false, "InvalidIngredient"
+	end
+	if Inventory.isFull(data.inventory) then
+		return false, "InventoryFull"
+	end
+	local price = Recipes.IngredientInfo[ingredientId :: string].price
+	if data.coins < price then
+		return false, "NotEnoughCoins"
+	end
+	data.coins -= price
+	Inventory.add(data.inventory, ingredientId)
+	return true, nil
+end
+
+-- Seconds a brew takes. speedMultiplier > 1 brews faster (reserved for a future Game Pass).
+function PlayerData.getBrewDuration(speedMultiplier: number?): number
+	local mult = speedMultiplier or 1
+	if type(mult) ~= "number" or mult ~= mult or mult < 1 then
+		mult = 1
+	end
+	return Config.BREW_SECONDS / mult
+end
+
+-- Starts a brew: removes both ingredients and records the pending brew in the same step,
+-- so a save at any moment contains either the ingredients or the pending brew, never neither.
+function PlayerData.startBrew(data: Data, slotA: unknown, slotB: unknown): (PendingBrew?, string?)
+	if data.pendingBrew then
+		return nil, "AlreadyBrewing"
+	end
+	local a, b = Inventory.takePair(data.inventory, slotA, slotB)
+	if not a or not b then
+		return nil, "InvalidSlot"
+	end
+	local pending: PendingBrew = { id = data.nextBrewId, a = a, b = b }
+	data.nextBrewId += 1
+	data.pendingBrew = pending
+	return pending, nil
+end
+
+-- Finishes the pending brew (if any): adds the result, records discoveries and pays the first-discovery reward.
+-- Safe to call at any time: on timer, on leave, on shutdown, or on load after a crash.
+function PlayerData.finishBrew(data: Data): BrewOutcome?
+	local pending = data.pendingBrew
+	if not pending then
+		return nil
+	end
+	data.pendingBrew = nil
+
+	local resultId, recipeKey = Recipes.mix(pending.a, pending.b)
+	if not resultId then
+		-- Cannot happen after sanitize, but never crash or lose data over it: refund.
+		Inventory.add(data.inventory, pending.a)
+		Inventory.add(data.inventory, pending.b)
+		return nil
+	end
+
+	data.collection[resultId] = (data.collection[resultId] or 0) + 1
+	data.stats.totalMixes += 1
+
+	local isNew = false
+	local reward = 0
+	if recipeKey then
+		if not data.discovered[recipeKey] then
+			isNew = true
+			data.discovered[recipeKey] = true
+			data.stats.discoveries += 1
+			reward = Recipes.getDiscoveryReward(resultId)
+			addCoins(data, reward)
+		end
+	else
+		data.stats.gloops += 1
+	end
+
+	return { resultId = resultId, recipeKey = recipeKey, isNewDiscovery = isNew, reward = reward }
+end
+
+-- Sells one of a result. Returns the coins earned.
+function PlayerData.sellResult(data: Data, resultId: unknown): (number?, string?)
+	if type(resultId) ~= "string" or not Recipes.Results[resultId] then
+		return nil, "InvalidResult"
+	end
+	local count = data.collection[resultId] or 0
+	if count <= 0 then
+		return nil, "NotOwned"
+	end
+	if count == 1 then
+		data.collection[resultId] = nil
+		if data.equipped == resultId then
+			data.equipped = ""
+		end
+	else
+		data.collection[resultId] = count - 1
+	end
+	local value = Recipes.Results[resultId].sellValue
+	addCoins(data, value)
+	return value, nil
+end
+
+-- Equips an owned result, or unequips with "".
+function PlayerData.equip(data: Data, resultId: unknown): (boolean, string?)
+	if resultId == "" then
+		data.equipped = ""
+		return true, nil
+	end
+	if type(resultId) ~= "string" or not Recipes.Results[resultId] then
+		return false, "InvalidResult"
+	end
+	if (data.collection[resultId] or 0) <= 0 then
+		return false, "NotOwned"
+	end
+	data.equipped = resultId
+	return true, nil
+end
+
+-- Snapshot sent to the client. Copies tables so the client message never aliases save data.
+function PlayerData.toClientState(data: Data, brewSecondsLeft: number?): ClientState
+	return {
+		coins = data.coins,
+		inventory = table.clone(data.inventory),
+		collection = table.clone(data.collection),
+		equipped = data.equipped,
+		discovered = table.clone(data.discovered),
+		completion = Recipes.getCompletionPercent(data.discovered),
+		isBrewing = data.pendingBrew ~= nil,
+		brewSecondsLeft = if data.pendingBrew then math.max(0, brewSecondsLeft or 0) else 0,
+	}
+end
+
+return PlayerData

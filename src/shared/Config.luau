@@ -1,0 +1,47 @@
+--!strict
+-- Shared tuning values and remote names. Pure data, no Roblox APIs.
+
+local Config = {}
+
+-- Interaction
+Config.INTERACT_RANGE = 12 -- studs; shown to the client (prompt distance)
+Config.RANGE_TOLERANCE = 6 -- extra studs the server allows for latency
+
+-- Ingredient spawn points
+Config.MIN_SPAWNS = 10
+Config.SPAWNS_PER_PLAYER = 2
+Config.SPAWN_RESPAWN_SECONDS = 5
+
+-- Brewing
+Config.BREW_SECONDS = 5
+
+-- Economy
+Config.STARTING_COINS = 20
+
+-- Remote names (server creates them in ReplicatedStorage.Remotes)
+Config.Remotes = {
+	-- client -> server
+	CollectIngredient = "CollectIngredient",
+	BuyIngredient = "BuyIngredient",
+	Brew = "Brew",
+	SellResult = "SellResult",
+	Equip = "Equip",
+	RequestState = "RequestState",
+	-- server -> client
+	StateUpdate = "StateUpdate",
+	BrewResult = "BrewResult",
+	Announcement = "Announcement",
+	Notice = "Notice", -- short feedback for one player ("Inventory full!")
+}
+
+-- Rate limits per player per remote: burst capacity and refill tokens per second.
+Config.RateLimits = {
+	CollectIngredient = { capacity = 5, refillPerSecond = 5 },
+	BuyIngredient = { capacity = 5, refillPerSecond = 3 },
+	Brew = { capacity = 3, refillPerSecond = 1 },
+	SellResult = { capacity = 6, refillPerSecond = 4 },
+	Equip = { capacity = 4, refillPerSecond = 2 },
+	RequestState = { capacity = 3, refillPerSecond = 0.5 },
+}
+
+return Config
