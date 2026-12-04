@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Models = require(ReplicatedStorage.Shared.Models)
 
 local Effects = {}
 
@@ -39,6 +40,13 @@ local function tween(inst: Instance, seconds: number, props: { [string]: any }, 
 	)
 	t:Play()
 	return t
+end
+
+-- Easing with a little overshoot at the end (like Enum.EasingStyle.Back).
+local function backOut(x: number): number
+	local c1 = 1.70158
+	local c3 = c1 + 1
+	return 1 + c3 * (x - 1) ^ 3 + c1 * (x - 1) ^ 2
 end
 
 local function setIntensity(active: boolean)
@@ -236,56 +244,78 @@ function Effects.reveal(resultId: string)
 	if not info then
 		return
 	end
-	local visual = info.visual
-	local isPet = info.kind == "Pet"
-	local model = Instance.new("Part")
-	model.Shape = if isPet then Enum.PartType.Ball else Enum.PartType.Block
-	local size = 1.5 * visual.scale
-	model.Size = if isPet then Vector3.new(size, size, size) else Vector3.new(size * 0.5, size * 0.5, size * 1.6)
-	model.Color = rgb(visual.color)
-	model.Material = Enum.Material.SmoothPlastic
-	model.Anchored = true
-	model.CanCollide = false
-	model.CanQuery = false
-	model.CanTouch = false
-	model.CFrame = CFrame.new(liquid.Position)
-	if visual.effect == "Fire" or visual.effect == "Smoke" or visual.effect == "Sparkles" then
-		Instance.new(visual.effect :: any).Parent = model
-	end
-	local baseIcon = Catalog.IngredientInfo[visual.base]
-	if baseIcon then
-		local gui = Instance.new("BillboardGui")
-		gui.Size = UDim2.fromScale(4, 4)
-		gui.StudsOffset = Vector3.new(0, size + 1.5, 0)
-		gui.LightInfluence = 0
-		gui.Parent = model
-		local label = Instance.new("TextLabel")
-		label.Size = UDim2.fromScale(1, 1)
-		label.BackgroundTransparency = 1
-		label.TextScaled = true
-		label.Text = baseIcon.icon
-		label.Parent = gui
-	end
-	model.Parent = workspace
 
-	local top = liquid.Position + Vector3.new(0, 9, 0)
-	local scaleUp = 2.2
-	local spinStart = os.clock()
-	local spinConn = RunService.RenderStepped:Connect(function()
-		local angle = (os.clock() - spinStart) * 3
-		model.CFrame = CFrame.new(model.Position) * CFrame.Angles(0, angle, 0)
-	end)
-	-- Pop out with a little overshoot.
-	tween(model, 0.6, { Position = top, Size = model.Size * scaleUp }, Enum.EasingStyle.Back)
+	-- The thing that pops out: the Studio model if there is one, else a simple coloured part.
+	local obj = Models.place(resultId, CFrame.new(liquid.Position), 3, workspace, false)
+	if not obj then
+		local visual = info.visual
+		local isPet = info.kind == "Pet"
+		local size = 1.5 * visual.scale
+		local fallback = Instance.new("Model")
+		local ball = Instance.new("Part")
+		ball.Shape = if isPet then Enum.PartType.Ball else Enum.PartType.Block
+		ball.Size = if isPet then Vector3.new(size, size, size) else Vector3.new(size * 0.5, size * 0.5, size * 1.6)
+		ball.Color = rgb(visual.color)
+		ball.Material = Enum.Material.SmoothPlastic
+		ball.Anchored = true
+		ball.CanCollide = false
+		ball.CanQuery = false
+		ball.CanTouch = false
+		ball.CFrame = CFrame.new(liquid.Position)
+		ball.Parent = fallback
+		if visual.effect == "Fire" or visual.effect == "Smoke" or visual.effect == "Sparkles" then
+			Instance.new(visual.effect :: any).Parent = ball
+		end
+		local baseIcon = Catalog.IngredientInfo[visual.base]
+		if baseIcon then
+			local gui = Instance.new("BillboardGui")
+			gui.Size = UDim2.fromScale(4, 4)
+			gui.StudsOffset = Vector3.new(0, size + 1.5, 0)
+			gui.LightInfluence = 0
+			gui.Parent = ball
+			local label = Instance.new("TextLabel")
+			label.Size = UDim2.fromScale(1, 1)
+			label.BackgroundTransparency = 1
+			label.TextScaled = true
+			label.Text = baseIcon.icon
+			label.Parent = gui
+		end
+		fallback.PrimaryPart = ball
+		fallback.Parent = workspace
+		obj = fallback
+	end
+	local model = obj :: Model
 
-	task.delay(2.6, function()
-		local character = Players.LocalPlayer.Character
-		local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		local target = if rootPart then rootPart.Position else top
-		tween(model, 0.5, { Position = target, Size = model.Size / (scaleUp * 2) }, Enum.EasingStyle.Quad)
-		task.wait(0.5)
-		spinConn:Disconnect()
-		model:Destroy()
+	-- Pop out with overshoot, float and spin, then fly to the player and shrink.
+	local baseScale = model:GetScale()
+	local start = liquid.Position
+	local top = start + Vector3.new(0, 9, 0)
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		local position, scale
+		if t < 0.6 then
+			local a = backOut(t / 0.6)
+			position = start:Lerp(top, a)
+			scale = 0.3 + 1.9 * a
+		elseif t < 2.6 then
+			position = top + Vector3.new(0, math.sin(t * 3) * 0.3, 0)
+			scale = 2.2
+		elseif t < 3.1 then
+			local a = (t - 2.6) / 0.5
+			local character = Players.LocalPlayer.Character
+			local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local target = if rootPart then rootPart.Position else top
+			position = top:Lerp(target, a)
+			scale = 2.2 - 1.9 * a
+		else
+			conn:Disconnect()
+			model:Destroy()
+			return
+		end
+		model:ScaleTo(baseScale * math.max(scale, 0.05))
+		model:PivotTo(CFrame.new(position) * CFrame.Angles(0, t * 3, 0))
 	end)
 end
 

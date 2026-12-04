@@ -205,6 +205,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 		remotes.Announcement:FireAllClients(
 			string.format("⭐ %s discovered %s for the first time!", player.DisplayName, info.displayName)
 		)
+		World.addDiscovery(player.DisplayName, outcome.resultId)
 	end
 	sendState(player, data)
 end

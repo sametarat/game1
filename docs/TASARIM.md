@@ -32,11 +32,28 @@
 - Görseller: Sonuçlar temel modele parça/renk/boyut/parçacık efekti eklenerek üretilsin. Önce basit Part'larla yer tutucu, sonra Creator Store modelleri.
 
 ## Dünya ve kazan
-- **Malzeme noktaları:** Sayı oyuncu sayısına göre ölçeklenir: oyuncu başına 2, en az 10. Noktalar merkez çevresinde halkalar halinde dizilir. Toplanan nokta 5 saniye sonra rastgele bir malzemeyle yenilenir.
+- **Malzeme noktaları:** Sayı oyuncu sayısına göre ölçeklenir: oyuncu başına 2, en az 10. Noktalar dört bölgeye sırayla dağıtılır ve her bölgede yalnızca o bölgenin malzemeleri doğar (bkz. Harita). Toplanan nokta 5 saniye sonra bölgesinden rastgele bir malzemeyle yenilenir.
 - **Kazan:** Pişirme durumu oyuncu başınadır. Aynı kazanı birden fazla oyuncu aynı anda kullanabilir, ama her oyuncunun aynı anda tek bir pişirmesi olabilir. Pişme 5 saniye sürer. En az bir oyuncu pişirirken kazan daha hızlı kaynar (bkz. Oyun Hissi).
 - **Dükkân:** Malzemeler coin ile alınır. Yeni oyuncu 20 coin ile başlar.
 - **Etkileşim mesafesi:** İstemcide 12 stud. Sunucu gecikme payıyla 18 stud'a kadar kabul eder ve konumu her zaman kendi `HumanoidRootPart` kaydından okur.
 - **Sonuçlar:** Pet ve Gear'lar 10 slotluk malzeme envanterinden ayrı bir koleksiyonda adet olarak tutulur. Bir tanesi kuşanılabilir: Pet omzun yanında süzülür, Gear önde tutulur (karakter başına tek Part).
+
+## Harita ve görsel altyapı
+Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
+- **Ada:** "Büyücü Çayırı" yüzen adası kodla kurulur (`src/server/MapBuilder.luau`). Yerleşim verisi saf `src/shared/MapLayout.luau` modülünde ve testli.
+  - Yarıçapı 100 stud, altında kaya, kenarlardan iki şelale, çevrede bulut adacıkları, kenarda ağaçlar.
+  - Ortada yükseltilmiş taş meydan, mor rünler, 4 meşale ve kazan.
+  - Dört bölge (merkezden 62 stud): Lav (kuzey: Volcano, Lightning), Buz (doğu: Ice, Ghost), Pazar (güney: Pizza, Banana, Cat), Mucit Atölyesi (batı: Rocket, Skateboard, Slime).
+  - Meydandan her bölgeye taş yol; her yolda iki fener, yolların arasında mantar lambalar.
+  - Dükkân Pazar bölgesinde. Keşif panosu meydanın kuzeybatısında ve bu sunucudaki son 6 keşfi gösterir.
+  - Doğma noktası güney yolunun başında; oyuncu kazana bakarak doğar.
+  - Statik parça sayısı yaklaşık 110 (mobil için). Şablondaki Baseplate oyun başlarken kaldırılır.
+- **Model kaydı (`src/shared/Models.luau`):**
+  - Malzeme, sonuç ve harita objesi görselleri önce `ReplicatedStorage.Assets.Models[ID]` içinde aranır; yoksa basit Part görseline dönülür.
+  - Modeller en büyük kenarı hedef boyuta gelecek şekilde ölçeklenir (`Fit`, testli) ve tabanı zemine oturtulur.
+  - Kazan, dükkân ve pano modeli gelirse, eski Part görünmez hale gelir ama etkileşim ve mesafe kontrolü için yerinde kalır.
+- **Işık (`default.project.json`):** Future, ClockTime 14, Atmosphere (mor-mavi pus), Bloom (0.6 / 1.5), ColorCorrection (Saturation 0.15, Contrast 0.05), SunRays (hafif), Sky. Lighting'i kod yönetir: Studio'da eklenen Lighting çocuklarını Rojo siler. Pastel gökyüzü dokusu için Sky'a sonradan bir skybox atanabilir.
+- **Rojo:** `Workspace`, `ReplicatedStorage` ve `ReplicatedStorage.Assets(.Models)` için `$ignoreUnknownInstances: true`; Studio'da eklenen modeller silinmez.
 
 ## Arayüz (istemci)
 - **Ölçekleme:** Tasarım 800x450 "tasarım pikseli" üzerine yapıldı. `UIScale` ekran boyutuna göre 0.7–1.6 arasında ölçekler. Butonlar en az 40 tasarım pikseli yüksekliğinde (dokunmatik).
@@ -77,7 +94,7 @@
   - **Beginner's luck:** Oyuncunun ilk karışımı tarif değilse (Gloop olacaksa), sunucu onu ilk malzemeyi içeren gerçek bir tarife çevirir. Keşif Defteri o tarifin gerçek malzemelerini kaydeder; ekranda "🍀 Beginner's luck!" yazar. Bu sadece bir kez olur.
 - **Netlik:**
   - Malzeme noktalarının üstünde büyük emoji ikonları var (🐱🚀🍕🌋👻🛹🧊⚡🟢🍌, `IngredientInfo.icon`); uzaktan görünür.
-  - İsim etiketi sadece 22 stud içinde ve ikonun üstünde görünür. Noktalar en az 15 stud aralıklı olduğu için etiketler üst üste binmez.
+  - İsim etiketi sadece 22 stud içinde ve ikonun üstünde görünür. Noktalar en az 5 stud aralıklıdır; isimler yalnızca yakında göründüğü için etiketler üst üste binmez.
 
 ## Veri (ProfileStore)
 - **Alanlar:** coins, inventory (malzeme listesi), collection (sonuç → adet), equipped, discovered (tarif anahtarı → true), stats (totalMixes, discoveries, gloops, coinsEarned), pendingBrew.

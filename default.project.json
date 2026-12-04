@@ -5,6 +5,15 @@
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
+      },
+      "$ignoreUnknownInstances": true,
+      "Assets": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true,
+        "Models": {
+          "$className": "Folder",
+          "$ignoreUnknownInstances": true
+        }
       }
     },
     "ServerScriptService": {
@@ -26,40 +35,89 @@
       "$properties": {
         "FilteringEnabled": true
       },
-      "Baseplate": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.38823,
-            0.37254,
-            0.38823
-          ],
-          "Locked": true,
-          "Position": [
-            0,
-            -10,
-            0
-          ],
-          "Size": [
-            512,
-            20,
-            512
-          ]
-        }
-      }
+      "$ignoreUnknownInstances": true
     },
     "Lighting": {
+      "$ignoreUnknownInstances": false,
       "$properties": {
+        "Technology": "Future",
+        "ClockTime": 14,
+        "Brightness": 2.5,
         "Ambient": [
-          0,
-          0,
-          0
+          0.3529,
+          0.2941,
+          0.451
         ],
-        "Brightness": 2,
+        "OutdoorAmbient": [
+          0.549,
+          0.502,
+          0.6471
+        ],
+        "ColorShift_Top": [
+          1.0,
+          0.9412,
+          0.8627
+        ],
+        "EnvironmentDiffuseScale": 1,
+        "EnvironmentSpecularScale": 0.5,
         "GlobalShadows": true,
-        "Outlines": false,
-        "Technology": "Voxel"
+        "ShadowSoftness": 0.35
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.28,
+          "Offset": 0.1,
+          "Color": [
+            0.7843,
+            0.7294,
+            0.9333
+          ],
+          "Decay": [
+            0.6196,
+            0.549,
+            0.851
+          ],
+          "Glare": 0.15,
+          "Haze": 1.2
+        }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.6,
+          "Threshold": 1.5,
+          "Size": 24
+        }
+      },
+      "ColorCorrection": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Saturation": 0.15,
+          "Contrast": 0.05,
+          "Brightness": 0.02,
+          "TintColor": [
+            1.0,
+            0.9804,
+            1.0
+          ]
+        }
+      },
+      "SunRays": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.05,
+          "Spread": 0.6
+        }
+      },
+      "Sky": {
+        "$className": "Sky",
+        "$properties": {
+          "SunAngularSize": 18,
+          "MoonAngularSize": 9,
+          "StarCount": 1500,
+          "CelestialBodiesShown": true
+        }
       }
     },
     "SoundService": {

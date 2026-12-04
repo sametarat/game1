@@ -158,3 +158,33 @@ Tamamlandı; ayrıntılar ve Studio kontrol listesi yukarıdaki "5. adım – Oy
 3. Items panelinde "Sell +X" fiyatı görünmeli ve satınca coin tam o kadar artmalı.
 4. Rehberin izi, ilk malzemeden sonra yine onunla tarif oluşturan malzemeye gitmeli.
 5. 5. adım listesindeki karıştırma gösterisi aynen çalışmalı.
+
+## G4 – Görsel altyapı (2026-12-05)
+
+**Yapılanlar** (ayrıntılar `docs/TASARIM.md` → "Harita ve görsel altyapı")
+- **Işık:** Future, Atmosphere, Bloom, ColorCorrection, SunRays ve Sky `default.project.json` içinde, değerler GORSEL.md'den.
+- **Rojo:** Workspace, ReplicatedStorage ve `ReplicatedStorage.Assets.Models` için `$ignoreUnknownInstances: true`. Baseplate projeden çıkarıldı; oyun başlarken de kaldırılıyor.
+- **Model kaydı (`Shared.Models`):** Malzeme noktaları, kuşanılan sonuç, sonuç gösterisi ve harita objeleri (Cauldron, ShopStall, BookStatue, Lantern, MushroomLamp, RuneStone, LavaRock, IceCrystal, MarketCrate, GearPipe, Tree, FloatingIslandRock) önce `Assets.Models[ID]`'ye bakıyor, yoksa basit Part'a dönüyor.
+- **Harita (`MapBuilder` + saf `MapLayout`):** Yüzen ada, yükseltilmiş meydan ve rünler, 4 bölge, yollar, fenerler, mantar lambalar, dükkân, keşif panosu (son 6 keşif, SurfaceGui) ve doğma noktası. Malzemeler kendi bölgelerinde doğuyor.
+- **Testler:** Yeni `MapLayout` ve `Fit` testleri; 74 test geçiyor.
+- **Bilinen sınırlar:**
+  - Pastel skybox dokusu yok; varsayılan gökyüzü Atmosphere ile renkleniyor.
+  - Şelaleler ve bulutlar statik.
+
+**Studio'da elle test** (`rojo serve`, sonra Play)
+1. **Atmosfer:** Gökyüzü hafif mor-mavi pus içinde olmalı, parlak yerlerde bloom görünmeli, renkler canlı olmalı. Edit modunda Lighting altında Atmosphere, Bloom, ColorCorrection, SunRays ve Sky olmalı.
+2. **Ada:**
+   - Yüzen yuvarlak ada, ortada yükseltilmiş meydan, mor rünler, 4 meşale ve büyük kazan görünmeli.
+   - Dört bölgenin farklı zeminleri olmalı: Lav (kırmızı, lav havuzu), Buz (beyaz, kristaller), Pazar (krem, kasalar), Atölye (ahşap, borular).
+   - Yollar, fenerler ve mantar lambalar görünmeli.
+3. **Bölgeler:** Malzemeler doğru bölgede doğmalı. Örneğin Volcano ve Lightning sadece kuzeyde (Lav), Pizza, Banana ve Cat sadece güneyde (Pazar).
+4. **Doğma:** Güney yolunun başında, kazana bakarak doğmalısın. Adadan düşersen yeniden doğmalısın.
+5. **Dükkân ve pano:**
+   - Pazar bölgesindeki dükkânda "Open" çalışmalı.
+   - Yeni bir keşif yapınca meydandaki "📖 Latest Discoveries" panosunda adın ve sonuç görünmeli.
+6. **Model kaydı:**
+   - Edit modunda `ReplicatedStorage.Assets.Models` içine `Cat` adlı bir Model koy (herhangi bir model) ve Play'e bas. Cat noktalarında top yerine o model, doğru boyutta ve zemine oturmuş görünmeli.
+   - Aynısını bir sonuç (ör. `AstroCat`) ve `Cauldron` için dene.
+   - Rojo bağlıyken eklediğin modeller silinmemeli. Bu modeller git'e girmez; **Dosya → Roblox'a Kaydet** ile saklanmalı.
+7. **Performans:** Device Emulator'da telefon seç. FPS rahat olmalı. View → Stats içinde parça sayısını kontrol et; yaklaşık 110 statik parça ve malzeme noktaları olmalı.
+8. **Baseplate:** Edit modunda eski Baseplate hâlâ duruyorsa elle silebilirsin. Oyunda zaten kaldırılıyor.

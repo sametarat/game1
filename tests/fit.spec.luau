@@ -1,0 +1,15 @@
+local T = require("./TestLib")
+local Fit = require("../src/shared/Fit")
+
+return T.describe("Fit", function()
+	T.it("scales the largest side to the target", function()
+		T.expectEqual(Fit.scaleFactor(2, 4, 1, 8), 2)
+		T.expectEqual(Fit.scaleFactor(10, 5, 5, 5), 0.5)
+	end)
+
+	T.it("returns 1 for bad sizes", function()
+		T.expectEqual(Fit.scaleFactor(0, 0, 0, 5), 1)
+		T.expectEqual(Fit.scaleFactor(0 / 0, 1, 1, 5), 1)
+		T.expectEqual(Fit.scaleFactor(1, 1, 1, -2), 1)
+	end)
+end)
