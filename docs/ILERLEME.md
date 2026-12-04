@@ -223,3 +223,56 @@ Tamamlandı; ayrıntılar ve Studio kontrol listesi yukarıdaki "5. adım – Oy
 2. Sonra `scripts/analyze.sh` komutunu çalıştır.
    - Çalışırsa çıkan uyarıları düzeltirim ve CLAUDE.md'deki lint adımını kesin olarak bu betiğe çeviririm.
    - luau-lsp de bu CPU'da `SIGILL` ile çökerse aynı not geçerli: lint'i başka bir makinede ya da CI'da çalıştırmak gerekir.
+
+## G7 – Para kazanma planı (2026-12-05) – KOD YOK, ONAY BEKLİYOR
+
+Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredient Pack"** Developer Product. İkisi de şansa dayalı değil; sadece hız ve kolaylık sağlıyor. Para harcamayan oyuncu her tarifi bulabilir.
+
+### 1. Ürünler
+- **Fast Cauldron (Game Pass):** Pişirme 5 sn yerine 2,5 sn sürer (`PlayerData.getBrewDuration(2)`; bu yer zaten hazır). Gösteri de 2,5 sn'ye sığacak şekilde kısalır.
+- **Ingredient Pack (Developer Product):**
+  - Önerilen sabit içerik: **10 malzemenin her birinden 1 adet**. İçerik satın almadan önce listelenir.
+  - Çanta 10 slot olduğu için paket doğrudan çantaya girmez. Yeni bir **kiler (pantry)** alanına gider (profilde, üst sınır 100). Oyuncu dükkânda kilerden ücretsiz "Take" ile çantasına alır.
+  - Paketi alan oyuncu hız kazanır ama keşif ödülünü yine karıştırarak kazanır.
+
+### 2. Sunucu mimarisi
+- **`src/server/Purchases.luau` (saf, Lune testli):**
+  - `grantProduct(data, productKey, purchaseId)`: ödülü verir ve `purchaseId`'yi `data.purchaseIds` listesine aynı adımda (bekleme olmadan) ekler. Liste son 100 ID ile sınırlı.
+  - Aynı `purchaseId` ikinci kez gelirse hiçbir şey vermez ve "already granted" döner.
+  - Testler: aynı ID iki kez gelince tek ödül, liste sınırı, kiler üst sınırı, bilinmeyen ürün.
+- **`src/server/Monetization.luau`:**
+  - **`MarketplaceService.ProcessReceipt`:** Sunucuda tek bir yerde atanır ve ProfileStore'un "PurchaseId önbelleği" yöntemiyle çalışır:
+    1. `receiptInfo.PlayerId` ile oyuncu ve profil bulunur. Profil yoksa ya da aktif değilse `NotProcessedYet` döner; Roblox daha sonra yeniden dener.
+    2. `ProductId` → ürün anahtarı tablosu (`Config.Products`, ID'leri Creator Dashboard'dan sen vereceksin). Bilinmeyen ürün → `NotProcessedYet` ve uyarı.
+    3. `Purchases.grantProduct` çağrılır (idempotent).
+    4. `profile:Save()` çağrılır, sonra `profile.LastSavedData.purchaseIds` içinde bu ID görünene kadar beklenir (`OnAfterSave`).
+    5. **`PurchaseGranted` sadece ID kayıtta görününce döner.** Oturum biterse ya da zaman aşımı olursa `NotProcessedYet` döner. Tekrar denemede idempotentlik çift ödülü önler.
+  - **Game Pass:**
+    - Sahiplik girişte `UserOwnsGamePassAsync` ile kontrol edilir (pcall, 3 deneme). Sonuç oturum boyunca önbellekte tutulur; kaynak Roblox'tur, profile yazılmaz.
+    - `PromptGamePassPurchaseFinished` gelince olaya güvenilmez, sahiplik yeniden sorgulanır.
+    - Pişirme süresi sunucuda bu önbellekten belirlenir.
+  - Satın alma isteği istemciden sadece bir ürün anahtarı olarak gelir ve hız sınırına tabidir. Promptu sunucu açar. Ürün ID'leri ve fiyatlar istemciden kabul edilmez.
+- **Ölçüm:** Satın almada `Purchase` özel olayı (ürün anahtarı). Robux gelirini Roblox zaten kendisi raporluyor.
+
+### 3. Satın alma arayüzü kuralları (CLAUDE.md'ye göre)
+- **Fiyat:** Robux fiyatı `GetProductInfo` ile (pcall) alınır ve butonun üstünde yazar, örneğin "⚡ Fast Cauldron – R$ 99". Fiyat alınamazsa buton "Unavailable" olur ve devre dışı kalır. Gizli fiyat yok.
+- **İçerik:** Ne alınacağı açıkça yazar: "Brews 2x faster, forever" ve "1 of each ingredient (10), stored in your pantry".
+- **Sahte baskı yok:** Sahte geri sayım, "son fırsat" ya da "limited" baskısı yok.
+- **Otomatik prompt yok:** Giriş, rehber (ilk karışımdan önce) ya da sonuç gösterisi sırasında satın alma penceresi açılmaz. Prompt sadece oyuncu bilerek dokununca açılır.
+- **Yerleşim:** Satın alma butonları sadece dükkân panelinde, ayrı bir "⭐ Extras" bölümünde, MIX/kapat/sat butonlarından uzakta durur. Yanlışlıkla dokunmayı önlemek için butonlar en az 8 tasarım pikseli aralıklı olur.
+- **Sahip olunan Game Pass:** "Owned ✓" görünür, tekrar satın alma butonu çıkmaz.
+- Şansa dayalı ürün yok; olasılık tablosu gerekmez. İleride eklenirse CLAUDE.md kuralı (yüzdeler ve toplam %100) uygulanır.
+
+### 4. Studio'da test yöntemi
+1. Ürünler için oyunun yayınlanmış olması gerekir. Creator Dashboard'da Game Pass ve Developer Product oluşturulur; ID'ler `Config.Products`'a yazılır.
+2. Studio Play'de satın almalar **test satın alması**dır; Robux düşmez. `ProcessReceipt` gerçekten çalışır.
+3. Kayıt doğrulaması için gerçek DataStore modu gerekir: `UseRealDataStore = true` ve API erişimi açık. Mock modda `LastSavedData` bekleme mantığı farklı davranabilir; bu ilk denemede kontrol edilecek.
+4. **Game Pass:** Studio'da test satın alma sahipliği kalıcı yapmaz. Bu yüzden `PromptGamePassPurchaseFinished(true)` sadece Studio'da o oturum için sahiplik sayılır (canlıda hep yeniden sorgulanır).
+5. **İdempotentlik:** Pure testler aynı `PurchaseId`'nin iki kez geldiği durumu kapsar. Studio'da paket satın alınıp hemen Stop'a basılır; tekrar Play'de ödül bir kez gelmeli ve yarım kalmamalı.
+6. **Son kontrol:** Yayınlanmış oyunda özel sunucuda (private server) kendi hesabınla gerçek satın alma.
+
+### 5. Onayına ihtiyaç duyan kararlar
+1. Fiyatlar: Fast Cauldron ve Ingredient Pack kaç Robux olacak?
+2. Paket içeriği "10 malzemeden birer adet" olsun mu? Kiler (pantry) yaklaşımı uygun mu?
+3. Satın alma butonları sadece dükkân panelinde mi olsun, yoksa ana ekranda da küçük bir "⭐ Extras" butonu olsun mu?
+4. Bu plan veri kaydına (`purchaseIds`, `pantry`) yeni alanlar ekliyor. CLAUDE.md gereği uygulamadan önce onay gerekiyor.
