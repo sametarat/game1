@@ -1,0 +1,22 @@
+local T = require("./TestLib")
+local Selection = require("../src/shared/Selection")
+
+return T.describe("Selection", function()
+	T.it("selects up to max and replaces the oldest pick", function()
+		local s = Selection.toggle({}, 3, 2)
+		s = Selection.toggle(s, 5, 2)
+		T.expectEqual(#s, 2)
+		s = Selection.toggle(s, 7, 2)
+		T.expectEqual(#s, 2)
+		T.expectEqual(s[1], 5)
+		T.expectEqual(s[2], 7)
+	end)
+
+	T.it("tapping a selected slot unselects it and does not mutate the input", function()
+		local before = { 1, 2 }
+		local after = Selection.toggle(before, 1, 2)
+		T.expectEqual(#after, 1)
+		T.expectEqual(after[1], 2)
+		T.expectEqual(#before, 2)
+	end)
+end)

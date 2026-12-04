@@ -231,6 +231,37 @@ function Recipes.getRecipeCount(): number
 	return #RECIPE_KEYS
 end
 
+export type BookEntry = {
+	key: string,
+	found: boolean,
+	resultId: string?, -- nil while not found
+	displayName: string, -- "???" while not found
+	ingredients: string, -- "Cat + Rocket", or "? + ?" while not found
+}
+
+-- Discovery Book entries in a stable order. Undiscovered recipes reveal nothing.
+function Recipes.getBookEntries(discovered: { [string]: boolean }): { BookEntry }
+	local entries = {}
+	for _, key in RECIPE_KEYS do
+		if discovered[key] == true then
+			local resultId = RECIPES[key]
+			local a, b = string.match(key, "^(%a+)%+(%a+)$")
+			table.insert(entries, {
+				key = key,
+				found = true,
+				resultId = resultId,
+				displayName = Recipes.Results[resultId].displayName,
+				ingredients = Recipes.IngredientInfo[a :: string].displayName
+					.. " + "
+					.. Recipes.IngredientInfo[b :: string].displayName,
+			})
+		else
+			table.insert(entries, { key = key, found = false, displayName = "???", ingredients = "? + ?" })
+		end
+	end
+	return entries
+end
+
 -- Discovery Book completion, 0-100 (rounded down). Ignores entries that are not real recipes.
 function Recipes.getCompletionPercent(discovered: { [string]: boolean }): number
 	local found = 0

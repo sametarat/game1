@@ -33,6 +33,21 @@
 - **Etkileşim mesafesi:** İstemcide 12 stud. Sunucu gecikme payıyla 18 stud'a kadar kabul eder ve konumu her zaman kendi `HumanoidRootPart` kaydından okur.
 - **Sonuçlar:** Pet ve Gear'lar 10 slotluk malzeme envanterinden ayrı bir koleksiyonda adet olarak tutulur. Bir tanesi kuşanılabilir: Pet omzun yanında süzülür, Gear önde tutulur (karakter başına tek Part).
 
+## Arayüz (istemci)
+- **Ölçekleme:** Tasarım 800x450 "tasarım pikseli" üzerine yapıldı. `UIScale` ekran boyutuna göre 0.7–1.6 arasında ölçekler. Butonlar en az 40 tasarım pikseli yüksekliğinde (dokunmatik).
+- **Ekran yerleşimi:**
+  - Sol üstte coin.
+  - Sağ üstte "Items" ve "Book %" butonları.
+  - Alt ortada 2x5 malzeme çantası, "Mix!" butonu ve pişirme ilerleme çubuğu. Mobilde joystick ve zıplama butonunun arasına sığacak şekilde.
+- **Etkileşim:** ProximityPrompt kullanılır (dokunmatik, klavye ve gamepad). Noktada "Pick up", kazanda "Mix", dükkânda "Open". Dükkân paneli oyuncu uzaklaşınca kapanır.
+- **Karıştırma:** Çantadan iki malzemeye dokunulur, kazanın yanında "Mix!" butonuna ya da kazan prompt'una basılır.
+- **Satış:** Satış iki dokunuşla onaylanır ("Tap to confirm"), yanlışlıkla satış olmasın. Dükkân fiyatları her zaman görünür.
+- **Keşif Defteri:** 30 kutu. Bulunanlar adı ve malzemeleriyle görünür, bulunmayanlar "???" olarak kalır. Üstte tamamlanma yüzdesi var.
+- **Bildirimler:**
+  - Sonuç penceresi (yeni keşifte ödül miktarıyla).
+  - Sunucu duyurusu bandı (sıralı, 4 sn).
+  - Kısa uyarılar ("Get closer!").
+
 ## Veri (ProfileStore)
 - **Alanlar:** coins, inventory (malzeme listesi), collection (sonuç → adet), equipped, discovered (tarif anahtarı → true), stats (totalMixes, discoveries, gloops, coinsEarned), pendingBrew.
 - **Pişirme kaybolmaz:** Pişirme başlarken malzemeler düşülür ve `pendingBrew` kaydedilir; ikisi aynı adımda olur. Oyuncu pişirme sırasında çıkarsa ya da sunucu kapanırsa, sonuç son kayıttan hemen önce (`OnLastSave`) anında verilir ve kaydedilir. Sunucu çökerse yarım pişirme bir sonraki girişte tamamlanır.
