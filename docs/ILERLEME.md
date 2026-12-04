@@ -188,3 +188,18 @@ Tamamlandı; ayrıntılar ve Studio kontrol listesi yukarıdaki "5. adım – Oy
    - Rojo bağlıyken eklediğin modeller silinmemeli. Bu modeller git'e girmez; **Dosya → Roblox'a Kaydet** ile saklanmalı.
 7. **Performans:** Device Emulator'da telefon seç. FPS rahat olmalı. View → Stats içinde parça sayısını kontrol et; yaklaşık 110 statik parça ve malzeme noktaları olmalı.
 8. **Baseplate:** Edit modunda eski Baseplate hâlâ duruyorsa elle silebilirsin. Oyunda zaten kaldırılıyor.
+
+## G5 – Ölçüm (2026-12-05)
+
+**Yapılanlar** (ayrıntılar `docs/TASARIM.md` → "Ölçüm")
+- **`src/server/Funnel.luau` (saf, testli):** Onboarding hunisi. Adımlar sırayla loglanıyor; atlanan adımlar doldurulup girişten itibaren saniye hesaplanıyor.
+- **`src/server/Analytics.luau`:** AnalyticsService sarmalayıcısı.
+  - Huni sadece yeni oyuncular için çalışıyor. "Kazana ulaşma" adımı sunucudaki mesafe kontrolüyle tespit ediliyor.
+  - Özel olaylar: `Mix`, `Discovery`, `Sell`, `ShopBuy`, `SessionSeconds` ve `OnboardingStepSeconds`.
+  - Studio'da çağrılar atlanıyor; canlıda her çağrı pcall içinde.
+- **Testler:** 78 test geçiyor.
+
+**Studio'da elle test**
+1. Normal Play'de Output'ta Analytics kaynaklı hata ya da uyarı olmamalı.
+2. `ServerScriptService`'e `AnalyticsDebug` (boolean, true) niteliği ekle ve Play'e bas. Output'ta sırayla `[Analytics] funnel 1 Joined 0s`, malzeme alınca `funnel 2 FirstIngredient`, kazana yaklaşınca `funnel 3 ReachedCauldron`, karıştırınca `Mix ...`, `funnel 4 FirstMix`, `Discovery ...`, `funnel 5 FirstDiscovery` ve ikinci karışımda `funnel 6 SecondMix` görünmeli. Satış ve dükkân alımında `Sell` ve `ShopBuy` yazmalı.
+3. Canlı oyunda (yayınlandıktan sonra) Creator Hub → Analytics → Funnels/Custom Events panolarında olayların birkaç saat içinde görünmesi gerekir.

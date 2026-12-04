@@ -12,6 +12,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local RateLimiter = require(ReplicatedStorage.Shared.RateLimiter)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 
+local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
 local EquipVisuals = require(script.Parent.EquipVisuals)
 local MovementCheck = require(script.Parent.MovementCheck)
@@ -151,6 +152,7 @@ local function onCollect(player: Player, data: Data, spawnId: any)
 	local taken = World.takeIngredient(spawnId)
 	if taken then
 		PlayerData.collectIngredient(data, taken)
+		Analytics.ingredientGained(player)
 		sendState(player, data)
 	end
 end
@@ -167,7 +169,10 @@ local function onBuy(player: Player, data: Data, ingredientId: any)
 		return
 	end
 	local ok, err = PlayerData.buyIngredient(data, ingredientId)
-	if not ok then
+	if ok then
+		Analytics.shopBuy(player, ingredientId, Catalog.IngredientInfo[ingredientId].price)
+		Analytics.ingredientGained(player)
+	else
 		notify(player, err)
 	end
 	sendState(player, data)
@@ -192,6 +197,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 		sendState(player, data)
 		return
 	end
+	Analytics.mix(player, outcome.resultId, outcome.isNewDiscovery, outcome.reward, data.stats.totalMixes)
 	local info = Catalog.Results[outcome.resultId]
 	remotes.BrewResult:FireClient(player, {
 		resultId = outcome.resultId,
@@ -241,6 +247,7 @@ local function onSell(player: Player, data: Data, resultId: any)
 		notify(player, err)
 		return
 	end
+	Analytics.sell(player, resultId, value)
 	if data.equipped ~= wasEquipped then
 		applyEquipVisual(player, data)
 	end
@@ -260,6 +267,8 @@ local function onRequestState(player: Player, data: Data)
 end
 
 local function onLoaded(player: Player, data: Data)
+	-- A player who has never brewed is new: only they go through the onboarding funnel.
+	Analytics.playerJoined(player, data.stats.totalMixes == 0)
 	sendState(player, data)
 	local function onCharacter(character: Model)
 		character:WaitForChild("HumanoidRootPart", 10)
@@ -283,6 +292,7 @@ function GameService.start()
 	bind(Config.Remotes.RequestState, onRequestState)
 
 	DataService.onLoaded(onLoaded)
+	Analytics.start(World.getCauldronPosition)
 
 	Players.PlayerRemoving:Connect(function(player)
 		activeBrews[player] = nil

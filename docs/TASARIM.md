@@ -112,7 +112,20 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
 - Ücretsiz oyuncu her tarifi keşfedebilir; para sadece hızlandırır.
 
 ## Ölçüm (AnalyticsService)
-first_brew, discovery, purchase olayları; oturum süresi, ertesi gün geri dönüş oranı.
+- **Onboarding hunisi** (sadece hiç karışım yapmamış yeni oyuncular):
+  - Adımlar: Joined → FirstIngredient → ReachedCauldron → FirstMix → FirstDiscovery → SecondMix.
+  - Her adım için girişten itibaren geçen saniye ayrıca `OnboardingStepSeconds` özel olayı olarak loglanır.
+  - Adımlar sırayla loglanır. Sonraki bir adım önce gelirse atlananlar aynı anda tamamlanır (saf `Funnel` modülü, testli).
+  - "ReachedCauldron" adımı, sunucunun saniyede bir yaptığı mesafe kontrolüyle (16 stud) tespit edilir.
+- **Özel olaylar:**
+  - `Mix`: nadirlik ya da "Gloop", sonuç, Recipe/Gloop.
+  - `Discovery`: değer = ödül.
+  - `Sell`: değer = coin.
+  - `ShopBuy`: değer = fiyat.
+  - `SessionSeconds`: oyuncu çıkarken loglanır.
+- **Studio:** Çağrılar atlanır. `ServerScriptService`'e `AnalyticsDebug = true` niteliği eklenirse Output'a yazılır. Canlı oyunda her çağrı pcall içindedir.
+- Ertesi gün geri dönüş oranı Roblox'un hazır panolarından (Retention) okunur; ek kod gerekmez.
+- Satın alma olayları para kazanma ürünleriyle birlikte eklenecek (G7 planı).
 
 ## MVP'de olmayacaklar
 Takas, iki kişilik tarifler, reklamlar, şansa dayalı ürünler, tüm sunuculara duyuru.
