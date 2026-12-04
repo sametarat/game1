@@ -111,3 +111,23 @@
 10. **Bitmeyen gösteri:** Gösterinin ortasında karakter ölürse ya da reset atılırsa sonuç yine gelmeli ve coin sayacı donup kalmamalı.
 
 **Sıradaki adım (onay bekliyor):** Tarifleri sunucuya taşımak (bkz. özet mesajı).
+
+## G1 – Oyun Hissi
+Tamamlandı; ayrıntılar ve Studio kontrol listesi yukarıdaki "5. adım – Oyun Hissi" bölümünde (`46f42ed`).
+
+## G2 – İnceleme düzeltmeleri (2026-12-05)
+
+**Yapılanlar**
+- Kullanılmayan `src/shared/Hello.luau` silindi; smoke testi artık `Config` modülünü yüklüyor.
+- **Işınlanma/hız kontrolü (`src/server/MovementCheck.luau`, saf ve testli):**
+  - Sunucu her etkileşimli eylemde (toplama, satın alma, pişirme) oyuncunun yatay konumunu ve zamanını kaydeder.
+  - İki eylem arasında `3 x WalkSpeed x süre + 12 stud`'dan fazla yer değiştirme varsa eylem reddedilir ve `[MovementCheck]` uyarısı loglanır.
+  - Düşme ve zıplama sayılmaz (sadece yatay mesafe ölçülür).
+  - Karakter yeniden doğunca kayıt sıfırlanır; respawn meşru bir ışınlanmadır.
+  - Kayıt her denetimde ilerler, böylece tek bir şüpheli sıçrama sadece o eylemi engeller.
+- **Testler:** 63 test geçiyor.
+
+**Studio'da elle test**
+1. Normal oynanışta (koşarak toplama, kazana gidip karıştırma) Output'ta hiç `[MovementCheck]` uyarısı çıkmamalı.
+2. Server görünümünde komut çubuğundan karakteri uzağa ışınla, örneğin `game.Players:GetPlayers()[1].Character:PivotTo(CFrame.new(0, 10, 0))`, ve hemen kazanda karıştırmayı dene. Eylem reddedilmeli ve uyarı loglanmalı. Birkaç saniye sonra tekrar denenince çalışmalı.
+3. Karakteri reset'le (öl ve yeniden doğ), ardından hemen bir malzeme topla. Reddedilmemeli.

@@ -14,6 +14,7 @@ local Recipes = require(ReplicatedStorage.Shared.Recipes)
 
 local DataService = require(script.Parent.DataService)
 local EquipVisuals = require(script.Parent.EquipVisuals)
+local MovementCheck = require(script.Parent.MovementCheck)
 local World = require(script.Parent.World)
 
 type Data = PlayerData.Data
@@ -60,6 +61,30 @@ local function isNear(player: Player, position: Vector3): boolean
 		return false
 	end
 	return (rootPart.Position - position).Magnitude <= MAX_RANGE
+end
+
+-- Last interactive action per player, for the teleport/speed check. Tied to the character,
+-- so respawning (which teleports legitimately) starts a fresh record.
+local lastAction: { [Player]: { record: MovementCheck.Record, character: Model } } = {}
+
+local function movedPlausibly(player: Player, action: string): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not character or not humanoid or not rootPart then
+		return false
+	end
+	local now = os.clock()
+	local position = rootPart.Position
+	local previous = lastAction[player]
+	local record = if previous and previous.character == character then previous.record else nil
+	local ok = MovementCheck.isPlausible(record, position.X, position.Z, now, humanoid.WalkSpeed)
+	-- Always move the record forward, so one suspicious jump only blocks this one action.
+	lastAction[player] = { record = { x = position.X, z = position.Z, t = now }, character = character }
+	if not ok then
+		warn(string.format("[MovementCheck] user %d moved too fast before %s; action rejected", player.UserId, action))
+	end
+	return ok
 end
 
 local function notify(player: Player, code: string?)
@@ -115,6 +140,9 @@ local function onCollect(player: Player, data: Data, spawnId: any)
 		notify(player, "TooFar")
 		return
 	end
+	if not movedPlausibly(player, "CollectIngredient") then
+		return
+	end
 	if Inventory.isFull(data.inventory) then
 		notify(player, "InventoryFull")
 		return
@@ -133,6 +161,9 @@ local function onBuy(player: Player, data: Data, ingredientId: any)
 	end
 	if not isNear(player, World.getShopPosition()) then
 		notify(player, "TooFar")
+		return
+	end
+	if not movedPlausibly(player, "BuyIngredient") then
 		return
 	end
 	local ok, err = PlayerData.buyIngredient(data, ingredientId)
@@ -181,6 +212,9 @@ end
 local function onBrew(player: Player, data: Data, slotA: any, slotB: any)
 	if not isNear(player, World.getCauldronPosition()) then
 		notify(player, "TooFar")
+		return
+	end
+	if not movedPlausibly(player, "Brew") then
 		return
 	end
 	local pending, err = PlayerData.startBrew(data, slotA, slotB)
@@ -252,6 +286,7 @@ function GameService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		activeBrews[player] = nil
 		lastRateWarn[player] = nil
+		lastAction[player] = nil
 		for _, limiter in limiters do
 			limiter:remove(player)
 		end
