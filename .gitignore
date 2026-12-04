@@ -6,3 +6,12 @@
 /*.rbxl.lock
 
 sourcemap.json
+
+# Wally packages (restored with `wally install`)
+/Packages
+/ServerPackages
+/DevPackages
+
+# Secrets
+.env
+.env.*

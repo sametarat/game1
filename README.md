@@ -15,3 +15,12 @@ rojo serve
 ```
 
 For more help, check out [the Rojo documentation](https://rojo.space/docs).
+
+## Development
+
+```bash
+wally install          # restore packages (ProfileStore -> ServerPackages/)
+stylua src tests       # format
+selene src             # lint (std = "roblox")
+lune run tests/run     # run all tests/*.spec.luau
+```
