@@ -1,13 +1,18 @@
 --!strict
--- Client entry point: wires remotes to the HUD and world prompts.
--- The client only shows state and sends requests; the server validates everything.
+-- Client entry point: wires remotes to the HUD, world prompts, the first-minute guide and the
+-- mixing show. The client only shows state and sends requests; the server validates everything
+-- and decides every result.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Recipes = require(ReplicatedStorage.Shared.Recipes)
+local Effects = require(script.Effects)
+local Guide = require(script.Guide)
 local Hud = require(script.Hud)
 local Prompts = require(script.Prompts)
+local Sfx = require(script.Sfx)
 
 local player = Players.LocalPlayer
 local remotesFolder = ReplicatedStorage:WaitForChild("Remotes")
@@ -17,21 +22,26 @@ local function remote(name: string): RemoteEvent
 end
 
 local R = Config.Remotes
-local cauldronPart: BasePart? = nil
 
-local function isNear(part: BasePart?): boolean
+local world = workspace:WaitForChild("MixWorld")
+local cauldron = world:WaitForChild("Cauldron") :: BasePart
+local liquid = world:WaitForChild("CauldronLiquid") :: BasePart
+Effects.setupCauldron(cauldron, liquid)
+
+local function distanceToCauldron(): number
 	local character = player.Character
 	local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not part or not rootPart then
-		return false
+	if not rootPart then
+		return math.huge
 	end
-	return (rootPart.Position - part.Position).Magnitude <= Config.INTERACT_RANGE + 2
+	local offset = rootPart.Position - cauldron.Position
+	return Vector3.new(offset.X, 0, offset.Z).Magnitude
 end
 
 local hud
 hud = Hud.create({
 	onMix = function(slotA: number, slotB: number)
-		if not isNear(cauldronPart) then
+		if distanceToCauldron() > Config.CAULDRON_PANEL_RANGE then
 			hud.notice("Walk to the cauldron to mix!")
 			return
 		end
@@ -48,21 +58,95 @@ hud = Hud.create({
 	end,
 })
 
-remote(R.StateUpdate).OnClientEvent:Connect(hud.setState)
-remote(R.BrewResult).OnClientEvent:Connect(hud.showResult)
+------------------------------------------------------------------ the mixing show
+local showId = 0
+
+remote(R.BrewStarted).OnClientEvent:Connect(function(info: any)
+	if type(info) ~= "table" or not Recipes.isIngredient(info.a) or not Recipes.isIngredient(info.b) then
+		return
+	end
+	local seconds = if type(info.seconds) == "number" then info.seconds else Config.BREW_SECONDS
+	showId += 1
+	local myShow = showId
+	hud.holdCoins(true)
+
+	-- 1) Ingredients fly into the cauldron.
+	Sfx.play("fly")
+	Effects.flyIngredient(info.a, 0)
+	Effects.flyIngredient(info.b, 0.25)
+
+	-- 2) The cauldron shakes and changes colour.
+	task.delay(0.9, function()
+		if showId == myShow then
+			Sfx.play("bubble")
+			Effects.brew(info.a, info.b, seconds - 0.9)
+		end
+	end)
+
+	-- 3) 3-2-1 countdown, ending when the server's brew ends.
+	for n = 3, 1, -1 do
+		task.delay(math.max(0, seconds - n), function()
+			if showId == myShow then
+				hud.showCountdown(n)
+				Sfx.play("tick", 1 + (3 - n) * 0.15)
+			end
+		end)
+	end
+
+	-- Safety: never leave the coin counter frozen if the result never arrives.
+	task.delay(seconds + 6, function()
+		if showId == myShow then
+			hud.holdCoins(false)
+		end
+	end)
+end)
+
+-- 4) Explosion, reveal, camera zoom and the result card.
+remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
+	if type(outcome) ~= "table" or type(outcome.resultId) ~= "string" then
+		hud.holdCoins(false)
+		return
+	end
+	showId += 1
+	local isGloop = outcome.resultId == Recipes.GLOOP
+	Sfx.play(if isGloop then "gloop" else "explode")
+	Effects.reveal(outcome.resultId)
+	Effects.zoom(1.5)
+	task.delay(0.35, function()
+		Sfx.play(if outcome.isNewDiscovery then "discovery" else "reveal")
+		hud.showResult(outcome)
+	end)
+end)
+
+------------------------------------------------------------------ other remotes
+local lastBagCount = 0
+remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
+	if #state.inventory > lastBagCount then
+		Sfx.play("pickup")
+	end
+	lastBagCount = #state.inventory
+	hud.setState(state)
+end)
 remote(R.Announcement).OnClientEvent:Connect(hud.announce)
 remote(R.Notice).OnClientEvent:Connect(hud.notice)
 
 -- The first state may have been sent before we connected; ask again.
 remote(R.RequestState):FireServer()
 
-cauldronPart = Prompts.start({
+Prompts.start({
 	onCollect = function(spawnId: number)
 		remote(R.CollectIngredient):FireServer(spawnId)
-	end,
-	onCauldron = function()
-		hud.tryMix()
 	end,
 	onShopOpen = hud.openShop,
 	onShopClose = hud.closeShop,
 })
+
+Guide.start(world:WaitForChild("IngredientSpawns"), cauldron, hud.getState, hud.isNearCauldron, hud.setGuide)
+
+-- Open the big mix panel while the player stands next to the cauldron.
+task.spawn(function()
+	while true do
+		hud.setNearCauldron(distanceToCauldron() <= Config.CAULDRON_PANEL_RANGE)
+		task.wait(0.2)
+	end
+end)

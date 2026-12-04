@@ -1,5 +1,5 @@
 --!strict
--- Local ProximityPrompts for spawn points, the cauldron and the shop.
+-- Local ProximityPrompts for spawn points and the shop. (The cauldron uses the big mix panel.)
 -- Prompts work with touch, mouse/keyboard and gamepad. They only send requests;
 -- the server re-checks distance and everything else.
 
@@ -10,7 +10,6 @@ local Recipes = require(ReplicatedStorage.Shared.Recipes)
 
 export type Callbacks = {
 	onCollect: (spawnId: number) -> (),
-	onCauldron: () -> (),
 	onShopOpen: () -> (),
 	onShopClose: () -> (),
 }
@@ -49,7 +48,7 @@ local function watchSpawn(part: Instance, callbacks: Callbacks)
 	end)
 end
 
-function Prompts.start(callbacks: Callbacks): BasePart
+function Prompts.start(callbacks: Callbacks)
 	local world = workspace:WaitForChild("MixWorld")
 
 	local spawnFolder = world:WaitForChild("IngredientSpawns")
@@ -60,16 +59,11 @@ function Prompts.start(callbacks: Callbacks): BasePart
 		watchSpawn(part, callbacks)
 	end)
 
-	local cauldron = world:WaitForChild("Cauldron") :: BasePart
-	makePrompt(cauldron, "Mix", "Cauldron").Triggered:Connect(callbacks.onCauldron)
-
 	local shop = world:WaitForChild("Shop") :: BasePart
 	local shopPrompt = makePrompt(shop, "Open", "Shop")
 	shopPrompt.Triggered:Connect(callbacks.onShopOpen)
 	-- Close the shop when the player walks away.
 	shopPrompt.PromptHidden:Connect(callbacks.onShopClose)
-
-	return cauldron
 end
 
 return Prompts

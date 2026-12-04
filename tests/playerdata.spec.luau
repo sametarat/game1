@@ -71,14 +71,40 @@ return T.describe("PlayerData", function()
 		T.expectEqual(d.stats.totalMixes, 2)
 	end)
 
+	T.it("beginner's luck: the very first brew is never Gloop", function()
+		local d = fresh()
+		d.inventory = { "Banana", "Volcano" }
+		PlayerData.startBrew(d, 1, 2)
+		local o = PlayerData.finishBrew(d) :: any
+		T.expectTrue(o.beginnersLuck)
+		T.expectTrue(o.resultId ~= Recipes.GLOOP)
+		T.expectTrue(o.isNewDiscovery)
+		T.expectTrue(o.reward > 0)
+		-- The book stores a real recipe that contains the first ingredient.
+		T.expectTrue(Recipes.isRecipeKey(o.recipeKey))
+		T.expectTrue(string.find(o.recipeKey, "Banana", 1, true) ~= nil)
+		T.expectEqual(Recipes.getResultForKey(o.recipeKey), o.resultId)
+		T.expectEqual(d.stats.gloops, 0)
+	end)
+
+	T.it("beginner's luck does not change a first brew that is already a recipe", function()
+		local d = fresh()
+		d.inventory = { "Cat", "Rocket" }
+		PlayerData.startBrew(d, 1, 2)
+		local o = PlayerData.finishBrew(d) :: any
+		T.expectEqual(o.resultId, "AstroCat")
+		T.expectTrue(not o.beginnersLuck)
+	end)
+
 	T.it("finishBrew with nothing pending does nothing (safe to call on leave/shutdown)", function()
 		local d = fresh()
 		T.expectEqual(PlayerData.finishBrew(d), nil)
 		T.expectEqual(d.stats.totalMixes, 0)
 	end)
 
-	T.it("Gloop counts as a mix but not a discovery", function()
+	T.it("Gloop counts as a mix but not a discovery (after the first brew)", function()
 		local d = fresh()
+		d.stats.totalMixes = 1
 		d.inventory = { "Banana", "Volcano" }
 		PlayerData.startBrew(d, 1, 2)
 		local o = PlayerData.finishBrew(d) :: any

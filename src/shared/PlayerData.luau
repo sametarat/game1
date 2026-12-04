@@ -33,6 +33,7 @@ export type BrewOutcome = {
 	recipeKey: string?, -- nil for Gloop
 	isNewDiscovery: boolean,
 	reward: number,
+	beginnersLuck: boolean, -- first ever brew was upgraded from Gloop to a real recipe
 }
 
 export type ClientState = {
@@ -42,6 +43,7 @@ export type ClientState = {
 	equipped: string,
 	discovered: { [string]: boolean },
 	completion: number,
+	totalMixes: number,
 	isBrewing: boolean,
 	brewSecondsLeft: number,
 }
@@ -194,6 +196,17 @@ function PlayerData.finishBrew(data: Data): BrewOutcome?
 		return nil
 	end
 
+	-- The very first brew is never Gloop: it becomes a real recipe containing the first ingredient.
+	-- The Discovery Book records that recipe's real ingredients, so it never shows wrong info.
+	local beginnersLuck = false
+	if data.stats.totalMixes == 0 and recipeKey == nil then
+		local luckyId, luckyKey = Recipes.getBeginnerRecipe(pending.a, pending.b)
+		if luckyId and luckyKey then
+			resultId, recipeKey = luckyId, luckyKey
+			beginnersLuck = true
+		end
+	end
+
 	data.collection[resultId] = (data.collection[resultId] or 0) + 1
 	data.stats.totalMixes += 1
 
@@ -211,7 +224,13 @@ function PlayerData.finishBrew(data: Data): BrewOutcome?
 		data.stats.gloops += 1
 	end
 
-	return { resultId = resultId, recipeKey = recipeKey, isNewDiscovery = isNew, reward = reward }
+	return {
+		resultId = resultId,
+		recipeKey = recipeKey,
+		isNewDiscovery = isNew,
+		reward = reward,
+		beginnersLuck = beginnersLuck,
+	}
 end
 
 -- Sells one of a result. Returns the coins earned.
@@ -261,6 +280,7 @@ function PlayerData.toClientState(data: Data, brewSecondsLeft: number?): ClientS
 		equipped = data.equipped,
 		discovered = table.clone(data.discovered),
 		completion = Recipes.getCompletionPercent(data.discovered),
+		totalMixes = data.stats.totalMixes,
 		isBrewing = data.pendingBrew ~= nil,
 		brewSecondsLeft = if data.pendingBrew then math.max(0, brewSecondsLeft or 0) else 0,
 	}

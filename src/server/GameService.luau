@@ -167,6 +167,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 		recipeKey = outcome.recipeKey,
 		isNewDiscovery = outcome.isNewDiscovery,
 		reward = outcome.reward,
+		beginnersLuck = outcome.beginnersLuck,
 	})
 	if outcome.isNewDiscovery then
 		-- This server only (MVP: no cross-server announcements).
@@ -193,6 +194,8 @@ local function onBrew(player: Player, data: Data, slotA: any, slotB: any)
 	activeBrews[player] = { id = pending.id, endsAt = os.clock() + duration }
 	refreshCauldron()
 	sendState(player, data)
+	-- Display only: lets the client play the mixing show. The result is decided when the brew ends.
+	remotes.BrewStarted:FireClient(player, { a = pending.a, b = pending.b, seconds = duration })
 	task.delay(duration, finishTimedBrew, player, data, pending.id)
 end
 

@@ -9,6 +9,7 @@ export type RGB = { number } -- {r, g, b}, 0-255
 
 export type IngredientInfo = {
 	displayName: string,
+	icon: string, -- emoji shown above spawn points and in the UI
 	price: number, -- shop price in coins
 	color: RGB,
 }
@@ -39,16 +40,16 @@ Recipes.Ingredients = {
 }
 
 Recipes.IngredientInfo = {
-	Cat = { displayName = "Cat", price = 10, color = { 255, 170, 80 } },
-	Rocket = { displayName = "Rocket", price = 15, color = { 220, 60, 60 } },
-	Pizza = { displayName = "Pizza", price = 8, color = { 250, 200, 90 } },
-	Volcano = { displayName = "Volcano", price = 20, color = { 120, 50, 30 } },
-	Ghost = { displayName = "Ghost", price = 15, color = { 235, 235, 255 } },
-	Skateboard = { displayName = "Skateboard", price = 10, color = { 60, 60, 70 } },
-	Ice = { displayName = "Ice", price = 8, color = { 150, 220, 255 } },
-	Lightning = { displayName = "Lightning", price = 20, color = { 255, 240, 60 } },
-	Slime = { displayName = "Slime", price = 8, color = { 110, 230, 90 } },
-	Banana = { displayName = "Banana", price = 5, color = { 255, 225, 70 } },
+	Cat = { displayName = "Cat", icon = "🐱", price = 10, color = { 255, 170, 80 } },
+	Rocket = { displayName = "Rocket", icon = "🚀", price = 15, color = { 220, 60, 60 } },
+	Pizza = { displayName = "Pizza", icon = "🍕", price = 8, color = { 250, 200, 90 } },
+	Volcano = { displayName = "Volcano", icon = "🌋", price = 20, color = { 120, 50, 30 } },
+	Ghost = { displayName = "Ghost", icon = "👻", price = 15, color = { 235, 235, 255 } },
+	Skateboard = { displayName = "Skateboard", icon = "🛹", price = 10, color = { 60, 60, 70 } },
+	Ice = { displayName = "Ice", icon = "🧊", price = 8, color = { 150, 220, 255 } },
+	Lightning = { displayName = "Lightning", icon = "⚡", price = 20, color = { 255, 240, 60 } },
+	Slime = { displayName = "Slime", icon = "🟢", price = 8, color = { 110, 230, 90 } },
+	Banana = { displayName = "Banana", icon = "🍌", price = 5, color = { 255, 225, 70 } },
 } :: { [string]: IngredientInfo }
 
 -- Economy rules:
@@ -195,6 +196,36 @@ function Recipes.mix(a: unknown, b: unknown): (string?, string?)
 		return resultId, key
 	end
 	return Recipes.GLOOP, nil
+end
+
+-- Ingredients that form a recipe together with the given one (sorted, no duplicates).
+function Recipes.getPartners(ingredientId: unknown): { string }
+	local partners = {}
+	if not Recipes.isIngredient(ingredientId) then
+		return partners
+	end
+	for _, other in Recipes.Ingredients do
+		if RECIPES[Recipes.makeKey(ingredientId, other) :: string] then
+			table.insert(partners, other)
+		end
+	end
+	table.sort(partners)
+	return partners
+end
+
+-- Beginner's luck: for a pair that is not a recipe, a real recipe that contains ingredient a
+-- (first in key order). Returns (resultId, recipeKey), or nil if the pair is already a recipe.
+function Recipes.getBeginnerRecipe(a: unknown, b: unknown): (string?, string?)
+	if not Recipes.makeKey(a, b) or Recipes.isRecipeKey(Recipes.makeKey(a, b)) then
+		return nil, nil
+	end
+	for _, key in RECIPE_KEYS do
+		local x, y = string.match(key, "^(%a+)%+(%a+)$")
+		if x == a or y == a then
+			return RECIPES[key], key
+		end
+	end
+	return nil, nil
 end
 
 function Recipes.isRecipeKey(value: unknown): boolean

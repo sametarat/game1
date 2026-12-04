@@ -65,3 +65,49 @@
    - Pişirme başlatıp 5 sn dolmadan Stop'a bas. Tekrar Play: sonuç Items'ta ve (yeniyse) Keşif Defteri'nde olmalı.
 9. **Mobil:** Device Emulator'da bir telefon (yatay) ve bir tablet seç. Çanta, joystick ve zıplama butonuyla çakışmamalı; butonlara rahat dokunulabilmeli; paneller ekrana sığmalı.
 10. **Spam koruması (isteğe bağlı):** Komut çubuğundan `game.ReplicatedStorage.Remotes.Brew:FireServer(1,2)` komutunu döngüyle çok hızlı gönder. Output'ta en fazla 10 sn'de bir "[RateLimit]" uyarısı görünmeli ve oyun bozulmamalı.
+
+## 5. adım – Oyun Hissi (2026-12-05)
+
+**Yapılanlar** (ayrıntılar `docs/TASARIM.md` → "Oyun Hissi")
+- Büyük, yeşil, kaynayan ve parlayan kazan. Üstünde her yerden görünen "🧪 CAULDRON" yazısı.
+- Karıştırma gösterisi: kazan paneli `[ikon] + [ikon] = ❓`, malzemelerin uçması, çalkalanma ve renk değişimi, 3-2-1, patlama, dönen sonuç, kamera yakınlaşması, nadirlik bandı, altın NEW DISCOVERY ve coin'lerin sayaca uçması. Her aşamanın sesi var.
+- İlk 30 saniye: üstte adım rehberi ve yerde parlayan iz. İlk karışım tarif değilse "Beginner's luck" ile gerçek bir tarife dönüşüyor (sunucuda).
+- Netlik: malzeme noktalarında emoji ikonları; isimler sadece yakında. Coin sayacı üst ortada.
+- Yeni modüller:
+  - Saf: `Tutorial` (rehber adımı, iz hedefi, önerilen çift), `Sounds` (ses ID'leri), `Recipes.getPartners` ve `Recipes.getBeginnerRecipe`.
+  - İstemci: `Effects`, `Guide`, `Sfx`.
+- Sunucu: kazana `Active` niteliği eklendi ve yeni `BrewStarted` olayı gönderiliyor (sadece gösteri için; sonucu yine pişirme sonunda sunucu belirliyor).
+- **Testler:** 58 test geçiyor.
+- **Lint:** Selene hâlâ devre dışı.
+
+**Studio'da elle test** (`rojo serve`, sonra Play; yeni bir oyuncu gibi denemek için mock mod yeterli)
+1. **Açılış:**
+   - Output'ta kırmızı hata olmamalı.
+   - Sarı uyarılara bak: bazı yer tutucu `rbxasset` sesleri bulunamazsa "Failed to load sound" uyarısı çıkabilir. Bu oyunu bozmaz; o sesi bana söyle ya da Creator Store ID'si ver.
+   - Script Analysis penceresine de bak.
+2. **Kazan:** Harita ortasında büyük yeşil kazan olmalı. Kabarcık ve buhar çıkmalı, etrafı yeşil ışıkla parlamalı. "🧪 CAULDRON" yazısı haritanın her yerinden okunmalı.
+3. **Rehber:**
+   - Üst ortada "1/3 Grab 2 ingredients" yazmalı ve yerde en yakın malzemeye giden altın bir iz olmalı.
+   - 1 malzeme alınca iz, onunla tarif oluşturan malzemeye dönmeli.
+   - 2 malzemeyle "2/3 Go to the cauldron" yazmalı ve iz kazana gitmeli.
+   - Kazanın yanında "3/3 Mix!" yazmalı.
+4. **Kazan paneli:** Kazana yaklaşınca `[ikon] + [ikon] = ❓` paneli açılmalı ve iki malzeme önceden seçili olmalı. Paneldeki ikona dokununca o seçim kalkmalı. Uzaklaşınca panel kapanmalı.
+5. **Gösteri:** MIX!'e bas. Sırayla şunlar olmalı:
+   - Malzemeler kazana uçmalı.
+   - Kazan sallanıp renk değiştirmeli.
+   - 3-2-1 görünmeli.
+   - Konfeti patlamalı.
+   - Sonuç kazandan fırlayıp dönerek büyümeli, sonra sana uçmalı.
+   - Kamera kısa süre yakınlaşmalı.
+   - Kartta isim, nadirlik bandı ve (yeniyse) altın NEW DISCOVERY görünmeli.
+   - Coin'ler sayaca uçmalı ve sayaç artarak dolmalı.
+6. **Beginner's luck:** Yeni bir oyuncuyla (mock modda her Play yeni oyuncudur) ilk karışımda bilerek tarif olmayan bir çift seç, örneğin Banana + Volcano. Sonuç Gloop olmamalı, kartta "🍀 Beginner's luck!" yazmalı. İkinci karışımda aynı çift Gloop vermeli.
+7. **Netlik:** Topların üstünde büyük emoji ikonları uzaktan görünmeli. İsimler sadece yaklaşınca (yaklaşık 20 stud) görünmeli ve üst üste binmemeli. Çantadaki slotlarda emoji ve isim olmalı.
+8. **Mobil:** Device Emulator'da telefon (yatay) seç.
+   - Kazan paneli çantanın üstünde ekrana sığmalı ve MIX!'e rahat basılabilmeli.
+   - Coin sayacı ve rehber yazısı Roblox menü butonlarıyla çakışmamalı.
+   - Gösteri sırasında FPS düşüşü olmamalı.
+9. **İki oyuncu:** İki oyuncu aynı anda karıştırırken her biri sadece kendi gösterisini görmeli; kazan ikisi için de hızlı kaynamalı.
+10. **Bitmeyen gösteri:** Gösterinin ortasında karakter ölürse ya da reset atılırsa sonuç yine gelmeli ve coin sayacı donup kalmamalı.
+
+**Sıradaki adım (onay bekliyor):** Tarifleri sunucuya taşımak (bkz. özet mesajı).

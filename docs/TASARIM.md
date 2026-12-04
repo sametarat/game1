@@ -28,7 +28,7 @@
 
 ## Dünya ve kazan
 - **Malzeme noktaları:** Sayı oyuncu sayısına göre ölçeklenir: oyuncu başına 2, en az 10. Noktalar merkez çevresinde halkalar halinde dizilir. Toplanan nokta 5 saniye sonra rastgele bir malzemeyle yenilenir.
-- **Kazan:** Pişirme durumu oyuncu başınadır. Aynı kazanı birden fazla oyuncu aynı anda kullanabilir, ama her oyuncunun aynı anda tek bir pişirmesi olabilir. Pişme 5 saniye sürer. En az bir oyuncu pişirirken kazanda alev efekti görünür.
+- **Kazan:** Pişirme durumu oyuncu başınadır. Aynı kazanı birden fazla oyuncu aynı anda kullanabilir, ama her oyuncunun aynı anda tek bir pişirmesi olabilir. Pişme 5 saniye sürer. En az bir oyuncu pişirirken kazan daha hızlı kaynar (bkz. Oyun Hissi).
 - **Dükkân:** Malzemeler coin ile alınır. Yeni oyuncu 20 coin ile başlar.
 - **Etkileşim mesafesi:** İstemcide 12 stud. Sunucu gecikme payıyla 18 stud'a kadar kabul eder ve konumu her zaman kendi `HumanoidRootPart` kaydından okur.
 - **Sonuçlar:** Pet ve Gear'lar 10 slotluk malzeme envanterinden ayrı bir koleksiyonda adet olarak tutulur. Bir tanesi kuşanılabilir: Pet omzun yanında süzülür, Gear önde tutulur (karakter başına tek Part).
@@ -36,17 +36,43 @@
 ## Arayüz (istemci)
 - **Ölçekleme:** Tasarım 800x450 "tasarım pikseli" üzerine yapıldı. `UIScale` ekran boyutuna göre 0.7–1.6 arasında ölçekler. Butonlar en az 40 tasarım pikseli yüksekliğinde (dokunmatik).
 - **Ekran yerleşimi:**
-  - Sol üstte coin.
+  - Üst ortada coin sayacı, altında ilk dakika rehberi.
   - Sağ üstte "Items" ve "Book %" butonları.
-  - Alt ortada 2x5 malzeme çantası, "Mix!" butonu ve pişirme ilerleme çubuğu. Mobilde joystick ve zıplama butonunun arasına sığacak şekilde.
-- **Etkileşim:** ProximityPrompt kullanılır (dokunmatik, klavye ve gamepad). Noktada "Pick up", kazanda "Mix", dükkânda "Open". Dükkân paneli oyuncu uzaklaşınca kapanır.
-- **Karıştırma:** Çantadan iki malzemeye dokunulur, kazanın yanında "Mix!" butonuna ya da kazan prompt'una basılır.
+  - Alt ortada 2x5 malzeme çantası (emoji ikonu ve isim) ve pişirme ilerleme çubuğu. Mobilde joystick ve zıplama butonunun arasına sığacak şekilde.
+- **Etkileşim:** ProximityPrompt kullanılır (dokunmatik, klavye ve gamepad): noktada "Pick up", dükkânda "Open". Dükkân paneli oyuncu uzaklaşınca kapanır. Kazanda prompt yok; onun yerine büyük karıştırma paneli açılır.
+- **Karıştırma:** Kazana yaklaşınca panel açılır. Çantadan iki malzemeye dokunulur ve "MIX!"e basılır (bkz. Oyun Hissi).
 - **Satış:** Satış iki dokunuşla onaylanır ("Tap to confirm"), yanlışlıkla satış olmasın. Dükkân fiyatları her zaman görünür.
 - **Keşif Defteri:** 30 kutu. Bulunanlar adı ve malzemeleriyle görünür, bulunmayanlar "???" olarak kalır. Üstte tamamlanma yüzdesi var.
 - **Bildirimler:**
-  - Sonuç penceresi (yeni keşifte ödül miktarıyla).
+  - Sonuç kartı (bkz. Oyun Hissi).
   - Sunucu duyurusu bandı (sıralı, 4 sn).
   - Kısa uyarılar ("Get closer!").
+
+## Oyun Hissi
+İlk testte iki sorun çıktı: oyuncu ne yapacağını anlamıyordu, sonuç da heyecan vermiyordu. Görsel efektler, sesler ve kamera istemci tarafındadır. Sonucu, ödülü ve keşfi yine sunucu belirler; istemci sunucunun gönderdiğini sadece sahneler.
+
+- **Kazan:**
+  - Harita merkezinde büyük kazan (gövde ve neon yeşil sıvı, sadece 2 Part). Üstünde her yerden görünen "🧪 CAULDRON" yazısı var.
+  - İstemci yeşil bir PointLight, kabarcık ve buhar parçacıkları ekler. Biri pişirirken kaynama hızlanır (sunucudaki `Active` niteliği).
+- **Karıştırma anı:** Sunucudaki pişirme süresi 5 sn olarak kalır. İstemci bu süreyi şöyle doldurur:
+  1. **Panel:** Kazana 16 stud yaklaşınca `[ikon] + [ikon] = ❓` paneli ve büyük MIX! butonu açılır. Hiç seçim yoksa yeni bir tarif oluşturan çift (yoksa ilk iki slot) önceden seçilir.
+  2. **Uçuş:** Malzemeler kazana uçar.
+  3. **Çalkalanma:** Kazan sallanır, sıvının rengi iki malzemenin rengi arasında gidip gelir.
+  4. **Geri sayım:** Ekranda büyük harflerle 3-2-1.
+  5. **Patlama:** Konfeti ve ışık parçacıkları.
+  6. **Sonuç gösterimi:** Sonuç kazandan fırlar, büyür, döner ve sonra oyuncuya uçar.
+  7. **Kamera:** 1,5 sn yakınlaşır (sadece FOV; kontrol oyuncudadır).
+- **Sonuç kartı:**
+  - Nadirlik bandı: COMMON gri, RARE mavi, EPIC mor.
+  - Yeni keşifte altın renkli "⭐ NEW DISCOVERY! +X 🪙". Coin'ler karttan uçarak sayaca gider ve sayaç artarak dolar.
+- **Sesler:** Her aşamanın bir sesi var. Tüm ses ID'leri `src/shared/Sounds.luau` içinde; şimdilik yerleşik `rbxasset://sounds/...` yer tutucuları kullanılıyor. Creator Store ID'leri gelince değiştirilecek. Boş ID sessiz geçer.
+- **İlk 30 saniye:**
+  - **Rehber:** Üstte `1/3 Grab 2 ingredients → 2/3 Go to the cauldron → 3/3 Mix!` yazar. İlk karışım başlayınca kaybolur.
+  - **Parlayan iz (Beam):** 1. adımda en yakın malzemeye gider. Çantada tek malzeme varsa onunla tarif oluşturan en yakın malzemeyi tercih eder. 2. adımda kazana gider.
+  - **Beginner's luck:** Oyuncunun ilk karışımı tarif değilse (Gloop olacaksa), sunucu onu ilk malzemeyi içeren gerçek bir tarife çevirir. Keşif Defteri o tarifin gerçek malzemelerini kaydeder; ekranda "🍀 Beginner's luck!" yazar. Bu sadece bir kez olur.
+- **Netlik:**
+  - Malzeme noktalarının üstünde büyük emoji ikonları var (🐱🚀🍕🌋👻🛹🧊⚡🟢🍌, `IngredientInfo.icon`); uzaktan görünür.
+  - İsim etiketi sadece 22 stud içinde ve ikonun üstünde görünür. Noktalar en az 15 stud aralıklı olduğu için etiketler üst üste binmez.
 
 ## Veri (ProfileStore)
 - **Alanlar:** coins, inventory (malzeme listesi), collection (sonuç → adet), equipped, discovered (tarif anahtarı → true), stats (totalMixes, discoveries, gloops, coinsEarned), pendingBrew.

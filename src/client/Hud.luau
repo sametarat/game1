@@ -6,11 +6,14 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Inventory = require(ReplicatedStorage.Shared.Inventory)
 local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
 local Recipes = require(ReplicatedStorage.Shared.Recipes)
 local Selection = require(ReplicatedStorage.Shared.Selection)
+local Tutorial = require(ReplicatedStorage.Shared.Tutorial)
+local Sfx = require(script.Parent.Sfx)
 local Ui = require(script.Parent.Ui)
 
 type ClientState = PlayerData.ClientState
@@ -30,10 +33,11 @@ local BAG_COLUMNS = 5
 local SELL_CONFIRM_SECONDS = 3
 
 local RARITY_COLORS: { [string]: Color3 } = {
-	Common = Color3.fromRGB(200, 200, 210),
-	Rare = Color3.fromRGB(90, 170, 255),
-	Epic = Color3.fromRGB(200, 120, 255),
+	Common = Color3.fromRGB(170, 170, 180),
+	Rare = Color3.fromRGB(70, 150, 255),
+	Epic = Color3.fromRGB(180, 90, 255),
 }
+local GOLD = Color3.fromRGB(255, 200, 40)
 
 function Hud.create(callbacks: Callbacks)
 	local player = Players.LocalPlayer
@@ -41,6 +45,9 @@ function Hud.create(callbacks: Callbacks)
 	local selected: { number } = {}
 	local brewEndsAt = 0
 	local openPanel: Frame? = nil
+	local nearCauldron = false
+	local holdCoins = false -- true during the reveal so coins can "fly" into the counter
+	local shownCoins = 0
 
 	local gui = Ui.make("ScreenGui", {
 		Name = "MixHud",
@@ -52,8 +59,9 @@ function Hud.create(callbacks: Callbacks)
 
 	------------------------------------------------------------------ top bar
 	local coinsPill = Ui.make("Frame", {
-		Size = UDim2.fromOffset(150, 44),
-		Position = UDim2.fromOffset(10, 10),
+		Size = UDim2.fromOffset(170, 46),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 8),
 		BackgroundColor3 = Ui.Colors.panel,
 		BackgroundTransparency = 0.15,
 		Parent = gui,
@@ -66,6 +74,22 @@ function Hud.create(callbacks: Callbacks)
 		Parent = coinsPill,
 	})
 	Ui.padding(coinsLabel, 6)
+
+	-- First-minute step guide, right under the coins.
+	local guideLabel = Ui.label({
+		Size = UDim2.fromOffset(360, 34),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 60),
+		BackgroundColor3 = GOLD,
+		BackgroundTransparency = 0,
+		TextColor3 = Ui.Colors.panel,
+		Text = "",
+		Visible = false,
+		MaxTextSize = 24,
+		Parent = gui,
+	})
+	Ui.corner(guideLabel, 17)
+	Ui.padding(guideLabel, 5)
 
 	local topRight = Ui.make("Frame", {
 		Size = UDim2.fromOffset(270, 44),
@@ -99,7 +123,7 @@ function Hud.create(callbacks: Callbacks)
 	local bagWidth = BAG_COLUMNS * SLOT_SIZE.X + (BAG_COLUMNS - 1) * SLOT_GAP
 	local bagHeight = 2 * SLOT_SIZE.Y + SLOT_GAP
 	local bottom = Ui.make("Frame", {
-		Size = UDim2.fromOffset(bagWidth + 16, bagHeight + 100),
+		Size = UDim2.fromOffset(bagWidth + 16, bagHeight + 52),
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -8),
 		BackgroundTransparency = 1,
@@ -129,17 +153,9 @@ function Hud.create(callbacks: Callbacks)
 	})
 	Ui.corner(brewFill, 4)
 
-	local mixButton = Ui.button({
-		Size = UDim2.new(1, -16, 0, 44),
-		Position = UDim2.fromOffset(8, 38),
-		Text = "🧪 Mix!",
-		BackgroundColor3 = Ui.Colors.good,
-		Parent = bottom,
-	})
-
 	local bag = Ui.make("Frame", {
 		Size = UDim2.fromOffset(bagWidth + 16, bagHeight + 12),
-		Position = UDim2.fromOffset(0, 88),
+		Position = UDim2.fromOffset(0, 40),
 		BackgroundColor3 = Ui.Colors.panel,
 		BackgroundTransparency = 0.2,
 		Parent = bottom,
@@ -164,7 +180,7 @@ function Hud.create(callbacks: Callbacks)
 	local noticeLabel = Ui.label({
 		Size = UDim2.fromOffset(420, 28),
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -(bagHeight + 116)),
+		Position = UDim2.new(0.5, 0, 1, -(bagHeight + 68)),
 		TextColor3 = Ui.Colors.bad,
 		Text = "",
 		Visible = false,
@@ -176,7 +192,7 @@ function Hud.create(callbacks: Callbacks)
 	local announceLabel = Ui.label({
 		Size = UDim2.fromOffset(520, 36),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 62),
+		Position = UDim2.new(0.5, 0, 0, 100),
 		BackgroundColor3 = Ui.Colors.panel,
 		BackgroundTransparency = 0.2,
 		TextColor3 = Ui.Colors.accent,
@@ -188,30 +204,111 @@ function Hud.create(callbacks: Callbacks)
 	Ui.corner(announceLabel, 12)
 	Ui.padding(announceLabel, 6)
 
+	-- Result card: name, rarity band, and a gold NEW DISCOVERY line.
 	local resultFrame = Ui.make("Frame", {
-		Size = UDim2.fromOffset(340, 96),
+		Size = UDim2.fromOffset(380, 150),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.38),
+		Position = UDim2.fromScale(0.5, 0.3),
 		BackgroundColor3 = Ui.Colors.panel,
+		Visible = false,
+		ZIndex = 8,
+		Parent = gui,
+	})
+	Ui.corner(resultFrame, 18)
+	local resultStroke = Ui.stroke(resultFrame, Ui.Colors.accent, 4)
+	local resultScale = Ui.make("UIScale", { Parent = resultFrame })
+	local resultTitle = Ui.label({
+		Size = UDim2.new(1, -20, 0, 48),
+		Position = UDim2.fromOffset(10, 8),
+		Text = "",
+		MaxTextSize = 36,
+		ZIndex = 8,
+		Parent = resultFrame,
+	})
+	local rarityBand = Ui.label({
+		Size = UDim2.new(1, -60, 0, 30),
+		Position = UDim2.fromOffset(30, 60),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = RARITY_COLORS.Common,
+		Text = "COMMON",
+		MaxTextSize = 22,
+		ZIndex = 8,
+		Parent = resultFrame,
+	})
+	Ui.corner(rarityBand, 8)
+	local resultSub = Ui.label({
+		Size = UDim2.new(1, -20, 0, 40),
+		Position = UDim2.fromOffset(10, 100),
+		Text = "",
+		TextColor3 = GOLD,
+		MaxTextSize = 30,
+		ZIndex = 8,
+		Parent = resultFrame,
+	})
+	Ui.make("UIStroke", { Thickness = 2, Color = Color3.fromRGB(90, 60, 0), Parent = resultSub })
+
+	-- Big 3-2-1 countdown in the middle of the screen.
+	local countdownLabel = Ui.label({
+		Size = UDim2.fromOffset(200, 160),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.35),
+		Text = "",
+		TextColor3 = GOLD,
+		Visible = false,
+		MaxTextSize = 140,
+		ZIndex = 8,
+		Parent = gui,
+	})
+	Ui.make("UIStroke", { Thickness = 5, Color = Color3.fromRGB(60, 40, 0), Parent = countdownLabel })
+	local countdownScale = Ui.make("UIScale", { Parent = countdownLabel })
+
+	-- Big mix panel shown next to the cauldron: [icon] + [icon] = ❓ and a MIX! button.
+	local cauldronPanel = Ui.make("Frame", {
+		Size = UDim2.fromOffset(420, 160),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -(bagHeight + 72)),
+		BackgroundColor3 = Ui.Colors.panel,
+		BackgroundTransparency = 0.1,
 		Visible = false,
 		Parent = gui,
 	})
-	Ui.corner(resultFrame, 16)
-	local resultStroke = Ui.stroke(resultFrame, Ui.Colors.accent, 3)
-	local resultTitle = Ui.label({
-		Size = UDim2.new(1, -16, 0, 44),
-		Position = UDim2.fromOffset(8, 8),
-		Text = "",
-		MaxTextSize = 32,
-		Parent = resultFrame,
-	})
-	local resultSub = Ui.label({
-		Size = UDim2.new(1, -16, 0, 30),
-		Position = UDim2.fromOffset(8, 56),
-		Text = "",
-		TextColor3 = Ui.Colors.accent,
-		MaxTextSize = 22,
-		Parent = resultFrame,
+	Ui.corner(cauldronPanel, 18)
+	Ui.stroke(cauldronPanel, Color3.fromRGB(90, 255, 110), 3)
+	local function pickBox(x: number): TextButton
+		local box = Ui.button({
+			Size = UDim2.fromOffset(84, 84),
+			Position = UDim2.fromOffset(x, 10),
+			Text = "?",
+			BackgroundColor3 = Ui.Colors.slotEmpty,
+			MaxTextSize = 60,
+			Parent = cauldronPanel,
+		})
+		return box
+	end
+	local function symbol(x: number, text: string)
+		Ui.label({
+			Size = UDim2.fromOffset(40, 84),
+			Position = UDim2.fromOffset(x, 10),
+			Text = text,
+			MaxTextSize = 48,
+			Parent = cauldronPanel,
+		})
+	end
+	local boxA = pickBox(20)
+	symbol(108, "+")
+	local boxB = pickBox(152)
+	symbol(240, "=")
+	local mysteryBox = pickBox(284)
+	mysteryBox.Text = "❓"
+	mysteryBox.AutoButtonColor = false
+	mysteryBox.BackgroundColor3 = Color3.fromRGB(70, 50, 110)
+	local mixButton = Ui.button({
+		Size = UDim2.new(1, -40, 0, 46),
+		Position = UDim2.fromOffset(20, 104),
+		Text = "🧪 MIX!",
+		BackgroundColor3 = Ui.Colors.good,
+		MaxTextSize = 34,
+		Parent = cauldronPanel,
 	})
 
 	------------------------------------------------------------------ panels
@@ -269,6 +366,7 @@ function Hud.create(callbacks: Callbacks)
 		end
 		panel.Visible = true
 		openPanel = panel
+		cauldronPanel.Visible = false
 	end
 
 	local function hidePanel(panel: Frame)
@@ -348,21 +446,46 @@ function Hud.create(callbacks: Callbacks)
 	})
 
 	------------------------------------------------------------------ rendering
+	local function renderCauldronPanel()
+		local brewing = state ~= nil and state.isBrewing
+		cauldronPanel.Visible = nearCauldron and not brewing and openPanel == nil
+		local inventory = if state then state.inventory else {}
+		for index, box in { boxA, boxB } do
+			local id = inventory[selected[index] or 0]
+			local info = id and Recipes.IngredientInfo[id]
+			box.Text = if info then info.icon else "?"
+			box.BackgroundColor3 = if info
+				then Ui.rgb(info.color):Lerp(Color3.new(0, 0, 0), 0.35)
+				else Ui.Colors.slotEmpty
+		end
+		local ready = #selected == 2
+		mixButton.BackgroundColor3 = if ready then Ui.Colors.good else Ui.Colors.slotEmpty
+		mixButton.Text = if ready
+			then "🧪 MIX!"
+			elseif #inventory < 2 then "Grab 2 ingredients first"
+			else "Tap 2 ingredients below"
+	end
+
 	local function renderSlots()
 		local inventory = if state then state.inventory else {}
 		for i = 1, Inventory.MAX_SLOTS do
 			local button = slotButtons[i]
 			local id = inventory[i]
+			local iconLabel = button:FindFirstChild("Icon") :: TextLabel
+			local nameLabel = button:FindFirstChild("Name") :: TextLabel
 			if id then
 				local info = Recipes.IngredientInfo[id]
-				button.Text = info.displayName
-				button.BackgroundColor3 = Ui.rgb(info.color):Lerp(Color3.new(0, 0, 0), 0.25)
+				iconLabel.Text = info.icon
+				nameLabel.Text = info.displayName
+				button.BackgroundColor3 = Ui.rgb(info.color):Lerp(Color3.new(0, 0, 0), 0.35)
 			else
-				button.Text = ""
+				iconLabel.Text = ""
+				nameLabel.Text = ""
 				button.BackgroundColor3 = Ui.Colors.slotEmpty
 			end
 			slotStrokes[i].Enabled = table.find(selected, i) ~= nil
 		end
+		renderCauldronPanel()
 	end
 
 	local function renderStatus()
@@ -524,7 +647,10 @@ function Hud.create(callbacks: Callbacks)
 
 	local function render()
 		if state then
-			coinsLabel.Text = "🪙 " .. state.coins
+			if not holdCoins then
+				shownCoins = state.coins
+				coinsLabel.Text = "🪙 " .. shownCoins
+			end
 			bookButton.Text = string.format("📖 Book %d%%", state.completion)
 		end
 		renderSlots()
@@ -544,8 +670,22 @@ function Hud.create(callbacks: Callbacks)
 			Text = "",
 			BackgroundColor3 = Ui.Colors.slotEmpty,
 			LayoutOrder = i,
-			MaxTextSize = 18,
 			Parent = bag,
+		})
+		Ui.label({
+			Name = "Icon",
+			Size = UDim2.new(1, 0, 0.68, 0),
+			Text = "",
+			MaxTextSize = 30,
+			Parent = button,
+		})
+		Ui.label({
+			Name = "Name",
+			Size = UDim2.new(1, 0, 0.32, 0),
+			Position = UDim2.fromScale(0, 0.68),
+			Text = "",
+			MaxTextSize = 12,
+			Parent = button,
 		})
 		slotStrokes[i] = Ui.stroke(button, Ui.Colors.accent, 3)
 		slotStrokes[i].Enabled = false
@@ -591,6 +731,65 @@ function Hud.create(callbacks: Callbacks)
 	end
 
 	mixButton.Activated:Connect(hud.tryMix)
+	for index, box in { boxA, boxB } do
+		box.Activated:Connect(function()
+			if selected[index] then
+				table.remove(selected, index)
+				renderSlots()
+				renderStatus()
+			end
+		end)
+	end
+
+	function hud.setGuide(text: string?)
+		guideLabel.Visible = text ~= nil
+		guideLabel.Text = text or ""
+	end
+
+	-- Called a few times per second with whether the player stands next to the cauldron.
+	function hud.setNearCauldron(near: boolean)
+		if near == nearCauldron then
+			return
+		end
+		nearCauldron = near
+		-- Arriving with nothing picked: pre-select a good pair (a new recipe if the bag has one).
+		if near and state and #selected < 2 and not state.isBrewing then
+			local pair = Tutorial.suggestPair(state.inventory, state.discovered)
+			if pair then
+				selected = pair
+			end
+		end
+		renderSlots()
+		renderStatus()
+	end
+
+	function hud.isNearCauldron(): boolean
+		return nearCauldron
+	end
+
+	function hud.getState(): ClientState?
+		return state
+	end
+
+	function hud.showCountdown(n: number)
+		countdownLabel.Text = tostring(n)
+		countdownLabel.Visible = true
+		countdownScale.Scale = 1.8
+		TweenService:Create(countdownScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		task.delay(0.9, function()
+			if countdownLabel.Text == tostring(n) then
+				countdownLabel.Visible = false
+			end
+		end)
+	end
+
+	-- Keep the coin counter still until the reveal flies the reward in.
+	function hud.holdCoins(hold: boolean)
+		holdCoins = hold
+		if not hold then
+			render()
+		end
+	end
 
 	itemsButton.Activated:Connect(function()
 		if itemsPanel.Visible then
@@ -638,26 +837,91 @@ function Hud.create(callbacks: Callbacks)
 		render()
 	end
 
-	function hud.showResult(outcome: { resultId: string, isNewDiscovery: boolean, reward: number })
+	-- Coins fly from the result card into the counter, which then counts up.
+	local function flyCoins(amount: number)
+		local pieces = math.clamp(math.floor(amount / 10), 4, 12)
+		local from = resultFrame.AbsolutePosition + resultFrame.AbsoluteSize / 2
+		local to = coinsPill.AbsolutePosition + coinsPill.AbsoluteSize / 2
+		local guiScale = (gui:FindFirstChildOfClass("UIScale") :: UIScale).Scale
+		for k = 1, pieces do
+			task.delay(k * 0.06, function()
+				local coin = Ui.label({
+					Size = UDim2.fromOffset(34, 34),
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromOffset(
+						from.X / guiScale + math.random(-60, 60),
+						from.Y / guiScale + math.random(-20, 20)
+					),
+					Text = "🪙",
+					MaxTextSize = 34,
+					ZIndex = 9,
+					Parent = gui,
+				})
+				local t = TweenService:Create(
+					coin,
+					TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+					{ Position = UDim2.fromOffset(to.X / guiScale, to.Y / guiScale) }
+				)
+				t:Play()
+				t.Completed:Once(function()
+					coin:Destroy()
+					Sfx.play("coin", 1 + k * 0.05)
+				end)
+			end)
+		end
+		-- Count the label up while the coins arrive.
+		local startCoins = shownCoins
+		task.delay(0.5, function()
+			-- Read the target now: the server's state update arrives right after the result.
+			local finalCoins = if state then state.coins else startCoins
+			local steps = 20
+			for step = 1, steps do
+				shownCoins = math.floor(startCoins + (finalCoins - startCoins) * step / steps)
+				coinsLabel.Text = "🪙 " .. shownCoins
+				task.wait(0.03)
+			end
+			hud.holdCoins(false)
+		end)
+	end
+
+	function hud.showResult(
+		outcome: { resultId: string, isNewDiscovery: boolean, reward: number, beginnersLuck: boolean? }
+	)
 		local info = Recipes.Results[outcome.resultId]
 		if not info then
+			hud.holdCoins(false)
 			return
 		end
-		resultTitle.Text = if outcome.resultId == Recipes.GLOOP
-			then "Splat! You made Gloop"
-			else "You made " .. info.displayName .. "!"
+		local isGloop = outcome.resultId == Recipes.GLOOP
+		resultTitle.Text = if isGloop then "Splat! Gloop!" else info.displayName .. "!"
+		rarityBand.Text = string.upper(info.rarity)
+		rarityBand.BackgroundColor3 = RARITY_COLORS[info.rarity]
+		rarityBand.Visible = not isGloop
 		if outcome.isNewDiscovery then
 			resultSub.Text = string.format("⭐ NEW DISCOVERY!  +%d 🪙", outcome.reward)
-			resultStroke.Color = Ui.Colors.accent
+			resultSub.TextColor3 = GOLD
+			resultStroke.Color = GOLD
 		else
-			resultSub.Text = if outcome.resultId == Recipes.GLOOP
-				then "Not a recipe... try another pair!"
-				else "Added to your items"
+			resultSub.Text = if isGloop then "Not a recipe... try another pair!" else "Added to your items"
+			resultSub.TextColor3 = Ui.Colors.textDim
 			resultStroke.Color = RARITY_COLORS[info.rarity]
 		end
+		if outcome.beginnersLuck then
+			resultSub.Text = "🍀 Beginner's luck! " .. resultSub.Text
+		end
+
+		resultScale.Scale = 0.3
 		resultFrame.Visible = true
+		TweenService:Create(resultScale, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+
+		if outcome.isNewDiscovery and outcome.reward > 0 and state then
+			task.delay(0.8, flyCoins, outcome.reward)
+		else
+			hud.holdCoins(false)
+		end
+
 		local shown = resultTitle.Text
-		task.delay(3, function()
+		task.delay(3.5, function()
 			if resultTitle.Text == shown then
 				resultFrame.Visible = false
 			end
@@ -686,6 +950,7 @@ function Hud.create(callbacks: Callbacks)
 	-- Brew progress bar and countdown (display only; the server decides when it is done).
 	RunService.Heartbeat:Connect(function()
 		local brewing = state ~= nil and state.isBrewing
+		cauldronPanel.Visible = nearCauldron and not brewing and openPanel == nil
 		brewBar.Visible = brewing
 		if brewing then
 			local total = PlayerData.getBrewDuration(1)

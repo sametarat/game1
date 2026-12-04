@@ -14,6 +14,7 @@ Config.SPAWN_RESPAWN_SECONDS = 5
 
 -- Brewing
 Config.BREW_SECONDS = 5
+Config.CAULDRON_PANEL_RANGE = 16 -- studs; the big mix panel opens within this distance
 
 -- Economy
 Config.STARTING_COINS = 20
@@ -29,6 +30,7 @@ Config.Remotes = {
 	RequestState = "RequestState",
 	-- server -> client
 	StateUpdate = "StateUpdate",
+	BrewStarted = "BrewStarted", -- {a, b, seconds} so the client can play the mixing show
 	BrewResult = "BrewResult",
 	Announcement = "Announcement",
 	Notice = "Notice", -- short feedback for one player ("Inventory full!")
