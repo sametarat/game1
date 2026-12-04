@@ -203,3 +203,23 @@ Tamamlandı; ayrıntılar ve Studio kontrol listesi yukarıdaki "5. adım – Oy
 1. Normal Play'de Output'ta Analytics kaynaklı hata ya da uyarı olmamalı.
 2. `ServerScriptService`'e `AnalyticsDebug` (boolean, true) niteliği ekle ve Play'e bas. Output'ta sırayla `[Analytics] funnel 1 Joined 0s`, malzeme alınca `funnel 2 FirstIngredient`, kazana yaklaşınca `funnel 3 ReachedCauldron`, karıştırınca `Mix ...`, `funnel 4 FirstMix`, `Discovery ...`, `funnel 5 FirstDiscovery` ve ikinci karışımda `funnel 6 SecondMix` görünmeli. Satış ve dükkân alımında `Sell` ve `ShopBuy` yazmalı.
 3. Canlı oyunda (yayınlandıktan sonra) Creator Hub → Analytics → Funnels/Custom Events panolarında olayların birkaç saat içinde görünmesi gerekir.
+
+## G6 – Lint (2026-12-05) – ENGELLENDİ, hazırlık yapıldı
+
+**Durum**
+- `luau-lsp` kurulamadı. `rokit add --global JohnnyMorganz/luau-lsp` komutu Claude'un izin sistemi tarafından reddedildi. Kural gereği bu aşılmaya çalışılmadı.
+- Selene hâlâ kapalı (CPU sorunu).
+
+**Hazırlık**
+- `scripts/analyze.sh` eklendi. Betik sırasıyla:
+  1. Roblox tip tanımlarını (`globalTypes.d.luau`, luau-lsp projesinden) indirir ve `.luau-lsp/` altında önbelleğe alır.
+  2. `rojo sourcemap` ile require yollarını çözümler.
+  3. `luau-lsp analyze` ile `src` klasörünü kontrol eder (ServerPackages hariç).
+- Araç yoksa betik anlaşılır bir mesajla çıkıyor (çıkış kodu 2).
+- CLAUDE.md'deki lint adımına bu betik not olarak eklendi.
+
+**Senin yapman gereken**
+1. VPS'te `rokit add --global JohnnyMorganz/luau-lsp` komutunu çalıştır. Terminalde `! ` önekiyle de çalıştırabilirsin.
+2. Sonra `scripts/analyze.sh` komutunu çalıştır.
+   - Çalışırsa çıkan uyarıları düzeltirim ve CLAUDE.md'deki lint adımını kesin olarak bu betiğe çeviririm.
+   - luau-lsp de bu CPU'da `SIGILL` ile çökerse aynı not geçerli: lint'i başka bir makinede ya da CI'da çalıştırmak gerekir.
