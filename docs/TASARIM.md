@@ -14,7 +14,14 @@
 - 10 temel malzeme: Cat, Rocket, Pizza, Volcano, Ghost, Skateboard, Ice, Lightning, Slime, Banana.
 - 30 tarif. Tarifler `src/shared/Recipes.luau` içinde saf veri olsun (anahtar = sıralanmış malzeme çifti). Bilinmeyen çiftler komik bir "Gloop" sonucu verir.
 - Tarif modülü (`src/shared/Recipes.luau`): 30 tarif = 29 farklı çift + 1 aynı malzeme çifti (Cat+Cat → Mega Cat). Toplam 55 olası çiftin geri kalanı Gloop verir.
-- Sonuçlar Pet ya da Gear olur, nadirliğe göre satılır: Common 15, Rare 30, Epic 60 coin. Gloop 2 coin eder, Keşif Defteri'ne sayılmaz.
+- Sonuçlar Pet ya da Gear olur. Her sonucun bir nadirliği vardır (Common / Rare / Epic).
+- Gloop, Keşif Defteri'ne sayılmaz ve keşif ödülü vermez.
+
+## Ekonomi kuralları
+- **Sonsuz coin döngüsü yok:** Bir sonucu satmak, iki malzemenin dükkân fiyatı toplamının yarısını (aşağı yuvarlanır, en az 1) verir. Malzeme alıp karıştırıp satmak her zaman zarar ettirir. Gloop 1 coin eder.
+- **Asıl kazanç ilk keşif:** Bir tarifi ilk kez bulmak tek seferlik ödül verir: Common 50, Rare 100, Epic 200 coin. Ödül her zaman o tarifin malzeme maliyetinden yüksektir.
+- Haritadaki ücretsiz malzemeler zamanla sınırlı (yenilenme süresi) olduğundan satıştan küçük bir gelir sağlar, ama bu döngü yavaştır.
+- Bu kurallar `tests/economy.spec.luau` içinde test edilir; fiyat değişikliği testleri bozarsa fiyatı düzelt.
 - Malzeme fiyatları dükkânda 5–20 coin arası.
 - Keşif Defteri arayüzü: bulunanlar + "???" kutuları + tamamlanma yüzdesi.
 - Görseller: Sonuçlar temel modele parça/renk/boyut/parçacık efekti eklenerek üretilsin. Önce basit Part'larla yer tutucu, sonra Creator Store modelleri.

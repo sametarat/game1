@@ -17,7 +17,7 @@ export type ResultInfo = {
 	displayName: string,
 	kind: ResultKind,
 	rarity: Rarity,
-	sellValue: number, -- coins
+	sellValue: number, -- coins for each repeat sale; always below the ingredient cost (see below)
 	-- Placeholder visual: base ingredient model, tinted and scaled, optional effect.
 	visual: { base: string, color: RGB, scale: number, effect: string? },
 }
@@ -51,11 +51,17 @@ Recipes.IngredientInfo = {
 	Banana = { displayName = "Banana", price = 5, color = { 255, 225, 70 } },
 } :: { [string]: IngredientInfo }
 
-local SELL_VALUE: { [Rarity]: number } = {
-	Common = 15,
-	Rare = 30,
-	Epic = 60,
-}
+-- Economy rules:
+-- * Selling a result pays SELL_RATIO of the shop cost of its two ingredients (rounded down),
+--   so buying ingredients to mix and sell always loses coins.
+-- * The real reward is a one-time coin bonus for the first discovery of each recipe.
+local SELL_RATIO = 0.5
+Recipes.GLOOP_SELL_VALUE = 1
+Recipes.DISCOVERY_REWARD = {
+	Common = 50,
+	Rare = 100,
+	Epic = 200,
+} :: { [Rarity]: number }
 
 local function result(
 	displayName: string,
@@ -70,7 +76,7 @@ local function result(
 		displayName = displayName,
 		kind = kind,
 		rarity = rarity,
-		sellValue = SELL_VALUE[rarity],
+		sellValue = 0, -- set from the recipe's ingredient cost below
 		visual = { base = base, color = color, scale = scale, effect = effect },
 	}
 end
@@ -109,8 +115,8 @@ Recipes.Results = {
 	MagmaSlug = result("Magma Slug", "Pet", "Rare", "Slime", { 230, 80, 20 }, 1, "Fire"),
 	[Recipes.GLOOP] = result("Gloop", "Pet", "Common", "Slime", { 140, 120, 90 }, 0.8),
 } :: { [string]: ResultInfo }
--- Gloop is not a recipe: it is the fallback for unknown pairs and is worth less.
-Recipes.Results[Recipes.GLOOP].sellValue = 2
+-- Gloop is not a recipe: it is the fallback for unknown pairs and is worth the least.
+Recipes.Results[Recipes.GLOOP].sellValue = Recipes.GLOOP_SELL_VALUE
 
 -- Pairs are written in any order here; they are normalized into sorted keys below.
 local RECIPE_LIST: { { string } } = {
@@ -171,6 +177,8 @@ for _, entry in RECIPE_LIST do
 	assert(RECIPES[key] == nil, "Duplicate recipe: " .. key)
 	assert(Recipes.Results[entry[3]], "Recipe has an unknown result: " .. entry[3])
 	RECIPES[key] = entry[3]
+	local cost = Recipes.IngredientInfo[entry[1]].price + Recipes.IngredientInfo[entry[2]].price
+	Recipes.Results[entry[3]].sellValue = math.max(1, math.floor(cost * SELL_RATIO))
 	table.insert(RECIPE_KEYS, key)
 end
 table.sort(RECIPE_KEYS)
@@ -198,6 +206,23 @@ function Recipes.getResultForKey(key: string): string?
 end
 
 -- Sorted list of all recipe keys (for the Discovery Book).
+-- Shop cost of the two ingredients of a pair, or nil for invalid input.
+function Recipes.getPairCost(a: unknown, b: unknown): number?
+	if not Recipes.isIngredient(a) or not Recipes.isIngredient(b) then
+		return nil
+	end
+	return Recipes.IngredientInfo[a :: string].price + Recipes.IngredientInfo[b :: string].price
+end
+
+-- One-time coin reward for discovering a recipe for the first time; 0 for Gloop or unknown ids.
+function Recipes.getDiscoveryReward(resultId: string): number
+	local info = Recipes.Results[resultId]
+	if not info or resultId == Recipes.GLOOP then
+		return 0
+	end
+	return Recipes.DISCOVERY_REWARD[info.rarity]
+end
+
 function Recipes.getRecipeKeys(): { string }
 	return table.clone(RECIPE_KEYS)
 end
