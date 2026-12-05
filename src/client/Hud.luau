@@ -1897,6 +1897,10 @@ function Hud.create(callbacks: Callbacks)
 
 	-- Hides or shows the whole HUD (the first-visit tour hides it).
 	-- A result card is on screen (progress moments wait for it).
+	function hud.isPanelOpen(): boolean
+		return openPanel ~= nil or cauldronPanel.Visible
+	end
+
 	function hud.isBusy(): boolean
 		return resultFrame.Visible
 	end

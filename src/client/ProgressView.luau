@@ -37,6 +37,7 @@ local GOAL_ICONS: { [string]: string } = {
 
 export type Options = {
 	isBusy: () -> boolean, -- a reveal / result card is on screen: moments wait
+	isPanelOpen: () -> boolean, -- a HUD panel is open: the goals list steps aside (G16b)
 	onBuyUpgrade: (kind: string) -> (),
 	playUnlock: (zone: string, done: () -> ()) -> (), -- Client.ZoneGatesView cinematic
 }
@@ -438,6 +439,12 @@ function ProgressView.create(options: Options)
 				row.buy.Text = L.t("upgrade.max")
 				row.buy.BackgroundColor3 = Ui.Colors.slotEmpty
 			end
+			-- Pass owners already brew at the floor: no Fast Mix for sale (G16b, server refuses too).
+			if kind == "fastMix" and s.quickBrew then
+				row.desc.Text = L.t("upgrade.passCovers")
+				row.buy.Text = L.t("upgrade.max")
+				row.buy.BackgroundColor3 = Ui.Colors.slotEmpty
+			end
 		end
 	end
 
@@ -509,6 +516,14 @@ function ProgressView.create(options: Options)
 		table.insert(queue, news)
 		runQueue()
 	end
+
+	-- The goals list would cover the right edge of centred HUD panels (and swallow their taps).
+	task.spawn(function()
+		while gui.Parent do
+			goalsFrame.Visible = not options.isPanelOpen()
+			task.wait(0.25)
+		end
+	end)
 
 	function view.setVisible(visible: boolean)
 		gui.Enabled = visible

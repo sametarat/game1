@@ -89,16 +89,22 @@ return T.describe("Economy", function()
 			end
 			return best
 		end
+		-- One bought mix that is sold again moves a mix, a sell and a rarity goal at the same time
+		-- (one goal per kind can be active), so their coins per step together must stay under the
+		-- loss of that round (G16b: separately each was fine, together they made a loop).
+		-- New-player steps only come in the first three mixes, so they are left out.
+		local perStep: { [string]: number } = {}
 		for _, t in Goals.templates() do
-			local loss = nil
-			if t.kind == "mix" or t.kind == "sell" then
-				loss = minLoss(nil) * t.target
-			elseif t.kind == "rarity" then
-				loss = minLoss(t.param) * t.target
+			if not t.newPlayer then
+				local key = if t.kind == "rarity" then "rarity." .. tostring(t.param) else t.kind
+				perStep[key] = math.max(perStep[key] or 0, t.coins / t.target)
 			end
-			if loss then
-				T.expectTrue(t.coins < loss, t.id .. " pays " .. t.coins .. ", buying for it loses " .. loss)
-			end
+		end
+		local base = (perStep.mix or 0) + (perStep.sell or 0)
+		T.expectTrue(base < minLoss(nil), "mix + sell goals pay " .. base .. " per round, it loses " .. minLoss(nil))
+		for _, rarity in { "Rare", "Epic" } do
+			local pay = base + (perStep["rarity." .. rarity] or 0)
+			T.expectTrue(pay < minLoss(rarity), rarity .. " round pays " .. pay .. ", loses " .. minLoss(rarity))
 		end
 	end)
 

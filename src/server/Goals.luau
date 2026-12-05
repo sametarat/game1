@@ -80,7 +80,7 @@ local TEMPLATES: { Template } = {
 	},
 	{
 		id = "mix3",
-		coins = 15,
+		coins = 6,
 		kind = "mix",
 		target = 3,
 		ok = function()
@@ -107,7 +107,7 @@ local TEMPLATES: { Template } = {
 	},
 	{
 		id = "sell2",
-		coins = 10,
+		coins = 4,
 		kind = "sell",
 		target = 2,
 		ok = function(c)
@@ -116,7 +116,7 @@ local TEMPLATES: { Template } = {
 	},
 	{
 		id = "rare1",
-		coins = 5,
+		coins = 4,
 		kind = "rarity",
 		param = "Rare",
 		target = 1,
@@ -126,7 +126,7 @@ local TEMPLATES: { Template } = {
 	},
 	{
 		id = "epic1",
-		coins = 10,
+		coins = 8,
 		kind = "rarity",
 		param = "Epic",
 		target = 1,
@@ -175,10 +175,26 @@ function Goals.coinsFor(id: string): number
 end
 
 -- Template ids and kinds, for tests.
-function Goals.templates(): { { id: string, kind: string, param: string?, target: number, coins: number } }
+function Goals.templates(): {
+	{
+		id: string,
+		kind: string,
+		param: string?,
+		target: number,
+		coins: number,
+		newPlayer: boolean,
+	}
+}
 	local list = {}
 	for _, t in TEMPLATES do
-		table.insert(list, { id = t.id, kind = t.kind, param = t.param, target = t.target, coins = t.coins })
+		table.insert(list, {
+			id = t.id,
+			kind = t.kind,
+			param = t.param,
+			target = t.target,
+			coins = t.coins,
+			newPlayer = t.newPlayer == true,
+		})
 	end
 	return list
 end
@@ -294,13 +310,8 @@ function Goals.fill(goals: { Goal }, c: Context, roll: number): { Goal }
 	-- 4) never fewer than COUNT: repeatable goals of any kind (always doable)
 	for _, id in { "collect5", "mix3", "sell2" } do
 		if #goals < Goals.COUNT and byId[id].ok(c) then
-			local dup = false
-			for _, g in goals do
-				if g.id == id then
-					dup = true
-				end
-			end
-			if not dup then
+			-- One goal per kind: collect2 and collect5 together would both count one pickup (G16b).
+			if not has(byId[id].kind) then
 				add(byId[id])
 			end
 		end

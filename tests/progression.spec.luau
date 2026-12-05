@@ -507,4 +507,27 @@ return T.describe("Progression (G16)", function()
 		T.expectTrue(p.unlockedZones ~= d.progress.unlockedZones)
 		T.expectTrue(p.goals[1] ~= d.progress.goals[1])
 	end)
+
+	T.it("production passes the Shiny roll to finishBrew (G16b)", function()
+		local fs = require("@lune/fs")
+		T.expectEqual(#PlayerData.newRolls(), 3)
+		for _, file in { "src/server/GameService.luau", "src/server/DataService.luau" } do
+			local source = fs.readFile(file)
+			for call in string.gmatch(source, "PlayerData%.finishBrew%(([^\n]*)") do
+				T.expectTrue(string.find(call, "PlayerData.newRolls()", 1, true) ~= nil, file .. ": " .. call)
+			end
+		end
+	end)
+
+	T.it("Quick Cauldron owners cannot buy Fast Mix (it would change nothing)", function()
+		local d = PlayerData.newTemplate()
+		d.coins = 10000
+		T.expectEqual(Progression.brewFactor(0, true), Progression.brewFactor(3, true))
+		local ok, err = PlayerData.buyUpgrade(d, "fastMix", true)
+		T.expectEqual(ok, false)
+		T.expectEqual(err, "PassCovers")
+		d.quickBrew = true
+		T.expectEqual(select(2, PlayerData.buyUpgrade(d, "fastMix", false)), "PassCovers")
+		T.expectTrue((PlayerData.buyUpgrade(d, "bigBag", true)))
+	end)
 end)

@@ -96,12 +96,18 @@ local function onPlayerAdded(player: Player)
 	PlayerData.sanitize(profile.Data)
 
 	-- A brew still pending at load means the last server crashed mid-brew: finish it now.
-	PlayerData.finishBrew(profile.Data, os.time(), { math.random(), math.random() })
+	PlayerData.finishBrew(profile.Data, os.time(), PlayerData.newRolls())
 
 	-- Runs synchronously right before the final save (leave, shutdown or another server taking over),
 	-- so a brew in progress is granted and saved instead of lost. Must not yield.
 	profile.OnLastSave:Connect(function()
-		PlayerData.finishBrew(profile.Data, os.time(), { math.random(), math.random() })
+		local outcome = PlayerData.finishBrew(profile.Data, os.time(), PlayerData.newRolls())
+		if outcome then
+			-- XP, goals and zone unlocks of that brew are kept too (G16b); none of this yields.
+			local news = PlayerData.newNews()
+			PlayerData.recordOutcome(profile.Data, news, outcome, false)
+			PlayerData.settle(profile.Data, news, math.random())
+		end
 	end)
 
 	profile.OnSessionEnd:Connect(function()
@@ -143,7 +149,7 @@ function DataService.start()
 	-- in-memory data stays consistent too.
 	game:BindToClose(function()
 		for _, profile in profiles do
-			PlayerData.finishBrew(profile.Data, os.time(), { math.random(), math.random() })
+			PlayerData.finishBrew(profile.Data, os.time(), PlayerData.newRolls())
 		end
 	end)
 end

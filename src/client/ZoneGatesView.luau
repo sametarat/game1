@@ -39,6 +39,7 @@ local reduced = false
 local playing = false
 local pending: { [string]: boolean } = {} -- opened, but the moment has not played yet
 local lastDiscoveries = 0
+local playMoment: (gate: Built, index: number, camera: Camera) -> ()
 local onNear: ((zoneId: string, need: number, have: number) -> ())? = nil
 local nearTold: { [string]: number } = {}
 local NEAR_COOLDOWN = 12
@@ -322,11 +323,26 @@ function ZoneGatesView.playUnlock(zoneId: string, done: () -> ())
 	end
 	playing = true
 	local camera = workspace.CurrentCamera
+	local oldType = camera.CameraType
+	-- Whatever happens inside, the camera comes back, the fence goes and the queue goes on.
+	local ok, err = pcall(function()
+		playMoment(gate, index, camera)
+	end)
+	if not ok then
+		warn("ZoneGatesView.playUnlock: " .. tostring(err))
+	end
+	camera.CameraType = if oldType == Enum.CameraType.Scriptable then Enum.CameraType.Custom else oldType
+	gate.folder:Destroy()
+	built[zoneId] = nil
+	playing = false
+	done()
+end
+
+function playMoment(gate: Built, index: number, camera: Camera)
 	local gx, gz, fx, fz = ZoneGates.gate(index)
 	local ground = gate.gateWall.Position.Y - ZoneGates.WALL_HEIGHT / 2
 	local target = Vector3.new(gx, ground + 4, gz)
 	local eye = target + Vector3.new(fx, 0, fz) * 24 + Vector3.new(0, 9, 0)
-	local oldType = camera.CameraType
 	camera.CameraType = Enum.CameraType.Scriptable
 	TweenService:Create(
 		camera,
@@ -365,11 +381,6 @@ function ZoneGatesView.playUnlock(zoneId: string, done: () -> ())
 			:Play()
 	end
 	task.wait(1.6)
-	camera.CameraType = if oldType == Enum.CameraType.Scriptable then Enum.CameraType.Custom else oldType
-	gate.folder:Destroy()
-	built[zoneId] = nil
-	playing = false
-	done()
 end
 
 return ZoneGatesView

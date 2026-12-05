@@ -134,6 +134,9 @@ progressView = ProgressView.create({
 	isBusy = function(): boolean
 		return hud.isBusy() or Cinematic.isPlaying()
 	end,
+	isPanelOpen = function(): boolean
+		return hud.isPanelOpen() or (boutique ~= nil and boutique.isOpen())
+	end,
 	onBuyUpgrade = function(kind: string)
 		remote(R.BuyUpgrade):FireServer(kind)
 	end,

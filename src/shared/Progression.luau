@@ -4,6 +4,7 @@
 -- Server.Goals (they need the secret recipe table). Design: docs/TASARIM.md "İlerleme".
 
 local Zones = if script then require(script.Parent.Zones) else require("./Zones")
+local Products = if script then require(script.Parent.Products) else require("./Products")
 
 local Progression = {}
 
@@ -166,10 +167,14 @@ function Progression.maxTier(kind: string): number
 	return if u then #u.prices else 0
 end
 
+-- Share of the base brew time the Quick Cauldron pass leaves (from its speed multiplier).
+Progression.PASS_FACTOR = 1 / Products.QUICK_BREW.speedMultiplier
+
 -- Share of the base brew time (1 = normal): the upgrade and the pass, at most halved together.
+-- The pass alone reaches the floor, so pass owners cannot buy Fast Mix (PlayerData.buyUpgrade).
 function Progression.brewFactor(fastMixTier: number, hasPass: boolean): number
 	local upgrade = Progression.UPGRADES.fastMix.factors[fastMixTier] or 1
-	return math.max(Progression.MIN_BREW_FACTOR, upgrade * (if hasPass then 0.5 else 1))
+	return math.max(Progression.MIN_BREW_FACTOR, upgrade * (if hasPass then Progression.PASS_FACTOR else 1))
 end
 
 function Progression.bagSize(bigBagTier: number): number

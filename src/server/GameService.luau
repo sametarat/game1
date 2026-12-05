@@ -145,7 +145,7 @@ local function settleProgress(player: Player, data: Data, news: PlayerData.Progr
 	PlayerData.settle(data, news, math.random())
 	player:SetAttribute("MixerLevel", data.progress.level)
 	for _, zone in news.zones do
-		Billboard.addUnlock(player, zone)
+		task.spawn(Billboard.addUnlock, player, zone) -- may wait for the name filter
 	end
 	Analytics.progress(player, news.zones, news.levelUps)
 	if news.xp > 0 or #news.zones > 0 or #news.goalsDone > 0 or #news.levelUps > 0 then
@@ -303,8 +303,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 	if not pending or pending.id ~= brewId then
 		return
 	end
-	local outcome =
-		PlayerData.finishBrew(data, os.time(), { math.random(), math.random() }, EggService.occupied(player))
+	local outcome = PlayerData.finishBrew(data, os.time(), PlayerData.newRolls(), EggService.occupied(player))
 	if not outcome then
 		sendState(player, data)
 		return
@@ -494,7 +493,7 @@ end
 
 local function onBuyUpgrade(player: Player, data: Data, kind: any)
 	local tier = if Progression.isUpgrade(kind) then (data.progress.upgrades :: any)[kind] else 0
-	local ok, err = PlayerData.buyUpgrade(data, kind)
+	local ok, err = PlayerData.buyUpgrade(data, kind, Monetization.hasQuickBrew(player))
 	if ok then
 		Analytics.purchase(player, "Upgrade_" .. tostring(kind), Progression.upgradePrice(kind, tier) or 0)
 		notify(player, "UpgradeBought", { upgrade = kind })

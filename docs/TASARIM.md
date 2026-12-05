@@ -299,10 +299,10 @@ Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikala
 - Başlangıçta Oyuncak Pazarı (Kitten, Plushie, BubbleTea) ve meydan açık. Eşikler keşif sayısına göre: Slime Lab 2, Okyanus 6, Volkan 12.
 - Her eşik, o ana kadar açık malzemelerle bulunabilen tarif sayısından küçük ya da eşit (test). İlk kilit, yeni oyuncu simülasyonunda 3 dakikadan önce açılıyor (varsayımlar testte).
 - **İlk kilit yardımı:** Oyuncak Pazarı'nda normal malzemelerle sadece 2 tarif var. Bu yüzden Slime Lab açılana kadar bir Gloop ya da zaten bilinen bir sonuç, açık malzemelerle yapılan yeni bir tarife dönüşüyor ("başlangıç şansı"nın devamı). İlk kilit en geç ikinci karışımda açılıyor.
-- Kilit kişiye özel. Kilitli bölgenin çevresinde istemcide çizilen bir halka var (`Shared.ZoneGates`): 16 parça, alçak ahşap çit ve 18 stud yüksekliğinde yarı saydam ForceField duvar. Yol ağzında tabelalı bir kapı var ("🔒 6 keşif", "2/6"). Bölge ve gökyüzü duvarın ardından görünüyor.
+- Kilit kişiye özel. Kilitli bölgenin çevresinde istemcide çizilen bir halka var (`Shared.ZoneGates`): 16 parça, alçak ahşap çit ve 22 stud yüksekliğinde yarı saydam ForceField duvar. Yol ağzında tabelalı bir kapı var ("🔒 6 keşif", "2/6"). Bölge ve gökyüzü duvarın ardından görünüyor.
 - Motor testi 72 yönde yürüyerek ve zıplayarak geçilemediğini, dışarıdaki zeminden duvarın üstüne zıplanamadığını ve tabelanın meydandan göründüğünü doğruluyor.
 - Asıl kural sunucuda: kilitli bölgeden malzeme ve gizli element toplanamaz, kilitli malzeme dükkândan alınamaz. Mystery Egg sadece açık bölgelere düşer. Kilitli bölgede kalmış eski bir yumurta girişte kendiliğinden açılır.
-- Malzeme Paketi (Robux) açıklamasında yazdığı gibi her malzemeden 1 tane vermeye devam ediyor; kilitli bölgelerin malzemeleri de buna dahil. Bu sadece hız kazandırır, bölgeyi açmaz.
+- Malzeme Paketi (Robux) açıklamasında yazdığı gibi her malzemeden 1 tane vermeye devam ediyor; kilitli bölgelerin malzemeleri de buna dahil. Paketteki kilitli malzemelerle yapılan keşifler eşiğe sayılır; yani paket bölge açılışını hızlandırabilir ama tek başına bölge açmaz. Bu sadece hız kazandırır, kurallara uygundur.
 - Açılış anı: kamera kapıya döner, kapı açılır, konfeti ve ton setinden yükselen akor. Billboard'da "X, Volkan'ı açtı!".
 - Eski oyuncular: Kayıt yüklenince keşif sayısının yettiği bütün bölgeler sessizce açılıyor; kimse bir şey kaybetmiyor.
 
@@ -317,12 +317,12 @@ Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikala
 
 **Hedef paneli**
 - Ekranın kenarında her zaman 3 kısa hedef (ikon, kısa metin, ilerleme). Biri bitince ödül (coin + 30 XP) ve yerine yenisi geliyor.
-- Hedef coin'leri hedefe göre 5–50 arası. Malzeme satın alarak tamamlanabilen hedefler (karıştır, sat, Rare/Epic bul), satın alıp satmanın kaybettirdiğinden az öder; böylece coin döngüsü oluşmaz (ekonomi testi).
+- Hedef coin'leri hedefe göre 5–50 arası. Malzeme satın alarak tamamlanabilen hedefler (karıştır, sat, Rare/Epic bul), satın alıp satmanın kaybettirdiğinden az öder. Bir al-karıştır-sat turu aynı anda karıştır, sat ve nadirlik hedeflerini ilerlettiği için bu üçünün tur başına ödülleri TOPLAMI kayıptan az olmalı (G16b: mix3 6, sell2 4, rare1 4, epic1 8). Böylece coin döngüsü oluşmaz (ekonomi testi). Süresi dolup kendiliğinden açılan yumurta da yumurta hedefini sayar (bilinçli: yumurta zaten oyuncunun).
 - Hedefler oyuncunun durumuna göre seçiliyor ve her zaman yapılabilir: kilitli malzeme gerektiren hedef verilmiyor. Yeni oyuncuya ilk adımlar, kilide yakın olana bölge açma öneriliyor.
 - Mobilde katlanabilir; ilk 10 dakika açık.
 
 **Kazan geliştirmeleri (coin)**
-- Hızlı Karıştırma, 3 kademe: süre ×0,9 / ×0,8 / ×0,7.
+- Hızlı Karıştırma, 3 kademe: süre ×0,9 / ×0,8 / ×0,7. Hızlı Kazan pass'i olan oyuncu bunu alamaz (pass zaten en kısa süreyi veriyor, sunucu da reddeder; panelde "zaten en hızlı" yazar).
 - Büyük Çanta, 2 kademe: +2 / +4 yuva (10 → 14).
 - Hızlı Kazan Game Pass'iyle birlikte süre en fazla yarıya iniyor.
 - Fiyatlar ekonomi testinde; sonsuz coin döngüsü yok.

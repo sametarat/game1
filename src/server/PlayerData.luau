@@ -450,6 +450,12 @@ end
 -- `now` (os.time) and `rolls` (two numbers in [0, 1)) are only used when the result becomes a
 -- Mystery Egg; they default to 0 and fixed rolls so tests stay deterministic.
 -- `occupied` lists hide spots where other players' eggs lie (EggHunt.spotKey).
+-- The random numbers finishBrew needs in production: egg spot, egg kind and the Shiny roll
+-- (G16b: callers passed only two, so a Shiny never came up).
+function PlayerData.newRolls(): { number }
+	return { math.random(), math.random(), math.random() }
+end
+
 function PlayerData.finishBrew(
 	data: Data,
 	now: number?,
@@ -894,9 +900,13 @@ function PlayerData.recordOutcome(data: Data, news: ProgressNews, outcome: BrewO
 end
 
 -- Buys the next tier of a cauldron upgrade with coins (client input, validated here).
-function PlayerData.buyUpgrade(data: Data, kind: unknown): (boolean, string?)
+function PlayerData.buyUpgrade(data: Data, kind: unknown, hasPass: boolean?): (boolean, string?)
 	if not Progression.isUpgrade(kind) then
 		return false, "NotForSale"
+	end
+	-- The Quick Cauldron pass already gives the shortest brew: Fast Mix would change nothing (G16b).
+	if kind == "fastMix" and (hasPass or data.quickBrew) then
+		return false, "PassCovers"
 	end
 	local upgrades = data.progress.upgrades :: any
 	local tier = upgrades[kind :: string]
