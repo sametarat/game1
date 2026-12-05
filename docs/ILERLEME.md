@@ -762,3 +762,44 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 **Senin seçmen gerekenler:**
 - Sert tonsuz sesler (roket, dino yumurtası) sadece kısıldı. Daha yumuşak, çizgi film tarzı karşılıklarını Studio'da dinleyip seçmen gerekiyor.
 - Geçici sesleri de seçmen gerekiyor: `docs/SES.md`'de "(geçici)" yazanlar.
+
+## Beşinci tur (2026-12-05)
+
+### G16 – İlerleme sistemi
+- **Bölge kilitleri:** Oyuncak Pazarı baştan açık. Slime Lab 2 keşifte, Okyanus 6'da, Volkan 12'de açılıyor. Kilitli bölgenin etrafında tabelalı kapısı olan bir çit var ve sunucu kilidi her yerde zorluyor: toplama, gizli element, dükkân, yumurta. İlk kilit açılmadan önceki karışımlar hep yeni bir tarife yardım ediyor.
+- **Karıştırıcı Seviyesi (1–30):** XP veren eylemler karıştırmak, keşfetmek, yumurta kırmak ve hedef tamamlamak. Her seviye coin veriyor. Unvanlar ve seviyeyle açılan coin eşyaları var; oyuncuların başında ⭐ rozeti görünüyor. Simülasyonda medyan oyuncu seviye 5'e 14,8 dk'da, seviye 10'a 59,8 dk'da ulaşıyor.
+- **Hedefler:** Ekranda her zaman 3 kısa hedef var. **Geliştirmeler** coin'le alınıyor: Hızlı Karıştırma ve Büyük Çanta. Bütün tarifleri bulan oyuncu %10 şansla Shiny sonuç alabiliyor (Robux ile satılmıyor).
+
+### G16a – Müzik ve ortam
+- **Ana tema:** Her bölgenin kendi enstrümanlarıyla çalan bir versiyonu var. Bölge değişince bir sonraki ölçüde, aynı konumdan çapraz geçiş yapılıyor.
+- **Müzik kaydırıcısı:** Ayarlarda ayrı bir Müzik kaydırıcısı var, varsayılan %60.
+- **Ortam sesleri:** Gerçek kayıtlar kullanılıyor. Kazanın üstünde 3B fokurtu var. Ortamlar müzikten en az 6 dB kısık.
+- **Kış kayıtları:** Kış seslerinin anahtarları (`kis.*`) katalogda hazır.
+
+### G16b – İnceleme
+- Kritik bulgu yok. Altı önemli bulgu düzeltildi:
+  1. Shiny hiç çıkmıyordu; zar artık üretim çağrılarında da geçiriliyor.
+  2. Hedefler birlikte küçük bir coin döngüsü açıyordu. Ödüller düşürüldü; test artık bir turun ilerletebildiği bütün hedeflerin toplamına bakıyor.
+  3. Hızlı Kazan pass'i olan oyuncu Hızlı Karıştırma alamıyor; zaten işe yaramıyordu.
+  4. Hedef listesi açık panellerin "Al" düğmelerini kapatıyordu.
+  5. İlk ziyaret turu kilitli bölgeleri gösteriyordu; artık "keşfettikçe açılır" diyor.
+  6. Kilit açılış sinematiği hata korumasız çalışıyordu; artık bir hata olursa kamera ve çit geri geliyor.
+- Küçük bulgular da düzeltildi: çıkarken biten karışımın XP'si artık kaybolmuyor, aynı türden iki hedef aynı anda verilmiyor.
+- XP çubuğunun billboard alanıyla çakışması ve küçük dokunma hedefleri G17a'da (arayüz kiti) çözülecek.
+
+## G17 – Beşinci tur özeti (2026-12-05) – kullanıcı isteğiyle durmadan altıncı tura geçildi
+**Durum:** G16, G16a ve G16b push edildi. Testler 338/338, analyze temiz, motor testi başarılı (çitler 72 yönde tutuyor).
+
+**Studio kontrol listesi: yeni bir hesapla ilk 10 dakika.**
+Önce `DataStore` verisini sıfırla ya da Studio'da test hesabıyla gir. Saat tut ve şunları not et:
+1. **İlk kilit:** Slime Lab kaçıncı dakikada açıldı? Hedef 5 dakikanın altı (simülasyonda medyan 2–3 dk).
+   - Açılış anı: kamera kapıya dönüyor mu, kapılar açılıp duvar dalga gibi iniyor mu, sonra kontrol sana geri geliyor mu?
+2. **Hedefler:** Üç hedef her an anlaşılır mıydı? İkon ve kısa metin yeterli mi?
+   - Hiç "yapılamaz" bir hedef çıktı mı? Örneğin kilitli bölgeden bir şey isteyen.
+   - Telefonda liste 10 dakika sonra katlanıyor mu?
+3. **Seviye:** 10. dakikada kaçıncı seviyedesin? Hedef 3–4.
+   - Seviye atlama bandı sonuç kartının üstüne binmeden geliyor mu?
+4. **Kilitli bölge:** Çite yürü. "🔒 N keşifle açılır" bildirimi çıkıyor mu? Zıplayarak ya da süslere tırmanarak içeri girebiliyor musun? Girememelisin.
+5. **Müzik:** Bölgeler arasında yürü. Melodi kopmadan başka enstrümanlara geçiyor mu? Müzik kaydırıcısı çalışıyor mu?
+   - Not: Müzik dosyalarını (`assets/sesler/music.*.ogg`) yükleyip ID'leri `ses-idleri.json`'a ekleyene kadar müzik sessiz.
+6. **Geliştirmeler:** Seviye panelinden Büyük Çanta al; çantada 2 yuva daha görünmeli. Hızlı Kazan pass'in varsa Hızlı Karıştırma "zaten en hızlı" yazmalı.
