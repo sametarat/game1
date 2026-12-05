@@ -16,6 +16,7 @@ local Progression = require(ReplicatedStorage.Shared.Progression)
 local PromptView = require(script.Parent.PromptView)
 local Sfx = require(script.Parent.Sfx)
 local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
+local SoundCatalog = require(ReplicatedStorage.Shared.SoundCatalog)
 local Ui = require(script.Parent.Ui)
 local UiKit = require(script.Parent.UiKit)
 local UiLayout = require(ReplicatedStorage.Shared.UiLayout)
@@ -133,6 +134,12 @@ local function drawThrow(info: any)
 		local target = type(info.target) == "number" and Players:GetPlayerByUserId(info.target)
 		if target and target.Character then
 			snowyFace(target.Character)
+			Sfx.play("kis.snowballHit", { at = point })
+		else
+			Sfx.play("kis.snowPuff", { at = point })
+		end
+		if size >= #WinterLook.ROLL then
+			Sfx.play("kis.stomp", { at = point }) -- a giant ball lands heavily
 		end
 	end)
 end
@@ -185,6 +192,7 @@ function SnowView.start(options: Options)
 		end
 		Sfx.play("ingredient.Snowflake")
 		local pivot = entry.model:GetPivot().Position
+		Sfx.play("kis.snowPuff", { at = pivot })
 		puff(pivot + Vector3.new(0, 1, 0), 5)
 		entry.prompt.Enabled = false
 		for _, part in entry.model:GetDescendants() do
@@ -386,6 +394,44 @@ function SnowView.start(options: Options)
 		lastThrow = os.clock()
 		Sfx.play("ui.click")
 		options.throw((camera.CFrame.LookVector + Vector3.new(0, 0.08, 0)).Unit)
+	end)
+
+	-- Your own snow sounds (G18l): the rolling loop while you push a snowball (deeper as it
+	-- grows, as loud as you walk) and steps on snow (only on the Snow material).
+	task.spawn(function()
+		local rolling = false
+		local lastStep = 0
+		while true do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local speed = 0
+			if root then
+				local v = root.AssemblyLinearVelocity
+				speed = Vector3.new(v.X, 0, v.Z).Magnitude / WinterLook.WALKSPEED
+			end
+			local size = player:GetAttribute("RollSize")
+			local count = player:GetAttribute("Snowballs")
+			if type(size) == "number" and type(count) == "number" and count > 0 and humanoid then
+				local pitch, level = SoundCatalog.rollSound(size, #WinterLook.ROLL, speed)
+				Sfx.loop("kis.roll", level, 0.3)
+				Sfx.setLoopSpeed("kis.roll", pitch)
+				rolling = true
+			elseif rolling then
+				Sfx.loop("kis.roll", 0, 0.3)
+				rolling = false
+			end
+			if
+				humanoid
+				and humanoid.FloorMaterial == Enum.Material.Snow
+				and speed > 0.3
+				and os.clock() - lastStep > 0.38
+			then
+				lastStep = os.clock()
+				Sfx.play("kis.step")
+			end
+			task.wait(0.15)
+		end
 	end)
 
 	-- Rolled snowballs (G18j): a ball in front of the feet of everyone carrying snowballs, as big

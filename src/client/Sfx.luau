@@ -81,6 +81,16 @@ local function ensureStarted()
 			eq.Priority = 2
 			eq.Parent = group
 		end
+		-- Low cut for the real winter and ambience recordings (G18l).
+		if SoundCatalog.LOW_CUT.groups[name] then
+			local cut = Instance.new("EqualizerSoundEffect")
+			cut.Name = "LowCut"
+			for prop, value in SoundCatalog.LOW_CUT.eq do
+				(cut :: any)[prop] = value
+			end
+			cut.Priority = 3
+			cut.Parent = group
+		end
 	end
 	-- Check once that sounds with a fallback load; if not, the fallback plays instead.
 	task.spawn(function()
@@ -258,8 +268,8 @@ function Sfx.coin(amount: number)
 end
 
 -- Starts (once) a looping sound and fades it to `level` (0-1 of its base volume) in the
--- ambience fade time.
-function Sfx.loop(key: string, level: number)
+-- ambience fade time (or `fadeSeconds`).
+function Sfx.loop(key: string, level: number, fadeSeconds: number?)
 	ensureStarted()
 	local entry = SoundCatalog.get(key)
 	if not entry then
@@ -292,7 +302,7 @@ function Sfx.loop(key: string, level: number)
 	end
 	local fade = TweenService:Create(
 		sound,
-		TweenInfo.new(SoundCatalog.AMBIENCE.fadeSeconds),
+		TweenInfo.new(fadeSeconds or SoundCatalog.AMBIENCE.fadeSeconds),
 		{ Volume = entry.volume * entry.gain * math.clamp(level, 0, 1) }
 	)
 	if level <= 0 then
@@ -308,12 +318,22 @@ function Sfx.loop(key: string, level: number)
 	fade:Play()
 end
 
+-- Playback speed of a running loop (the rolling snowball gets deeper as it grows, G18l).
+function Sfx.setLoopSpeed(key: string, speed: number)
+	local sound = loops[key]
+	if sound then
+		sound.PlaybackSpeed = speed
+	end
+end
+
 -- Zone ambience follows the sky (Shared.ZoneSky): only the strongest zone plays; the old one
 -- fades out while the new one fades in over AMBIENCE.fadeSeconds, together with the sky.
 function Sfx.setAmbience(weights: { [string]: number })
 	local all = {}
 	for key in SoundCatalog.Sounds do
-		local zone = string.match(key, "^ambience%.(.+)$")
+		-- Only "ambience.<Zone>": layers ("ambience.SlimeLab.layer") and the cauldron's 3D loop
+		-- are not zones of their own.
+		local zone = string.match(key, "^ambience%.(%w+)$")
 		if zone then
 			all[zone] = weights[zone] or 0
 		end
@@ -323,6 +343,10 @@ function Sfx.setAmbience(weights: { [string]: number })
 		local key = "ambience." .. zone
 		if level > 0 or loops[key] then
 			Sfx.loop(key, level)
+		end
+		local layer = key .. ".layer" -- a second, quieter recording under the zone's own (G18l)
+		if SoundCatalog.Sounds[layer] and (level > 0 or loops[layer]) then
+			Sfx.loop(layer, level)
 		end
 		if level > 0 then
 			Sfx.setMusicZone(zone)
@@ -378,12 +402,12 @@ function Sfx.setMusicZone(zone: string)
 end
 
 -- A 3D loop fixed on a part (the bubbling over the cauldron, G16a), heard within min-max studs.
-function Sfx.loopAt(key: string, part: BasePart, minDistance: number, maxDistance: number)
+function Sfx.loopAt(key: string, part: BasePart, minDistance: number, maxDistance: number): Sound?
 	ensureStarted()
 	local entry = SoundCatalog.get(key)
 	local id = pick(key, math.random(), 0.5)
 	if not entry or not id then
-		return
+		return nil
 	end
 	local sound = makeSound(key, entry, id, 1, 1) -- makeSound applies volume and gain
 	sound.Looped = true
@@ -392,6 +416,7 @@ function Sfx.loopAt(key: string, part: BasePart, minDistance: number, maxDistanc
 	sound.RollOffMaxDistance = maxDistance
 	sound.Parent = part
 	sound:Play()
+	return sound
 end
 
 -- Ambience ducks to 40 % (in 0.4 s) for `seconds` from now, during the mix show and the

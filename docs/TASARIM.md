@@ -677,6 +677,13 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
     - Yumurtası herhangi bir açık bölgeye düşebiliyor (iki malzemenin de bölgesi yok).
     - Görseli kendi şekli (`Shapes.Specials.SnowBuddy`): 3 kar topu, havuç burun, kömür gözler ve düğmeler.
     - Sunucuda ilk bulan, normal keşif akışıyla billboard'a büyük çıkıyor.
+  - **Kış sesleri (G18l):** Gerçek kayıtlar (docs/SES.md "Gerçek kayıtlar") yeni `Winter` SoundGroup'ta çalıyor: Efektler kaydırıcısı, SFX'in reverb+EQ yapıştırıcısı ve ek olarak alçak kesme (LowGain −6). Ortam grubunda da alçak kesme var.
+    - Kartopu yere düşünce ve yığından alınca `kis.snowPuff`, oyuncuya çarpınca `kis.snowballHit`, dev top düşünce `kis.stomp`.
+    - Kendi yuvarladığın topta `kis.roll` döngüsü: perde boya göre 1,1 → 0,8, ses yürüme hızına göre. Kar materyalinde adım sesi `kis.step`.
+    - Kızakta 3B `kis.sleigh` (20–120 stud, durakta kısık). Binince `kis.bellShake`.
+    - Kar Dede büyürken `kis.stomp` + `egg.crack1/2/3` yükselen notalar. Hediye kutusu `kis.giftOpen` → `discovery.reward`. Dev olunca `kis.bellShake` + `rarity.Epic`; havai fişek sesi yok.
+    - `kis.laugh/sneeze/shiver` anlarına bağlı ama boş: kullanıcının kendi kaydı gelene kadar sessiz.
+    - Slime Lab'da jölenin altında `ambience.SlimeLab.layer` baloncukları. Bütün ortam sesleri müzikten en az 6 dB kısık (testli).
   - **Geyikler ve uçan kızak (G18k):** `Shared.Sleigh` saf ve testli (rota, döngü, binme kuralı, parça tarifleri). Sunucuda `Server.SleighService`, istemcide `Client.SleighView`.
     - **Geyikler:** Ağacın meydana bakan yanında 3 tıknaz geyik (21,−30), (16,−19), (34,−37). Renkli atkılar, büyük yuvarlak gözler, kahverengi burun (kırmızı burun yok). Geyik başına 23 parça.
       - İstemcide CFrame/Weld tween'iyle canlanıyorlar, fizik yok: kafa sallama, kulak oynatma, ara sıra zıplama. 18 stud yakındaki oyuncuya dönüp bakıyorlar.

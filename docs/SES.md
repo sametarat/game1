@@ -182,7 +182,7 @@ Kullanıcı sentezlenmiş ortam ve kış seslerini reddetti ("kışı ve kardan 
 | `ambience.Plaza` | 9116970137 (+ 9112831284 yedek) | Morning Birds 4 / 1 (PSE) | Meydan: sabah kuşları, döngü, 0.08 |
 | `ambience.Plaza.cauldron` | 9125410132 | Bubbles Suds Slushy Gurgly (PSE) | Kazanın üstünde 3B döngü, rollOff 8–40, 0.15 |
 | `ambience.SlimeLab` | 9114887802 | Jellyfish Movement Large Mass Of Jiggle (PSE) | Vıcık jöle, döngü, 0.10 (lav döngüsü buradan kalkar) |
-| `ambience.SlimeLab` (katman) | 9112752575 | Bubbles Dribble Small Bloops 3 (PSE) | Hafif baloncuk, 0.06 |
+| `ambience.SlimeLab.layer` | 9112752575 | Bubbles Dribble Small Bloops 3 (PSE) | Hafif baloncuk, 0.06 |
 | `ambience.Volcano` | 318794788 (mevcut) | Lava Bubbling Boiling Loop | Kalır; hız 0.85, seviye 0.08 (korkutucu değil) |
 | `ambience.ToyMarket` | 9116180838 | Kids Game Distant Children Playing 2 (PSE) | Uzaktan çocuk sesi, çok kısık 0.05; melodisiz → `MUSICAL_AMBIENCE`'tan çıkar |
 | `ambience.Ocean` | 137826155053556 (mevcut) | — | Kalır |
@@ -205,6 +205,9 @@ Kullanıcı sentezlenmiş ortam ve kış seslerini reddetti ("kışı ve kardan 
 | Anahtar | Asset ID | Kayıt | Kullanım ve seviye |
 |---|---|---|---|
 | `kis.roll` | 9120077708 (+ 9120077922 uzun) | Tire Snow Downhill Roll 1 / 2 (PSE) | Kartopu yuvarlarken döngü; hız = kartopu boyuna göre 1.1 → 0.8 (büyüdükçe kalınlaşır), seviye yürüme hızıyla 0 → 0.35 |
+| `kis.laugh` | (boş) | Kar Dede'nin kahkahası, kullanıcı kaydı bekleniyor | Epic hediye anı; boşken sessiz |
+| `kis.sneeze` | (boş) | Kar Dede'nin hapşırığı, kullanıcı kaydı bekleniyor | Gloop hediye anı; boşken sessiz |
+| `kis.shiver` | (boş) | Kar Dede'nin "brrr" titremesi, kullanıcı kaydı bekleniyor | Büyüme anı (`kis.stomp` + ton seti zaten çalar); boşken sessiz |
 | `kis.step` (aday) | 128551000876862, 104023118530628, 123155171379155 | Snow Footstep 2 / 3 / 5 (kullanıcı yüklemesi) | Karlı zeminde adım, rastgele biri, 0.25. Lisanslı kütüphane karşılığı yok; Studio'da dinleyip onayla, kötüyse boş bırak |
 
 **Kullanılmayanlar ve nedeni:**

@@ -159,8 +159,15 @@ local function watchSleigh(m: Model, options: Options)
 		options.board()
 	end)
 	prompt.Parent = base
+	-- Sleigh bells on the sleigh (G18l): 3D, softer while it waits at the stop.
+	local bells = Sfx.loopAt("kis.sleigh", base, 20, 120)
+	local bellVolume = if bells then bells.Volume else 0
 	local function refresh()
-		prompt.Enabled = m:GetAttribute("Phase") == "board" and player:GetAttribute("OnSleigh") ~= true
+		local boarding = m:GetAttribute("Phase") == "board"
+		prompt.Enabled = boarding and player:GetAttribute("OnSleigh") ~= true
+		if bells then
+			tween(bells, TweenInfo.new(1), { Volume = if boarding then bellVolume * 0.35 else bellVolume })
+		end
 	end
 	m:GetAttributeChangedSignal("Phase"):Connect(refresh)
 	player:GetAttributeChangedSignal("OnSleigh"):Connect(refresh)
@@ -277,7 +284,11 @@ function SleighView.start(options: Options)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	layout()
 	local function showLeave()
-		gui.Enabled = player:GetAttribute("OnSleigh") == true
+		local riding = player:GetAttribute("OnSleigh") == true
+		if riding and not gui.Enabled then
+			Sfx.play("kis.bellShake") -- you got on
+		end
+		gui.Enabled = riding
 	end
 	player:GetAttributeChangedSignal("OnSleigh"):Connect(showLeave)
 	showLeave()

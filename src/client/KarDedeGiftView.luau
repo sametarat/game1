@@ -630,6 +630,7 @@ function KarDedeGiftView.create(options: Options): View
 	local function sneeze(model: Model)
 		local nose = model:FindFirstChild("Nose") :: BasePart?
 		local head = headOf(model)
+		Sfx.play("kis.sneeze", { at = head }) -- Kar Dede's own voice (silent until recorded)
 		for i = 1, if reduced then 3 else 8 do
 			local angle = i * math.pi * 2 / 8
 			puff(head + Vector3.new(math.cos(angle) * 4, -1, math.sin(angle) * 4), 5)
@@ -697,6 +698,7 @@ function KarDedeGiftView.create(options: Options): View
 				end
 			elseif tier == "Epic" then
 				bubble(model, L.t("karGift.wow"), 3)
+				Sfx.play("kis.laugh", { at = head })
 				local sky = Vector3.new(0, head.Y + 30, 0)
 				fly(head, sky, color, 2, 1.2, function()
 					Effects.mixBurst("RainbowMix", false, sky)
@@ -823,7 +825,13 @@ function KarDedeGiftView.create(options: Options): View
 				puff(head + Vector3.new(math.cos(angle) * 6, -3 - (i % 3) * 3, math.sin(angle) * 6), 6)
 			end
 		end
-		Sfx.play("level.up")
+		-- He shivers and grows: a heavy snow stomp and three rising notes of the tonal kit (G18l).
+		local voiceAt = if model then headOf(model) else nil
+		Sfx.play("kis.shiver", { at = voiceAt })
+		Sfx.play("kis.stomp", { at = voiceAt })
+		for i, key in { "egg.crack1", "egg.crack2", "egg.crack3" } do
+			task.delay(0.25 * i, Sfx.play, key)
+		end
 		local colors = { UiKit.C.red, UiKit.C.yellow, UiKit.C.rare, UiKit.C.pink, UiKit.C.green }
 		for i = 1, if reduced then 3 else 8 do
 			local at = Vector3.new(math.random(-18, 18), 40, math.random(-18, 18))
@@ -836,10 +844,14 @@ function KarDedeGiftView.create(options: Options): View
 			local front = root.Position + root.CFrame.LookVector * 4
 			fly(front + Vector3.new(0, 30, 0), front - Vector3.new(0, 2, 0), UiKit.C.red, 1.8, 1.2, function()
 				puff(front - Vector3.new(0, 1.5, 0), 5, UiKit.C.yellow)
-				Sfx.play("ui.click")
+				Sfx.play("kis.giftOpen")
+				task.delay(0.25, Sfx.play, "discovery.reward")
 			end)
 		end
 		if step >= KarDedeGrowth.MAX_STEP then
+			-- A giant: bells and the Epic fanfare instead of firework bangs (docs/SES.md).
+			Sfx.play("kis.bellShake")
+			task.delay(0.4, Sfx.play, "rarity.Epic")
 			local top = (if model then headOf(model) else Vector3.new(0, 30, 0)) + Vector3.new(0, 12, 0)
 			task.spawn(function()
 				for _ = 1, 4 do

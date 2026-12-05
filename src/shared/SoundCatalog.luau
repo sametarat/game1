@@ -9,7 +9,7 @@ local Zones = if script then require(script.Parent.Zones) else require("./Zones"
 
 local SoundCatalog = {}
 
-export type Group = "Music" | "SFX" | "UI" | "Ambience"
+export type Group = "Music" | "SFX" | "UI" | "Ambience" | "Winter"
 export type Entry = {
 	group: Group,
 	volume: number, -- base volume 0-1, multiplied by the player's group volume
@@ -22,7 +22,9 @@ export type Entry = {
 	tonal: boolean, -- pitch never changes (studio recordings without jitter, G16c)
 }
 
-SoundCatalog.GROUPS = { "Music", "SFX", "UI", "Ambience" } :: { Group }
+-- Winter (G18l): the real winter recordings (bells, snow, sleigh) share the effects' glue and
+-- a low cut, so library recordings sit in the same small room as the tonal kit.
+SoundCatalog.GROUPS = { "Music", "SFX", "UI", "Ambience", "Winter" } :: { Group }
 -- The player's three sliders (settings panel, saved, 0-1) and which groups each one drives.
 -- G16a: the main theme plays in the background, so Music has its own slider (default 60 %).
 SoundCatalog.SETTINGS = { "Music", "Ambience", "Effects" }
@@ -32,6 +34,7 @@ SoundCatalog.SETTING_FOR_GROUP = {
 	Ambience = "Ambience",
 	SFX = "Effects",
 	UI = "Effects",
+	Winter = "Effects",
 } :: { [string]: string }
 
 -- Mix and reveal ducking: ambience drops to LEVEL within DOWN seconds, back in UP.
@@ -125,10 +128,14 @@ SoundCatalog.FADE_OUT = 0.08 -- seconds of soft fade at the end of a cut region
 -- The shared "glue" on the SFX and UI groups (not ambience): a light small-room reverb and an
 -- EQ that softens harsh highs; the Master compressor stays on top of everything.
 SoundCatalog.GLUE = {
-	groups = { SFX = true, UI = true },
+	groups = { SFX = true, UI = true, Winter = true },
 	reverb = { DecayTime = 0.6, Density = 0.8, Diffusion = 0.8, DryLevel = 0, WetLevel = -20 }, -- G16c: real recordings
 	eq = { HighGain = -4, MidGain = 0, LowGain = 0 },
 }
+
+-- Low cut (G18l, ~120 Hz down by 6 dB) on top of the glue: real recordings bring rumble the
+-- tonal kit does not have. Ambience gets it too.
+SoundCatalog.LOW_CUT = { groups = { Winter = true, Ambience = true }, eq = { LowGain = -6, MidGain = 0, HighGain = 0 } }
 
 -- Measured gains (Client.SoundMeter in Studio -> docs/SES_SEVIYELERI.md). Keys not listed: 1.
 SoundCatalog.GAINS = {} :: { [string]: number }
@@ -255,21 +262,34 @@ SoundCatalog.Sounds = {
 	["music.SlimeLab"] = entry("Music", 0.3, {}, false, 0, true),
 	["music.Volcano"] = entry("Music", 0.3, {}, false, 0, true),
 	-- Winter Mix recordings (docs/SES.md "Gerçek kayıtlar"; played from G18 on).
-	["kis.jingle"] = entry("SFX", 0.5, { "rbxassetid://9114826043" }, true, 12, false),
-	["kis.sleigh"] = entry("SFX", 0.4, { "rbxassetid://9114826222" }, true, 0, true),
-	["kis.bellShake"] = entry("SFX", 0.5, { "rbxassetid://1836360485" }, false, 1, false),
-	["kis.snowPuff"] = entry("SFX", 0.5, {
+	["kis.jingle"] = entry("Winter", 0.5, { "rbxassetid://9114826043" }, true, 12, false),
+	["kis.sleigh"] = entry("Winter", 0.4, { "rbxassetid://9114826222" }, true, 0, true),
+	["kis.bellShake"] = entry("Winter", 0.5, { "rbxassetid://1836360485" }, false, 1, false),
+	["kis.snowPuff"] = entry("Winter", 0.5, {
 		"rbxassetid://9119310905",
 		"rbxassetid://9119310356",
 		"rbxassetid://9119310917",
 		"rbxassetid://9119310649",
 	}, true, 0.15, false),
-	["kis.snowballHit"] = entry("SFX", 0.5, { "rbxassetid://9119311802", "rbxassetid://9119312087" }, true, 0.2, false),
-	["kis.stomp"] = entry("SFX", 0.6, { "rbxassetid://9125965296" }, true, 0.5, false),
-	["kis.giftOpen"] = entry("SFX", 0.6, { "rbxassetid://9113722325" }, false, 0.3, false),
-	["kis.roll"] = entry("SFX", 0.35, { "rbxassetid://9120077708" }, true, 0, true),
+	["kis.snowballHit"] = entry(
+		"Winter",
+		0.5,
+		{ "rbxassetid://9119311802", "rbxassetid://9119312087" },
+		true,
+		0.2,
+		false
+	),
+	["kis.stomp"] = entry("Winter", 0.6, { "rbxassetid://9125965296" }, true, 0.5, false),
+	["kis.giftOpen"] = entry("Winter", 0.6, { "rbxassetid://9113722325" }, false, 0.3, false),
+	["kis.roll"] = entry("Winter", 0.35, { "rbxassetid://9120077708" }, true, 0, true),
+	-- Kar Dede's own voice (G18l): the user records it; silent until the files come.
+	["kis.laugh"] = entry("Winter", 0.5, {}, true, 2, false),
+	["kis.sneeze"] = entry("Winter", 0.5, {}, true, 2, false),
+	["kis.shiver"] = entry("Winter", 0.5, {}, true, 2, false),
+	-- Soft little bloops under the Slime Lab jelly (G18l), played with the zone's ambience.
+	["ambience.SlimeLab.layer"] = entry("Ambience", 0.06, { "rbxassetid://9112752575" }, false, 0, true),
 	-- Steps on snow (G18l candidates, user uploads; the audition panel decides, may stay empty).
-	["kis.step"] = entry("SFX", 0.25, {
+	["kis.step"] = entry("Winter", 0.25, {
 		"rbxassetid://128551000876862",
 		"rbxassetid://104023118530628",
 		"rbxassetid://123155171379155",
@@ -301,6 +321,9 @@ SoundCatalog.Sounds = {
 -- Keys that stay silent on purpose for now (no id chosen yet); no Studio warning for them.
 SoundCatalog.OPTIONAL = {
 	["pet.idle"] = true,
+	["kis.laugh"] = true, -- G18l: Kar Dede's voice, recorded later
+	["kis.sneeze"] = true,
+	["kis.shiver"] = true,
 	["music.Plaza"] = true,
 	["music.ToyMarket"] = true,
 	["music.SlimeLab"] = true,
@@ -379,6 +402,13 @@ function SoundCatalog.choose(key: string, rollId: number, rollPitch: number): (s
 end
 
 -- Keys whose ids are still empty (for the one-time Studio warning); OPTIONAL keys are left out.
+-- The rolling snowball's loop (G18l): a bigger ball sounds deeper (speed 1.1 -> 0.8) and it is
+-- as loud as you push it (walk speed fraction 0-1 -> level 0-1 of its base volume).
+function SoundCatalog.rollSound(size: number, maxSize: number, speedFraction: number): (number, number)
+	local grow = if maxSize > 1 then math.clamp((size - 1) / (maxSize - 1), 0, 1) else 0
+	return 1.1 - 0.3 * grow, math.clamp(speedFraction, 0, 1)
+end
+
 function SoundCatalog.missing(): { string }
 	local list = {}
 	for key, e in SoundCatalog.Sounds do
