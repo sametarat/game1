@@ -20,6 +20,34 @@ Config.CAULDRON_PANEL_RANGE = 10 -- studs from the Mix Computer; the big mix pan
 -- Economy
 Config.STARTING_COINS = 20
 
+-- Robux ids (Creator Dashboard, docs/URUNLER.md). 0 = not created yet: the button shows
+-- "coming soon" and no purchase is attempted. Keys match Shared.Products.
+Config.ProductIds = {
+	GalaxyHat = 0,
+	GalaxyCape = 0,
+	GalaxyAura = 0,
+	GalaxyTrail = 0,
+	GalaxyMix = 0,
+	RainbowHat = 0,
+	RainbowCape = 0,
+	RainbowAura = 0,
+	RainbowTrail = 0,
+	RainbowMix = 0,
+	SlimeHat = 0,
+	SlimeCape = 0,
+	SlimeAura = 0,
+	SlimeTrail = 0,
+	SlimeMix = 0,
+	GalaxySet = 0,
+	RainbowSet = 0,
+	SlimeSet = 0,
+	IngredientPack = 0,
+} :: { [string]: number }
+Config.GamePassIds = {
+	QuickBrew = 0,
+} :: { [string]: number }
+Config.PURCHASE_HISTORY = 50 -- processed PurchaseIds kept per profile (receipt idempotency)
+
 -- Remote names (server creates them in ReplicatedStorage.Remotes)
 Config.Remotes = {
 	-- client -> server

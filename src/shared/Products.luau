@@ -1,0 +1,150 @@
+--!strict
+-- Every boutique item and paid product in one place (G12, docs/TASARIM.md "Butik ve satışlar").
+-- Pure data, tested with Lune. Nothing here is random: each product says exactly what it gives.
+-- Robux ids live in Config.ProductIds / Config.GamePassIds (0 = not created yet -> "coming soon").
+
+local Products = {}
+
+export type PriceType = "robux" | "coin" | "achievement"
+export type Look = {
+	colors: { { number } }, -- 1-3 colours, RGB 0-255
+	style: string, -- shape/variant name the visual builders understand
+}
+export type Item = {
+	id: string,
+	slot: string, -- Shared.Slots slot (never Follower/Hand)
+	set: string?, -- "Galaxy" | "Rainbow" | "Slime" for the Robux sets
+	priceType: PriceType,
+	price: number, -- Robux or coins; 0 for achievements
+	achievement: string?, -- Products.ACHIEVEMENTS key for achievement items
+	look: Look,
+}
+
+-- Robux price per piece; a full set costs SET_PRICE instead of the sum (265).
+Products.PIECE_PRICES = { Hat = 29, Trail = 39, Back = 49, Aura = 69, MixEffect = 79 } :: { [string]: number }
+Products.SET_PRICE = 179
+Products.SETS = { "Galaxy", "Rainbow", "Slime" }
+Products.SET_PIECES = { "Hat", "Back", "Aura", "Trail", "MixEffect" }
+
+local SET_COLORS = {
+	Galaxy = { { 70, 50, 160 }, { 150, 110, 255 }, { 255, 240, 255 } },
+	Rainbow = { { 255, 110, 120 }, { 255, 220, 90 }, { 110, 200, 255 } },
+	Slime = { { 90, 200, 90 }, { 170, 255, 120 }, { 40, 120, 60 } },
+}
+local SET_STYLES = {
+	Galaxy = { Hat = "wizard", Back = "cape", Aura = "stars", Trail = "stars", MixEffect = "stars" },
+	Rainbow = { Hat = "crown", Back = "cape", Aura = "glow", Trail = "rainbow", MixEffect = "confetti" },
+	Slime = { Hat = "blob", Back = "cape", Aura = "bubbles", Trail = "drips", MixEffect = "bubbles" },
+}
+
+-- Developer Products and Game Passes that are not wearable items.
+Products.QUICK_BREW = { id = "QuickBrew", price = 99, speedMultiplier = 2 }
+Products.INGREDIENT_PACK = { id = "IngredientPack", price = 25 }
+
+-- Achievement rewards: how each is earned (checked by PlayerData.unlockAchievements).
+Products.ACHIEVEMENTS = {
+	AllRecipes = { item = "ExplorerCrown" }, -- every recipe in the book
+	AllEpics = { item = "EpicAura" }, -- every Epic result
+	EggHunter = { item = "EggHunterTrail", eggs = 10 }, -- break 10 Mystery Eggs
+}
+
+local items: { Item } = {}
+local byId: { [string]: Item } = {}
+
+local function add(item: Item)
+	assert(not byId[item.id], "duplicate product " .. item.id)
+	table.insert(items, item)
+	byId[item.id] = item
+end
+
+for _, set in Products.SETS do
+	for _, slot in Products.SET_PIECES do
+		add({
+			id = set .. (if slot == "Back" then "Cape" elseif slot == "MixEffect" then "Mix" else slot),
+			slot = slot,
+			set = set,
+			priceType = "robux",
+			price = Products.PIECE_PRICES[slot],
+			look = { colors = SET_COLORS[set], style = SET_STYLES[set][slot] },
+		})
+	end
+end
+
+-- Plain versions for coins: one colour, no effects (sparkle-free), every slot covered.
+local function coin(id: string, slot: string, price: number, color: { number }, style: string)
+	add({ id = id, slot = slot, priceType = "coin", price = price, look = { colors = { color }, style = style } })
+end
+coin("PlainCap", "Hat", 500, { 220, 70, 70 }, "cap")
+coin("StrawHat", "Hat", 800, { 230, 200, 120 }, "wide")
+coin("StarHat", "Hat", 3000, { 255, 210, 70 }, "wizard")
+coin("RedCape", "Back", 1000, { 210, 60, 70 }, "cape")
+coin("SkyCape", "Back", 1000, { 110, 170, 240 }, "cape")
+coin("SoftAura", "Aura", 1500, { 255, 255, 255 }, "plain")
+coin("WhiteTrail", "Trail", 1200, { 245, 245, 255 }, "plain")
+coin("PinkTrail", "Trail", 1200, { 255, 150, 200 }, "plain")
+coin("BubbleMix", "MixEffect", 2000, { 150, 210, 255 }, "bubbles")
+
+local function earned(id: string, slot: string, achievement: string, colors: { { number } }, style: string)
+	add({
+		id = id,
+		slot = slot,
+		priceType = "achievement",
+		price = 0,
+		achievement = achievement,
+		look = { colors = colors, style = style },
+	})
+end
+earned("ExplorerCrown", "Hat", "AllRecipes", { { 255, 200, 60 }, { 120, 220, 255 } }, "crown")
+earned("EpicAura", "Aura", "AllEpics", { { 200, 120, 255 }, { 255, 200, 255 } }, "glow")
+earned("EggHunterTrail", "Trail", "EggHunter", { { 255, 240, 200 }, { 255, 170, 90 } }, "drips")
+
+-- All wearable boutique items, in boutique order (sets, then coin items, then achievements).
+Products.Items = items
+
+function Products.get(id: unknown): Item?
+	if type(id) ~= "string" then
+		return nil
+	end
+	return byId[id]
+end
+
+-- The five pieces of a set, in SET_PIECES order.
+function Products.setItems(set: string): { Item }
+	local list = {}
+	for _, item in items do
+		if item.set == set then
+			table.insert(list, item)
+		end
+	end
+	return list
+end
+
+function Products.setSum(set: string): number
+	local sum = 0
+	for _, item in Products.setItems(set) do
+		sum += item.price
+	end
+	return sum
+end
+
+-- Config key of the Developer Product for a whole set ("GalaxySet").
+function Products.setProductKey(set: string): string
+	return set .. "Set"
+end
+
+-- Every Robux Developer Product key (pieces, sets and the ingredient pack): what URUNLER.md lists.
+function Products.robuxProductKeys(): { string }
+	local keys = {}
+	for _, item in items do
+		if item.priceType == "robux" then
+			table.insert(keys, item.id)
+		end
+	end
+	for _, set in Products.SETS do
+		table.insert(keys, Products.setProductKey(set))
+	end
+	table.insert(keys, Products.INGREDIENT_PACK.id)
+	return keys
+end
+
+return Products

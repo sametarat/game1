@@ -206,9 +206,71 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
 - **Hız sınırı:** Her RemoteEvent'in oyuncu başına bir sınırı var (token bucket, değerler `Config.RateLimits` içinde). Sınırı aşan istekler atılır, uyarı en fazla 10 saniyede bir loglanır.
 - **Doğrulama:** Tüm girdiler tür ve aralık kontrolünden geçer. Oyun kuralları saf `PlayerData` modülündedir ve Lune ile test edilir.
 
-## Para kazanma (MVP'de sadece iki ürün)
-- Game Pass: "Fast Cauldron" (2x hızlı pişme).
-- Developer Product: "Ingredient Pack" (içeriği sabit ve önceden belli, şansa dayalı değil).
+## Butik ve satışlar (G12, 2026-12-05)
+Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ürün şansa dayalı değil; her ürünün ne verdiği önceden ve tam olarak yazılı.
+
+**Yuvalar (`Shared.Slots`)**
+
+| Yuva | Simge | Nereden gelir |
+|---|---|---|
+| Şapka (Hat) | 🎩 | Butik: Robux, coin ya da başarı |
+| Sırt (Back, pelerin) | 🦸 | Butik: Robux, coin ya da başarı |
+| Aura | ✨ | Butik: Robux, coin ya da başarı |
+| İz (Trail) | 💨 | Butik: Robux, coin ya da başarı |
+| Mix Efekti (MixEffect) | 💥 | Butik: Robux, coin ya da başarı |
+| Takipçi (Follower) | 🐾 | Sadece mix ile bulunan Pet'ler; parayla alınamaz |
+| El (Hand) | 🤚 | Sadece mix ile bulunan Gear'lar; parayla alınamaz |
+
+- Kayıtta `wearing[yuva] = eşya` tutuluyor. Eski tek `equipped` alanı yüklenirken Takipçi ya da El yuvasına taşınıyor.
+- Sunucu giydirirken iki şeyi doğruluyor: eşyanın oyuncuya ait olması ve yuvaya uyması.
+
+**Ürünler (`Shared.Products`: tek tablo, saf veri)**
+- **Robux setleri:** Galaksi, Gökkuşağı ve Slime. Her sette 5 parça: Şapka 29, İz 39, Pelerin 49, Aura 69, Mix Efekti 79 Robux.
+  - Tek tek toplam 265 Robux; tam set 179 Robux. Ekranda "265 yerine 179" diye açıkça yazılıyor.
+  - Tam set sadece setten hiçbir parçası olmayan oyuncuya satılıyor. Böylece kimse sahip olduğu parçaya yeniden para vermiyor. Bir parçası olan oyuncuya "kalan parçaları tek tek al" deniyor.
+  - Setin 5 parçasını birden giyen oyuncuda parçalar uyumlu parlıyor (sadece görsel).
+- **Coin ürünleri (ücretsiz oyuncu için):** 9 sade ürün, 500–3000 coin. Düz renkli, efektsiz; her yuvadan en az bir tane.
+- **Başarı ödülleri (parayla alınamaz):** Butikte kilitli görünüyor ve nasıl kazanılacağı yazıyor.
+  - Kâşif Tacı: bütün tarifler. Sayı katalogdan geliyor, şu an 40.
+  - Epic Aurası: bütün Epic sonuçlar, şu an 8.
+  - Yumurta Avcısı İzi: 10 yumurta kırmak.
+- **Hızlı Kazan:** Game Pass, 99 Robux. Mix süresi yarıya iniyor.
+- **Malzeme Paketi:** Developer Product, 25 Robux, tekrar alınabilir. Her dükkân malzemesinden 1 adet (10 adet).
+  - Çantaya sığmayanlar `stash` listesine giriyor ve çantada yer açıldıkça sırayla geliyor. Panelde bu açıkça yazılı.
+- **Robux ürün ID'leri:** `Config.ProductIds` ve `Config.GamePassIds` içinde. ID boşken (0) düğme "Yakında" görünüyor ve satın alma denenmiyor. Oluşturulacak ürünlerin listesi `docs/URUNLER.md`'de.
+
+**Satın alma (sunucu)**
+- **Developer Product (`ProcessReceipt`):**
+  - İşlenen `PurchaseId`'ler profilde son 50 kayıtlık bir listede tutuluyor.
+  - Aynı makbuz ikinci kez gelirse ödül tekrar verilmiyor.
+  - `PurchaseGranted` sadece profil, o `PurchaseId` ile birlikte DataStore'a kaydedildikten sonra dönüyor.
+  - Oyuncu sunucuda değilse ya da verisi yüklü değilse `NotProcessedYet` dönüyor.
+- **Game Pass:** Sahiplik `UserOwnsGamePassAsync` ile kontrol ediliyor (pcall ve önbellek) ve `PromptGamePassPurchaseFinished` ile anında açılıyor. Sahiplik profilde de işaretleniyor.
+- **Coin ile alma:** Sadece sunucuda; bakiye, fiyat türü ve "zaten sahip mi" kontrolleriyle.
+- **Butik paneli:**
+  - Satın alma düğmeleri sadece butik panelinde. Oyun sırasında açılır pencereyle satış teklifi yok.
+  - Sahte indirim, geri sayım, "son 2 tane" ya da dönen günlük dükkân yok.
+  - "Dene" ve "Satın Al" düğmeleri yan yana durmuyor.
+  - Coin ile almadan önce onay soruluyor.
+
+**Görünüm**
+- **Mix Efekti:** Kazandaki patlamanın rengini ve şeklini değiştiriyor; herkes görüyor. G8 parlaklık sınırlarına uyuyor.
+- **Mobil hafiflik:**
+  - 60 stud'dan uzaktaki oyuncuların aura ve iz parçacıkları azaltılıyor.
+  - Ayarlardaki "Efektleri azalt" seçeneği auraları, izleri ve set parıltısını kısıyor.
+- **Karakter ekranı:**
+  - Ortada dönen bir 3D önizleme var, çevresinde 7 yuva, altta eşya şeridi.
+  - Bir kart sürüklenince uyan yuvalar parlıyor, uymayanlar soluklaşıyor. Kart yuvaya yaklaşınca mıknatıs gibi çekiliyor; bırakınca "pop" sesi ve parıltı var. Yanlış yuvaya bırakılan kart sallanıp geri dönüyor.
+  - Dokunmatik ekranda ikinci yol: karta dokun, uyan yuvalar parlasın, sonra yuvaya dokun.
+- **Deneme:** Butikteki "Dene" düğmesi ve haritadaki ayna, karakter ekranını deneme modunda açıyor. Oyuncu ürünü satın almadan önizlemede üstünde görüyor.
+- **Fiziksel butik:** Malzeme marketinin yanında, ≤150 parça.
+  - Kapı önünde 3 set için 3 manken var.
+  - İçeride reyonlar ve fiyat etiketleri var; coin ve Robux etiketlerinin renkleri farklı.
+  - Bir de "Dene" aynası var.
+
+## Para kazanma: ilk plan (MVP; yerini yukarıdaki "Butik ve satışlar" aldı)
+- Game Pass: "Fast Cauldron" (2x hızlı pişme). Artık "Hızlı Kazan".
+- Developer Product: "Ingredient Pack" (içeriği sabit ve önceden belli, şansa dayalı değil). Artık "Malzeme Paketi".
 - Ücretsiz oyuncu her tarifi keşfedebilir; para sadece hızlandırır.
 
 ## Ölçüm (AnalyticsService)
