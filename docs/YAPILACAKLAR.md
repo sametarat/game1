@@ -486,6 +486,21 @@ Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikala
 - **Ses Dinleme paneli (sadece Studio'da; `RunService:IsStudio()`, yayında hiç yüklenmez):** Her anahtar bir satır; her aday için ▶ düğmesi ve "Seç" düğmesi. Altında "Seçimleri yazdır" düğmesi; çıktıya `anahtar = id` satırları basar. Kullanıcı bu satırları planlayıcıya yapıştıracak. Panel klavyede F8 ile açılsın.
 - Kontrol listesi: coin yetmediğinde çıkan uyarı `ui.boop` olsun; sert ya da tiz bir ses olmasın.
 
+## G16d – Kullanıcının Studio ekran görüntülerindeki hatalar (2026-12-05, G16b'den önce)
+Kullanıcı oyunu Studio'da açtı, iki ekran görüntüsü gönderdi. Görülen hatalar:
+**Tanıtım turu (sinematik):**
+1. Tur yazısı ("A world where you can MIX ANYTHING...") ile bir bildirim ("Quick Cauldron is on: mixes brew twice as fast") **üst üste biniyor**, ikisi de okunmuyor. Kural: sinematik ve tur sırasında bütün bildirimler (Notices, toast, satın alma hatırlatıcıları) bekletilir ve tur bitince sırayla gösterilir. Test: tur açıkken `Notices.show` kuyruğa alır, ekrana basmaz.
+2. Meydanın sağında, yolun kenarında havada ya da yerde duran mor-gri bir küp var. Ne olduğunu bul: sabitlenmemiş bir parça, yer tutucu ya da düşmüş malzeme olabilir. Kaldır ya da yerine koy. harita-testci'ye "sahipsiz/serbest parça" kontrolü ekle.
+**Butik:**
+3. Ürün kartlarında **ürünün görseli yok**, sadece düz bir renk bloğu var. Üstelik "Try on" düğmesi bu alanın çoğunu kaplıyor. Kartın üst yarısı ürünün kendisini göstermeli: ViewportFrame içinde kozmetiğin gerçek 3D önizlemesi, yavaşça dönen. "Dene" düğmesi kartın altında, satın al düğmesinin yanında küçük bir ikincil düğme olsun.
+4. Kartlar ızgaraya sığmıyor: ikinci satır kesik görünüyor ve kartların alt kenarları kırpılıyor. Izgara ekran boyuna göre sütun sayısı ve kart boyu hesaplasın (UIGridLayout + UIAspectRatioConstraint); kaydırma alanının iç boşluğu kartları kesmesin.
+5. Seviye rozeti ("1 Apprentice Wizard") panelin üst kenarına yapışık ve başlığın üstüne biniyor. Başlık çubuğunun içinde, sağa yaslı ve hizalı dursun.
+6. Kapat düğmesi çok büyük, panelin köşesinden taşıyor ve sağdaki menüye yaklaşıyor. Kitteki ölçüye göre (56 px, panelin içine 14 px girintili) ayarla.
+7. Coin fiyatlarında coin simgesi yok ("500"); her fiyat `boutique.coins` biçiminde, "500 🪙" olsun.
+8. Sağ menünün en üstteki "Boutique" düğmesi Roblox'un sağ üst bildirimleriyle (arkadaş/katılma toast'ları) çakışıyor. Sağ menü dikeyde ortalansın ve üst 120 px'e girmesin.
+- Bunların hepsi G17a'daki yeni tasarımda da kabul ölçütü. 1, 2, 3 ve 7'yi şimdi düzelt; diğerleri G17a'da kitle birlikte yapılabilir, ama G17a bitince hiçbiri kalmamalı.
+- Her düzeltmeden sonra aynı ekranların görüntüsünü al: telefon 844×390, tablet 1180×820, masaüstü 1920×1080 (Studio Device Emulator). Önce/sonra görüntüleri `docs/ekran/` altına koy.
+
 ## G16b – İnceleme
 - kidemli-inceleyici G16 commit'lerine baksın: kilitlerin sunucuda zorlanması (istemci kapıyı silse bile kilitli bölgeden toplayamaz), veri göçü, XP/coin sömürüsü (aynı eylemi tekrar ederek sınırsız XP), mobil arayüz. KRİTİK'leri düzelt.
 
