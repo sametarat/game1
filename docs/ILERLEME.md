@@ -540,7 +540,7 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 **Yapılanlar**
 - **`scripts/engine-test.sh`:** Anahtarı ortam değişkeninden ya da `~/.config/oyun1/roblox.env` dosyasından okur, sonra:
   1. `rojo build` yapar.
-  2. Place'i **sadece Test place'ine** yayınlar (`PATCH /assets/v1/assets/{placeId}`, kapsam `universe:publish`).
+  2. Place'i **sadece Test place'ine**, yayınlamadan **Saved** sürüm olarak yükler (`POST /universes/v1/{universeId}/places/{placeId}/versions?versionType=Saved`, kapsam `universe-places:write`). Dönen sürüm numarası 3. adımda kullanılır (`.../versions/{version}/luau-execution-session-tasks`).
   3. `tests/engine/map_test.luau` dosyasını Open Cloud Luau Execution ile çalıştırır (kapsam `universe.place.luau-execution-session:write`).
   4. Görevi ve logları yoklar, `docs/MOTOR_TEST_RAPORU.md` dosyasını yazar.
   - Çıkış kodu: başarısız kontrolde 1, API hatasında 3. Anahtar ya da ID yoksa "atlandı" deyip 0.

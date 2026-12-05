@@ -137,3 +137,7 @@ Sen yokken yapılanlar burada. Her görevin altında tasarım belgesinin **0.7 k
   4. Dolu çantada eşyanın gerçekten yere düşmesi.
   5. Kamera hareketi sırasında atlama.
 - **Sıradaki:** Akış sprinti, M5 (Ö22) `NextStep`. Talimat ilk sprintle sınırlı olduğu için başlamadım.
+
+## Ek (2026-12-05): Motor testi Saved sürümle
+- **Değişiklik:** Betik artık yayınlamıyor. Place'i test place'ine **Saved** sürüm olarak yüklüyor (`versionType=Saved`) ve testi dönen sürüm numarasıyla `/versions/{v}/luau-execution-session-tasks` üzerinde çalıştırıyor. Başlangıç place'i kontrolü aynen duruyor.
+- **Çalıştırma:** `[2/3]` kaydetme adımında **HTTP 403 "Scope not authorized."** hatası alındı. Bu uç nokta (Place Publishing API) `universe-places` sisteminde **write** yetkisi istiyor; `universe:publish` bunu karşılamıyor. Talimat gereği burada durdum.

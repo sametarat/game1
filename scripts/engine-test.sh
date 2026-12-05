@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 { set +x; } 2>/dev/null # never trace: the key must not reach the terminal or a log
-# In-engine map test (G10l): builds the place, publishes it ONLY to the Test place, runs
+# In-engine map test (G10l): builds the place, uploads it as a Saved (unpublished) version ONLY to the Test place, runs
 # tests/engine/map_test.luau there with Open Cloud Luau Execution and writes
 # docs/MOTOR_TEST_RAPORU.md. Exit code != 0 when a check fails.
 #

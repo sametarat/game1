@@ -1,10 +1,12 @@
 """Open Cloud runner for scripts/engine-test.sh (G10l). Standard library only.
 
 0. Refuses to go on if the test place is the experience's start (root) place: the live game.
-1. Publishes the built place to the TEST place (PATCH /assets/v1/assets/{placeId}, scope
-   universe:publish) and waits for the operation.
-2. Starts a Luau Execution task with the test script on that place
-   (scope universe.place.luau-execution-session:write), polls it and reads its logs.
+1. Uploads the built place to the TEST place as a Saved version (POST
+   /universes/v1/{universeId}/places/{placeId}/versions?versionType=Saved, scope
+   universe-places:write; not published, so no universe:publish) and gets its version number.
+2. Starts a Luau Execution task with the test script on exactly that version
+   (.../places/{placeId}/versions/{version}/luau-execution-session-tasks, scope
+   universe.place.luau-execution-session:write), polls it and reads its logs.
 3. Writes the Markdown report. Exit 1 when any check failed, 3 on API errors.
 The API key is only sent in the x-api-key header and never printed.
 """
@@ -15,7 +17,6 @@ import sys
 import time
 import urllib.error
 import urllib.request
-import uuid
 
 API = "https://apis.roblox.com"
 KEY = os.environ["ROBLOX_API_KEY"]
@@ -73,35 +74,28 @@ def guard_not_live_place():
         sys.exit(2)
 
 
-def publish(place_file):
-    boundary = uuid.uuid4().hex
-    meta = json.dumps({"assetId": int(PLACE), "assetType": "Place", "published": True})
+def save_version(place_file):
+    """Uploads the place as a SAVED (not published) version of the TEST place and returns its
+    version number. Players never get a saved version, and this needs no universe:publish."""
     with open(place_file, "rb") as f:
         data = f.read()
-    body = (
-        f"--{boundary}\r\nContent-Disposition: form-data; name=\"request\"\r\n"
-        f"Content-Type: application/json\r\n\r\n{meta}\r\n"
-        f"--{boundary}\r\nContent-Disposition: form-data; name=\"fileContent\"; filename=\"test.rbxl\"\r\n"
-        f"Content-Type: application/octet-stream\r\n\r\n"
-    ).encode() + data + f"\r\n--{boundary}--\r\n".encode()
-    op = request(
-        "PATCH", f"{API}/assets/v1/assets/{PLACE}", body, f"multipart/form-data; boundary={boundary}", "yayınlama"
+    resp = request(
+        "POST",
+        f"{API}/universes/v1/{UNIVERSE}/places/{PLACE}/versions?versionType=Saved",
+        data,
+        "application/octet-stream",
+        "kaydetme (Saved)",
     )
-    path = op.get("path", "")
-    for _ in range(60):
-        if op.get("done"):
-            break
-        time.sleep(2)
-        op = request("GET", f"{API}/assets/v1/{path}", what="yayınlama durumu")
-    if not op.get("done") or "error" in op:
-        raise SystemExit("Yayınlama başarısız: " + scrub(json.dumps(op.get("error", op))[:300]))
-    return op.get("response", {}).get("revisionId", "?")
+    version = resp.get("versionNumber")
+    if not isinstance(version, int):
+        raise SystemExit("Kaydetme yanıtında sürüm numarası yok: " + scrub(json.dumps(resp)[:300]))
+    return version
 
 
-def run_script(script):
+def run_script(script, version):
     task = request(
         "POST",
-        f"{API}/cloud/v2/universes/{UNIVERSE}/places/{PLACE}/luau-execution-session-tasks",
+        f"{API}/cloud/v2/universes/{UNIVERSE}/places/{PLACE}/versions/{version}/luau-execution-session-tasks",
         json.dumps({"script": script, "timeout": "300s"}).encode(),
         "application/json",
         "Luau Execution görevi",
@@ -128,10 +122,10 @@ def main():
         script = f.read()
     print("[1/3] Başlangıç (canlı) place kontrolü…")
     guard_not_live_place()
-    print("[2/3] Test place'e yayınlanıyor…")
-    version = publish(place_file)
-    print(f"Yayınlandı (sürüm {version}). [3/3] Luau Execution görevi gönderiliyor…")
-    task, logs = run_script(script)
+    print("[2/3] Test place'e kaydediliyor (Saved, yayınlanmıyor)…")
+    version = save_version(place_file)
+    print(f"Kaydedildi (sürüm {version}). [3/3] Luau Execution görevi bu sürümde gönderiliyor…")
+    task, logs = run_script(script, version)
     state = task.get("state", "?")
     checks, failed = [], None
     if state == "COMPLETE":
