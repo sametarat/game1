@@ -341,5 +341,18 @@ Karar: Kod kalsın, vitrin küçülsün. İlk yayında Robux ile satılan sadece
 - `docs/URUNLER.md`: en üste "İlk yayında oluşturulacak 8 ürün" tablosunu koy (Dashboard'a girilecek ad, fiyat, açıklama, tür). Diğer ürünleri "Sonraki güncellemeler" başlığı altına taşı.
 - TASARIM.md'ye kararı yaz: "Yeni setler oyuncu verisine göre güncelleme olarak açılır."
 
+## G12f – Billboard dönen içerik (kullanıcı isteği, G13'ten önce yap)
+Kullanıcı: "Billboard'da bir şeyler dönsün: mix, son mix yapan, slogan gibi." Billboard boş durmasın, sürekli canlı görünsün ve oyuncuyu kazana çeksin.
+- **Dönen sayfalar** (her biri ~6 sn, yumuşak kayma/solma geçişi):
+  1. **Son keşif:** Avatar + "X, Crystal Dragon'u İLK buldu!" (mevcut G10b görünümü).
+  2. **Az önce:** Son 3 mix canlı akış: "Ayşe: Kitten + Rocket = Astro Kitty", Gloop'lar da komik bir dille ("Ali Gloop yaptı 🤢" yerine ikon). Sonuç ilk keşif değilse siluet değil gerçek ikonu.
+  3. **Slogan:** Büyük, oyunun logosu tarzında: "MIX ANYTHING!" ve altında dönen kısa çağrılar: "30 gizli tarif seni bekliyor", "Kazana iki şey at!", "İlk bulan sen ol!" (EN/TR, Strings'e).
+  4. **Liderler:** Bu sunucuda en çok keşif yapan ilk 3.
+  5. **Sunucu sayacı:** "Bu sunucuda bugüne kadar {n} mix, {k}/30 tarif bulundu".
+- **Öncelik:** Yeni bir ilk keşif ya da yumurta avı ("??? keşfedildi… arıyor!") olduğunda döngü kesilir, o sayfa hemen ve büyük gösterilir (G10f sinematiğiyle senkron), sonra döngü kaldığı yerden devam eder.
+- Sayfa sırası ve süreleri saf veri (`BillboardPages` modülü) ve testli: boş veriyle (hiç mix yokken) sayfa atlanır, slogan her zaman var; öncelikli olay kuyruğu en fazla 5.
+- Sunucu sadece olay verisi gönderir (kim, ne yaptı), metinleri istemci kendi dilinde kurar; oyuncu adları `DisplayName`. Ağ yükü: mix olayları en fazla saniyede 2 kez yayınlansın (fazlası birleşsin).
+- Billboard okunurluğu: harita-testci doğma noktasından ve sinematik açıdan okunduğunu kontrol etsin; motor testi sayfaların çizildiğini (SurfaceGui içinde boş olmayan TextLabel) doğrulasın.
+
 ## G13 → DUR
 - ILERLEME.md'ye özet yaz, kullanıcıya: pet sorununun kök nedeni, Studio'da elle test listesi ve URUNLER.md'deki oluşturulacak ürünler.
