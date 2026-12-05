@@ -27,6 +27,8 @@ local Progression = require(ReplicatedStorage.Shared.Progression)
 local Sfx = require(script.Parent.Sfx)
 local L = require(script.Parent.L)
 local Ui = require(script.Parent.Ui)
+local UiKit = require(script.Parent.UiKit)
+local UiLayout = require(ReplicatedStorage.Shared.UiLayout)
 
 type ClientState = ClientStateTypes.ClientState
 
@@ -39,14 +41,13 @@ export type Callbacks = {
 	onReplayIntro: () -> (), -- settings: watch the first-visit tour again
 	onReduceEffects: (on: boolean) -> (), -- settings: fewer particles, other players' trails off
 	onPanelOpened: () -> (), -- a HUD panel opened: the Boutique / character screen closes
+	onBoutique: () -> (), -- menu: open or close the Boutique (Client.BoutiqueView)
+	onMe: () -> (), -- menu: open or close the character screen
 	isOverlayOpen: () -> boolean, -- the Boutique or character screen is open (notices move up)
 }
 
 local Hud = {}
 
-local SLOT_SIZE = Vector2.new(58, 50)
-local SLOT_GAP = 6
-local BAG_COLUMNS = 5
 local SELL_CONFIRM_SECONDS = 3
 
 local RARITY_COLORS = Ui.RarityColors
@@ -73,86 +74,103 @@ function Hud.create(callbacks: Callbacks)
 	})
 	Ui.bindScale(Ui.make("UIScale", { Parent = gui }))
 
-	------------------------------------------------------------------ top bar
-	-- Coins sit on the left edge, not top centre: from the spawn and the cauldron the discovery
-	-- billboard fills the top middle of the view, and the counter covered its headline.
-	-- (Left middle: clear of the chat window at the top left and the thumbstick at the bottom.)
-	local coinsPill = Ui.make("Frame", {
-		Size = UDim2.fromOffset(150, 46),
+	------------------------------------------------------------------ top bar (docs/arayuz/Main.png)
+	-- The design kit's main screen (G17a): coins top centre next to the level pill
+	-- (Client.ProgressView), the step guide strip under them, the menu column on the right and
+	-- one bag row at the bottom between the thumbstick and the jump button. Places come from
+	-- Shared.UiLayout.hud, the same numbers tests/uilayout.spec checks on phones and tablets.
+	local H = UiLayout.HUD
+	local coinsPill = UiKit.pill({ Size = UDim2.fromOffset(H.coins.w, H.coins.h), Parent = gui })
+	-- Coin icon drawn from shapes (no emoji): yellow disc, ink outline, inner ring.
+	local coinIcon = Ui.make("Frame", {
+		Size = UDim2.fromOffset(26, 26),
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 8, 0.38, 0),
-		BackgroundColor3 = Ui.Colors.panel,
-		BackgroundTransparency = 0.15,
-		Parent = gui,
-	})
-	Ui.corner(coinsPill, 22)
-	local coinsLabel = Ui.label({
-		Size = UDim2.fromScale(1, 1),
-		Text = "🪙 0",
-		TextColor3 = Ui.Colors.accent,
+		Position = UDim2.new(0, 8, 0.5, -2),
+		BackgroundColor3 = UiKit.C.yellow,
 		Parent = coinsPill,
 	})
-	Ui.padding(coinsLabel, 6)
+	UiKit.corner(coinIcon, UiKit.RADIUS.pill)
+	UiKit.outline(coinIcon, 2)
+	local coinRing = Ui.make("Frame", {
+		Size = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 1,
+		Parent = coinIcon,
+	})
+	UiKit.corner(coinRing, UiKit.RADIUS.pill)
+	UiKit.outline(coinRing, 2)
+	local coinsLabel = Ui.label({
+		Size = UDim2.new(1, -46, 1, -UiKit.DEPTH),
+		Position = UDim2.fromOffset(40, 0),
+		Text = "0",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 26,
+		Parent = coinsPill,
+	})
 
-	-- First-minute step guide, just under the discovery billboard. Seen from the spawn and the
-	-- cauldron the billboard fills roughly the top 3-19 % of the view, so nothing sits there.
+	-- First-minute step guide: the kit's purple notice strip under the pills.
 	local guideLabel = Ui.label({
-		Size = UDim2.fromOffset(360, 34),
+		Size = UDim2.fromOffset(H.notice.w, H.notice.h),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, BILLBOARD_CLEAR, 0),
-		BackgroundColor3 = GOLD,
+		Position = UDim2.new(0.5, 0, 0, H.notice.y),
+		BackgroundColor3 = UiKit.C.purpleText,
 		BackgroundTransparency = 0,
-		TextColor3 = Ui.Colors.panel,
+		TextColor3 = UiKit.C.white,
 		Text = "",
 		Visible = false,
-		MaxTextSize = 24,
+		MaxTextSize = 22,
 		Parent = gui,
 	})
-	Ui.corner(guideLabel, 17)
+	UiKit.corner(guideLabel, 12)
 	Ui.padding(guideLabel, 5)
+	UiKit.chunky(guideLabel)
 
-	local topRight = Ui.make("Frame", {
-		Size = UDim2.fromOffset(270, 44),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 10),
-		BackgroundTransparency = 1,
+	-- Right menu column: Boutique (pink), Book (yellow), Me (green), Items (purple), Settings.
+	local function menuButton(color: Color3, icon: string, textKey: string): TextButton
+		local button = Ui.button({
+			Size = UDim2.fromOffset(H.menu.w, H.menu.button),
+			BackgroundColor3 = color,
+			Text = "",
+			Parent = gui,
+		})
+		Ui.label({ Name = "Icon", Size = UDim2.new(1, 0, 0.58, 0), Text = icon, MaxTextSize = 22, Parent = button })
+		Ui.label({
+			Name = "Label",
+			Size = UDim2.new(1, 0, 0.42, 0),
+			Position = UDim2.fromScale(0, 0.58),
+			Text = L.t(textKey),
+			MaxTextSize = 13,
+			Parent = button,
+		})
+		return button
+	end
+	local boutiqueButton = menuButton(UiKit.C.pink, "👕", "menu.boutique")
+	local bookButton = menuButton(UiKit.C.yellow, "📖", "menu.book")
+	local meButton = menuButton(UiKit.C.green, "🧍", "menu.me")
+	local itemsButton = menuButton(UiKit.C.purple, "🎒", "menu.items")
+	local settingsButton = Ui.button({
+		Size = UDim2.fromOffset(H.menu.settings, H.menu.settings),
+		BackgroundColor3 = UiKit.C.white,
+		Text = "⚙️",
+		Radius = UiKit.RADIUS.pill,
+		MaxTextSize = 26,
 		Parent = gui,
 	})
-	Ui.make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Right,
-		Padding = UDim.new(0, 8),
-		Parent = topRight,
-	})
-	local itemsButton = Ui.button({
-		Size = UDim2.fromOffset(120, 44),
-		Text = L.t("hud.items"),
-		BackgroundColor3 = Ui.Colors.panelLight,
-		LayoutOrder = 1,
-		Parent = topRight,
-	})
-	local bookButton = Ui.button({
-		Size = UDim2.fromOffset(140, 44),
-		Text = L.t("hud.book", { percent = 0 }),
-		BackgroundColor3 = Ui.Colors.panelLight,
-		LayoutOrder = 2,
-		Parent = topRight,
-	})
-	local settingsButton = Ui.button({
-		Size = UDim2.fromOffset(44, 44),
-		Text = "⚙️",
-		BackgroundColor3 = Ui.Colors.panelLight,
-		LayoutOrder = 3,
-		Parent = topRight,
-	})
+	boutiqueButton.Activated:Connect(function()
+		callbacks.onBoutique()
+	end)
+	meButton.Activated:Connect(function()
+		callbacks.onMe()
+	end)
 
-	------------------------------------------------------------------ bottom: bag + mix
-	local bagWidth = BAG_COLUMNS * SLOT_SIZE.X + (BAG_COLUMNS - 1) * SLOT_GAP
-	local bagHeight = 2 * SLOT_SIZE.Y + SLOT_GAP
+	------------------------------------------------------------------ bottom: bag
+	-- One row on an ink strip; slots past what fits between thumbstick and jump button scroll.
+	local SLOT = H.slot
+	local bagHeight = SLOT + 2 * H.bagPad
 	local bottom = Ui.make("Frame", {
-		Size = UDim2.fromOffset(bagWidth + 16, bagHeight + 52),
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -8),
+		Size = UDim2.fromOffset(400, bagHeight + 40),
+		AnchorPoint = Vector2.new(0, 1),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
@@ -163,40 +181,35 @@ function Hud.create(callbacks: Callbacks)
 		MaxTextSize = 20,
 		Parent = bottom,
 	})
-	Ui.make("UIStroke", { Thickness = 1.5, Transparency = 0.3, Parent = statusLabel })
+	UiKit.worldText(statusLabel)
 
-	local brewBar = Ui.make("Frame", {
-		Size = UDim2.new(1, -16, 0, 8),
+	local brewBar = UiKit.progressBar({
+		Size = UDim2.new(1, -16, 0, 10),
 		Position = UDim2.fromOffset(8, 26),
-		BackgroundColor3 = Ui.Colors.panel,
 		Visible = false,
 		Parent = bottom,
 	})
-	Ui.corner(brewBar, 4)
-	local brewFill = Ui.make("Frame", {
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Ui.Colors.good,
-		Parent = brewBar,
-	})
-	Ui.corner(brewFill, 4)
+	local brewFill = brewBar.fill
 
-	local bag = Ui.make("Frame", {
-		Size = UDim2.fromOffset(bagWidth + 16, bagHeight + 12),
-		Position = UDim2.fromOffset(0, 40),
-		BackgroundColor3 = Ui.Colors.panel,
-		BackgroundTransparency = 0.2,
+	local bag = Ui.make("ScrollingFrame", {
+		Size = UDim2.new(1, 0, 0, bagHeight),
+		Position = UDim2.new(0, 0, 1, -bagHeight),
+		BackgroundColor3 = UiKit.C.ink,
+		BorderSizePixel = 0,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollBarThickness = 4,
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		CanvasSize = UDim2.new(),
+		ElasticBehavior = Enum.ElasticBehavior.Never,
 		Parent = bottom,
 	})
-	Ui.corner(bag, 12)
-	Ui.make("UIPadding", {
-		PaddingLeft = UDim.new(0, 8),
-		PaddingTop = UDim.new(0, 6),
-		Parent = bag,
-	})
-	Ui.make("UIGridLayout", {
-		CellSize = UDim2.fromOffset(SLOT_SIZE.X, SLOT_SIZE.Y),
-		CellPadding = UDim2.fromOffset(SLOT_GAP, SLOT_GAP),
+	UiKit.corner(bag, 16)
+	Ui.padding(bag, H.bagPad)
+	Ui.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, H.slotGap),
 		SortOrder = Enum.SortOrder.LayoutOrder,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
 		Parent = bag,
 	})
 
@@ -218,7 +231,7 @@ function Hud.create(callbacks: Callbacks)
 		Parent = player:WaitForChild("PlayerGui"),
 	})
 	Ui.bindScale(Ui.make("UIScale", { Parent = noticeGui }))
-	local NOTICE_BOTTOM = UDim2.new(0.5, 0, 1, -(bagHeight + 68))
+	local NOTICE_BOTTOM = UDim2.new(0.5, 0, 1, -(bagHeight + 56))
 	local NOTICE_TOP = UDim2.new(0.5, 0, 0, 52)
 	local noticeLabel = Ui.label({
 		Size = UDim2.fromOffset(520, 0),
@@ -227,7 +240,7 @@ function Hud.create(callbacks: Callbacks)
 		Position = NOTICE_BOTTOM,
 		BackgroundColor3 = Ui.Colors.panel,
 		BackgroundTransparency = 0.1,
-		TextColor3 = Color3.fromRGB(255, 150, 150),
+		TextColor3 = Ui.Colors.text,
 		TextWrapped = true,
 		TextScaled = false,
 		TextSize = 20,
@@ -262,9 +275,9 @@ function Hud.create(callbacks: Callbacks)
 		Size = UDim2.fromOffset(520, 36),
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, BILLBOARD_CLEAR, 42), -- under the guide, off the billboard
-		BackgroundColor3 = Ui.Colors.panel,
-		BackgroundTransparency = 0.2,
-		TextColor3 = Ui.Colors.accent,
+		BackgroundColor3 = UiKit.C.yellow,
+		BackgroundTransparency = 0,
+		TextColor3 = Ui.Colors.text,
 		Text = "",
 		Visible = false,
 		MaxTextSize = 22,
@@ -281,25 +294,29 @@ function Hud.create(callbacks: Callbacks)
 		Size = UDim2.fromOffset(440, 160),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = RESULT_POSITION,
-		BackgroundColor3 = Ui.Colors.panel,
+		BackgroundColor3 = UiKit.C.white,
 		Visible = false,
 		ZIndex = 8,
 		Parent = gui,
 	})
-	Ui.corner(resultFrame, 18)
+	-- The kit's discovery card (docs/arayuz/Sonuc.png): white, ink outline in the rarity colour,
+	-- the model in a soft round window, a rarity pill and the yellow "NEW DISCOVERY!" ribbon.
+	Ui.corner(resultFrame, UiKit.RADIUS.panel)
+	Ui.chunky(resultFrame)
 	local resultStroke = Ui.stroke(resultFrame, Ui.Colors.accent, 4)
 	local resultScale = Ui.make("UIScale", { Parent = resultFrame })
 	local viewport = Ui.make("ViewportFrame", {
 		Size = UDim2.fromOffset(130, 130),
 		Position = UDim2.fromOffset(12, 15),
-		BackgroundColor3 = Color3.fromRGB(40, 34, 70),
+		BackgroundColor3 = Color3.fromRGB(220, 235, 255),
 		Ambient = Color3.fromRGB(200, 200, 210),
 		LightColor = Color3.fromRGB(255, 250, 240),
 		LightDirection = Vector3.new(-1, -1, -1),
 		ZIndex = 8,
 		Parent = resultFrame,
 	})
-	Ui.corner(viewport, 14)
+	UiKit.corner(viewport, UiKit.RADIUS.pill)
+	Ui.make("UIStroke", { Color = UiKit.C.rare, Thickness = 3, Parent = viewport })
 	local viewportWorld = Ui.make("WorldModel", { Parent = viewport })
 	local viewportCamera = Ui.make("Camera", {
 		FieldOfView = 40,
@@ -325,12 +342,13 @@ function Hud.create(callbacks: Callbacks)
 		ZIndex = 8,
 		Parent = resultFrame,
 	})
-	Ui.corner(rarityBand, 8)
+	UiKit.corner(rarityBand, UiKit.RADIUS.pill)
+	UiKit.outline(rarityBand, 2)
 	local resultSub = Ui.label({
 		Size = UDim2.new(1, -170, 0, 40),
 		Position = UDim2.fromOffset(155, 104),
 		Text = "",
-		TextColor3 = GOLD,
+		TextColor3 = UiKit.C.purpleText,
 		MaxTextSize = 26,
 		ZIndex = 8,
 		Parent = resultFrame,
@@ -341,20 +359,21 @@ function Hud.create(callbacks: Callbacks)
 		Position = UDim2.new(0.5, 0, 0, -6),
 		Rotation = -3,
 		BackgroundTransparency = 0,
-		BackgroundColor3 = GOLD,
-		TextColor3 = Color3.fromRGB(70, 40, 0),
+		BackgroundColor3 = UiKit.C.yellow,
+		TextColor3 = UiKit.C.ink,
 		Text = "",
 		Visible = false,
 		MaxTextSize = 26,
 		ZIndex = 9,
 		Parent = resultFrame,
 	})
-	Ui.corner(bannerLabel, 10)
+	Ui.corner(bannerLabel, 12)
+	UiKit.chunky(bannerLabel)
 	local bannerScale = Ui.make("UIScale", { Parent = bannerLabel })
-	Ui.make("UIStroke", { Thickness = 2, Color = Color3.fromRGB(90, 60, 0), Parent = resultSub })
+
 	-- "Equip" (pets) or "Wear it now!" (Mystery Egg gear) under the card (Shared.PetEquip).
 	local equipNowButton = Ui.button({
-		Size = UDim2.new(0.6, 0, 0, 44),
+		Size = UDim2.new(0.6, 0, 0, 48),
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 1, 8),
 		Text = L.t("result.equipNow"),
@@ -380,49 +399,74 @@ function Hud.create(callbacks: Callbacks)
 	Ui.make("UIStroke", { Thickness = 5, Color = Color3.fromRGB(60, 40, 0), Parent = countdownLabel })
 	local countdownScale = Ui.make("UIScale", { Parent = countdownLabel })
 
-	-- Big mix panel shown next to the cauldron: [icon] + [icon] = ❓ and a MIX! button.
+	-- The Mix Computer panel (docs/arayuz/MixPanel.png): [A] + [B] = ?, a hint line and the big
+	-- green MIX! button; ingredients are picked from the bag row under it.
 	local cauldronPanel = Ui.make("Frame", {
-		Size = UDim2.fromOffset(420, 160),
+		Size = UDim2.fromOffset(460, 212),
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -(bagHeight + 72)),
-		BackgroundColor3 = Ui.Colors.panel,
-		BackgroundTransparency = 0.1,
+		-- Right over the bag (it covers the status line, the hint line says the same).
+		Position = UDim2.new(0.5, 0, 1, -(bagHeight + 16)),
+		BackgroundColor3 = UiKit.C.ground,
 		Visible = false,
 		Parent = gui,
 	})
-	Ui.corner(cauldronPanel, 18)
-	Ui.stroke(cauldronPanel, Color3.fromRGB(90, 255, 110), 3)
+	UiKit.corner(cauldronPanel, UiKit.RADIUS.panel)
+	UiKit.chunky(cauldronPanel, 6)
+	UiKit.popOnShow(cauldronPanel)
+	UiKit.ribbon(cauldronPanel, L.t("mix.title"))
 	local function pickBox(x: number): TextButton
 		local box = Ui.button({
-			Size = UDim2.fromOffset(84, 84),
-			Position = UDim2.fromOffset(x, 10),
+			Size = UDim2.fromOffset(90, 90),
+			Position = UDim2.fromOffset(x, 28),
 			Text = "?",
-			BackgroundColor3 = Ui.Colors.slotEmpty,
-			MaxTextSize = 60,
+			BackgroundColor3 = UiKit.C.white,
+			MaxTextSize = 50,
 			Parent = cauldronPanel,
+		})
+		local padding = box:FindFirstChildOfClass("UIPadding") :: UIPadding
+		padding.PaddingBottom = UDim.new(0, 30) -- room for the name under the icon
+		Ui.label({
+			Name = "NameLabel",
+			Size = UDim2.new(1, -8, 0, 18),
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -8),
+			Text = "",
+			MaxTextSize = 15,
+			Parent = box,
 		})
 		return box
 	end
 	local function symbol(x: number, text: string)
 		Ui.label({
-			Size = UDim2.fromOffset(40, 84),
-			Position = UDim2.fromOffset(x, 10),
+			Size = UDim2.fromOffset(40, 90),
+			Position = UDim2.fromOffset(x, 28),
 			Text = text,
-			MaxTextSize = 48,
+			TextColor3 = UiKit.C.purpleText,
+			MaxTextSize = 44,
 			Parent = cauldronPanel,
 		})
 	end
-	local boxA = pickBox(20)
-	symbol(108, "+")
-	local boxB = pickBox(152)
-	symbol(240, "=")
-	local mysteryBox = pickBox(284)
-	mysteryBox.Text = "❓"
+	local boxA = pickBox(36)
+	symbol(134, "+")
+	local boxB = pickBox(182)
+	symbol(280, "=")
+	local mysteryBox = pickBox(328)
+	mysteryBox.Text = "?"
 	mysteryBox.AutoButtonColor = false
-	mysteryBox.BackgroundColor3 = Color3.fromRGB(70, 50, 110)
+	mysteryBox.BackgroundColor3 = UiKit.C.ink
+	mysteryBox.TextColor3 = UiKit.C.yellow
+	local pairHint = Ui.label({
+		Size = UDim2.new(1, -40, 0, 20),
+		Position = UDim2.fromOffset(20, 124),
+		Text = "",
+		TextColor3 = UiKit.C.textDim,
+		MaxTextSize = 16,
+		Parent = cauldronPanel,
+	})
 	local mixButton = Ui.button({
-		Size = UDim2.new(1, -40, 0, 46),
-		Position = UDim2.fromOffset(20, 104),
+		Size = UDim2.fromOffset(260, 52),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 150),
 		Text = L.t("mix.button"),
 		BackgroundColor3 = Ui.Colors.good,
 		MaxTextSize = 34,
@@ -440,7 +484,9 @@ function Hud.create(callbacks: Callbacks)
 			ZIndex = 5,
 			Parent = gui,
 		})
-		Ui.corner(panel, 16)
+		Ui.corner(panel, 22)
+		Ui.chunky(panel) -- kit: ink outline + hard shadow (G17a)
+		UiKit.popOnShow(panel)
 		local titleLabel = Ui.label({
 			Size = UDim2.new(1, -80, 0, 40),
 			Position = UDim2.fromOffset(16, 8),
@@ -450,11 +496,12 @@ function Hud.create(callbacks: Callbacks)
 			Parent = panel,
 		})
 		local close = Ui.button({
-			Size = UDim2.fromOffset(44, 44),
+			Size = UDim2.fromOffset(48, 48),
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -8, 0, 6),
 			Text = "X",
 			BackgroundColor3 = Ui.Colors.bad,
+			Radius = UiKit.RADIUS.pill,
 			ZIndex = 5,
 			Parent = panel,
 		})
@@ -553,7 +600,7 @@ function Hud.create(callbacks: Callbacks)
 			Parent = row,
 		})
 		local buy = Ui.button({
-			Size = UDim2.fromOffset(150, 40),
+			Size = UDim2.fromOffset(150, 48),
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -8, 0.5, 0),
 			Text = L.t("shop.buy", { price = info.price }),
@@ -738,7 +785,7 @@ function Hud.create(callbacks: Callbacks)
 	local itemTabs: { [string]: TextButton } = {}
 	for k, kind in { "Pet", "Gear" } do
 		itemTabs[kind] = Ui.button({
-			Size = UDim2.fromOffset(120, 44),
+			Size = UDim2.fromOffset(120, 48),
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -60 - (2 - k) * 128, 0, 6),
 			Text = if kind == "Pet" then L.t("items.tabPet") else L.t("items.tabGear"),
@@ -764,7 +811,7 @@ function Hud.create(callbacks: Callbacks)
 	mapList.Parent = bookPanel
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = mapList })
 	local bookTab = Ui.button({
-		Size = UDim2.fromOffset(140, 44),
+		Size = UDim2.fromOffset(140, 48),
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -60, 0, 6),
 		Text = L.t("book.tabMap"),
@@ -791,14 +838,25 @@ function Hud.create(callbacks: Callbacks)
 		local brewing = state ~= nil and state.isBrewing
 		cauldronPanel.Visible = PanelGate.canOpen(panelGate, nearCauldron) and not brewing and openPanel == nil
 		local inventory = if state then state.inventory else {}
+		local picked: { string } = {}
 		for index, box in { boxA, boxB } do
 			local id = inventory[selected[index] or 0]
 			local info = id and Catalog.IngredientInfo[id]
 			box.Text = if info then info.icon else "?"
-			box.BackgroundColor3 = if info
-				then Ui.rgb(info.color):Lerp(Color3.new(0, 0, 0), 0.35)
-				else Ui.Colors.slotEmpty
+			box.BackgroundColor3 = if info then UiKit.C.white else Ui.Colors.slotEmpty
+			local name = box:FindFirstChild("NameLabel") :: TextLabel
+			name.Text = if id then L.ingredient(id) else ""
+			if id then
+				table.insert(picked, id)
+			end
 		end
+		-- "Not tried yet - maybe a new discovery!" or what this pair makes.
+		local key = if #picked == 2 then Catalog.makeKey(picked[1], picked[2]) else nil
+		local known = if key and state then state.discovered[key] else nil
+		pairHint.Text = if known
+			then L.t("mix.knownPair", { name = L.result(known) })
+			elseif key then L.t("mix.newPair")
+			else ""
 		local hasEgg = state ~= nil and state.hasEgg == true
 		local ready = #selected == 2 and not hasEgg
 		mixButton.BackgroundColor3 = if ready then Ui.Colors.good else Ui.Colors.slotEmpty
@@ -809,14 +867,42 @@ function Hud.create(callbacks: Callbacks)
 			else L.t("mix.tapTwo")
 	end
 
+	-- Places the HUD parts for the current screen (Shared.UiLayout.hud, in design px).
+	local EMPTY_SLOT_LINE = Color3.fromRGB(107, 92, 158) -- the kit's dashed empty-slot line
+	local laidOutBag = 0
+	local function layout()
+		local scale = math.max(UiKit.scale, 0.01)
+		local w, h = gui.AbsoluteSize.X / scale, gui.AbsoluteSize.Y / scale
+		if w <= 0 or h <= 0 then
+			return
+		end
+		laidOutBag = bagSize()
+		local rects = UiLayout.hud(w, h, laidOutBag)
+		local function place(obj: GuiObject, name: string)
+			local r = rects[name]
+			obj.AnchorPoint = Vector2.new(0, 0)
+			obj.Position = UDim2.fromOffset(r.x, r.y)
+		end
+		place(coinsPill, "coins")
+		place(boutiqueButton, "menuBoutique")
+		place(bookButton, "menuBook")
+		place(meButton, "menuMe")
+		place(itemsButton, "menuItems")
+		place(settingsButton, "menuSettings")
+		local r = rects.bag
+		bottom.AnchorPoint = Vector2.new(0, 0)
+		bottom.Size = UDim2.fromOffset(r.w, bagHeight + 40)
+		bottom.Position = UDim2.fromOffset(r.x, r.y + r.h - (bagHeight + 40))
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+
 	local function renderSlots()
 		local inventory = if state then state.inventory else {}
-		-- Big Bag upgrade (G16): two rows, as many columns as the bag needs.
+		-- Big Bag upgrade (G16): more slots; the row scrolls past what fits (Shared.UiLayout).
 		local size = bagSize()
-		local columns = math.ceil(size / 2)
-		local width = columns * SLOT_SIZE.X + (columns - 1) * SLOT_GAP
-		bag.Size = UDim2.fromOffset(width + 16, bagHeight + 12)
-		bottom.Size = UDim2.fromOffset(math.max(width, bagWidth) + 16, bagHeight + 52)
+		if size ~= laidOutBag then
+			layout()
+		end
 		for i = 1, Progression.MAX_BAG do
 			local button = slotButtons[i]
 			button.Visible = i <= size
@@ -827,13 +913,17 @@ function Hud.create(callbacks: Callbacks)
 				local info = Catalog.IngredientInfo[id]
 				iconLabel.Text = info.icon
 				nameLabel.Text = L.ingredient(id)
-				button.BackgroundColor3 = Ui.rgb(info.color):Lerp(Color3.new(0, 0, 0), 0.35)
+				button.BackgroundColor3 = UiKit.C.white
+				button.BackgroundTransparency = 0
 			else
 				iconLabel.Text = ""
 				nameLabel.Text = ""
-				button.BackgroundColor3 = Ui.Colors.slotEmpty
+				button.BackgroundColor3 = UiKit.C.white
+				button.BackgroundTransparency = 0.88 -- the kit's empty slot: faint, lilac outline
 			end
-			slotStrokes[i].Enabled = table.find(selected, i) ~= nil
+			local picked = table.find(selected, i) ~= nil
+			slotStrokes[i].Color = if picked then UiKit.C.yellow elseif id then UiKit.C.ink else EMPTY_SLOT_LINE
+			slotStrokes[i].Thickness = if picked then 4 else 3
 		end
 		renderCauldronPanel()
 	end
@@ -912,7 +1002,7 @@ function Hud.create(callbacks: Callbacks)
 			local itemSlot = Slots.slotOf(id) or "Follower"
 			local isEquipped = state.wearing[itemSlot] == id
 			local equip = Ui.button({
-				Size = UDim2.fromOffset(120, 40),
+				Size = UDim2.fromOffset(120, 48),
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -150, 0.5, 0),
 				Text = if isEquipped
@@ -930,12 +1020,12 @@ function Hud.create(callbacks: Callbacks)
 			-- Two taps to sell, so nothing is sold by accident.
 			local sellText = L.t("items.sell", { value = state.sellValues[id] or 0 })
 			local sell = Ui.button({
-				Size = UDim2.fromOffset(134, 40),
+				Size = UDim2.fromOffset(134, 48),
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -8, 0.5, 0),
 				Text = sellText,
 				BackgroundColor3 = Ui.Colors.accent,
-				TextColor3 = Ui.Colors.panel,
+				TextColor3 = Ui.Colors.text,
 				ZIndex = 5,
 				Parent = row,
 			})
@@ -1145,7 +1235,7 @@ function Hud.create(callbacks: Callbacks)
 			end
 			local chip = Ui.label({
 				BackgroundTransparency = 0,
-				BackgroundColor3 = if has then GOLD:Lerp(Color3.new(0, 0, 0), 0.35) else Ui.Colors.slotEmpty,
+				BackgroundColor3 = if has then UiKit.C.yellow else Ui.Colors.slotEmpty,
 				Text = if has then L.t("book.shinyItem", { name = L.result(id) }) else L.t("book.hidden"),
 				TextColor3 = if has then Ui.Colors.text else Ui.Colors.textDim,
 				MaxTextSize = 16,
@@ -1201,9 +1291,8 @@ function Hud.create(callbacks: Callbacks)
 		if state then
 			if not holdCoins then
 				shownCoins = state.coins
-				coinsLabel.Text = "🪙 " .. shownCoins
+				coinsLabel.Text = tostring(shownCoins)
 			end
-			bookButton.Text = L.t("hud.book", { percent = state.completion })
 		end
 		renderSlots()
 		renderStatus()
@@ -1219,9 +1308,11 @@ function Hud.create(callbacks: Callbacks)
 	------------------------------------------------------------------ slots + mix
 	for i = 1, Progression.MAX_BAG do
 		local button = Ui.button({
+			Size = UDim2.fromOffset(SLOT, SLOT),
 			Text = "",
 			BackgroundColor3 = Ui.Colors.slotEmpty,
 			LayoutOrder = i,
+			Depth = 0,
 			Parent = bag,
 		})
 		Ui.label({
@@ -1239,8 +1330,8 @@ function Hud.create(callbacks: Callbacks)
 			MaxTextSize = 12,
 			Parent = button,
 		})
-		slotStrokes[i] = Ui.stroke(button, Ui.Colors.accent, 3)
-		slotStrokes[i].Enabled = false
+		-- The kit outline doubles as the selection ring: yellow and thicker when picked.
+		slotStrokes[i] = button:FindFirstChildOfClass("UIStroke") :: UIStroke
 		button.Activated:Connect(function()
 			if not state or not state.inventory[i] then
 				return
@@ -1533,7 +1624,7 @@ function Hud.create(callbacks: Callbacks)
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromOffset(at.X, at.Y - object.AbsoluteSize.Y / (2 * guiScale())),
 			Text = "+" .. count,
-			TextColor3 = GOLD,
+			TextColor3 = GOLD, -- over the world: gold with an ink outline
 			MaxTextSize = 24, -- at least 18 pt on phones (4.9)
 			ZIndex = 10,
 			Parent = gui,
@@ -1596,7 +1687,7 @@ function Hud.create(callbacks: Callbacks)
 		local start = from or (gui.AbsoluteSize / guiScale()) / 2
 		local first = targetObject(plan.targets[1])
 		local icon = Ui.label({
-			Size = UDim2.fromOffset(44, 44),
+			Size = UDim2.fromOffset(48, 48),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(start.X, start.Y),
 			Text = FlyTarget.icon(itemId),
@@ -1670,7 +1761,7 @@ function Hud.create(callbacks: Callbacks)
 			local steps = 20
 			for step = 1, steps do
 				shownCoins = math.floor(startCoins + (finalCoins - startCoins) * step / steps)
-				coinsLabel.Text = "🪙 " .. shownCoins
+				coinsLabel.Text = tostring(shownCoins)
 				task.wait(0.03)
 			end
 			hud.holdCoins(false)
@@ -1758,13 +1849,13 @@ function Hud.create(callbacks: Callbacks)
 		if outcome.shiny and not isGloop then
 			-- End game (G16): the Shiny version of a known recipe.
 			resultSub.Text = L.t("result.shiny")
-			resultSub.TextColor3 = GOLD
+			resultSub.TextColor3 = UiKit.C.purpleText
 			resultStroke.Color = GOLD
 		elseif isNew then
 			resultSub.Text = if outcome.beginnersLuck
 				then L.t("result.beginnersLuck", { reward = outcome.reward })
 				else L.t("result.newDiscovery", { reward = outcome.reward })
-			resultSub.TextColor3 = GOLD
+			resultSub.TextColor3 = UiKit.C.purpleText
 			resultStroke.Color = GOLD
 		else
 			resultSub.Text = if isGloop then L.t("result.notRecipe") else L.t("result.added")
@@ -1984,7 +2075,7 @@ function Hud.create(callbacks: Callbacks)
 			PanelGate.update(panelGate, os.clock(), resultFrame.Visible or announcing)
 			local brewing = state ~= nil and state.isBrewing
 			cauldronPanel.Visible = PanelGate.canOpen(panelGate, nearCauldron) and not brewing and openPanel == nil
-			brewBar.Visible = brewing
+			brewBar.frame.Visible = brewing
 			if brewing then
 				local left = math.max(0, brewEndsAt - os.clock())
 				statusLabel.Text = if left > 0

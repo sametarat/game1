@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PromptView = require(script.Parent.PromptView)
 local L = require(script.Parent.L)
 local Sfx = require(script.Parent.Sfx)
 local Ui = require(script.Parent.Ui)
@@ -68,6 +69,7 @@ local function hunt(egg: BasePart, arrowGui: ScreenGui, onBreak: () -> ()): () -
 	pillar.Parent = workspace
 
 	local prompt = Instance.new("ProximityPrompt")
+	PromptView.style(prompt) -- kit look (Client.PromptView)
 	prompt.ActionText = L.t("prompt.break")
 	prompt.ObjectText = L.t("egg.mine")
 	prompt.MaxActivationDistance = Config.INTERACT_RANGE

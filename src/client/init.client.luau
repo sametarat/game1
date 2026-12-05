@@ -27,6 +27,7 @@ local L = require(script.L)
 local Prompts = require(script.Prompts)
 local Pets = require(script.Pets)
 local ProgressView = require(script.ProgressView)
+local PromptView = require(script.PromptView)
 local ZoneGatesView = require(script.ZoneGatesView)
 local SoundMeter = require(script.SoundMeter)
 local QualityView = require(script.QualityView)
@@ -84,6 +85,7 @@ local function setHudVisible(visible: boolean)
 		progressView.setVisible(visible)
 	end
 end
+PromptView.start() -- kit-style in-world prompts (G17a)
 hud = Hud.create({
 	onMix = function(slotA: number, slotB: number)
 		if distanceToComputer() > Config.CAULDRON_PANEL_RANGE then
@@ -121,6 +123,18 @@ hud = Hud.create({
 	onPanelOpened = function()
 		if boutique then
 			boutique.closeAll()
+		end
+	end,
+	onBoutique = function()
+		if boutique then
+			hud.closePanels()
+			boutique.toggleBoutique()
+		end
+	end,
+	onMe = function()
+		if boutique then
+			hud.closePanels()
+			boutique.toggleCharacter()
 		end
 	end,
 	onReduceEffects = function(on: boolean)

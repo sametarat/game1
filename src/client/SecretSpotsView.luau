@@ -14,6 +14,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local SecretSpots = require(ReplicatedStorage.Shared.SecretSpots)
 local Progression = require(game:GetService("ReplicatedStorage").Shared.Progression)
+local PromptView = require(script.Parent.PromptView)
 local L = require(script.Parent.L)
 local QualityView = require(script.Parent.QualityView)
 local Sfx = require(script.Parent.Sfx)
@@ -77,6 +78,7 @@ local function watch(anchor: Instance, onCollect: (string, Vector3) -> ())
 		return
 	end
 	local prompt = Instance.new("ProximityPrompt")
+	PromptView.style(prompt) -- kit look (Client.PromptView)
 	prompt.ActionText = L.t("prompt.pickUp")
 	prompt.ObjectText = L.ingredient(id)
 	prompt.MaxActivationDistance = Config.INTERACT_RANGE

@@ -1,6 +1,6 @@
 --!strict
--- Progression on screen (G16): the thin XP bar with the Mixer Level at the top, the 3 goals at
--- the right edge, the level / upgrades panel, level badges over every player's head and the
+-- Progression on screen (G16, kit look G17a): the level pill (number disc, title, XP bar) at
+-- the top centre, the 3 goal cards at the left edge, the level / upgrades panel, level badges over every player's head and the
 -- short moments (goal done, level up, zone opened). Display only: the server decides XP, goals,
 -- levels and upgrades (PlayerData); this file only shows them and sends upgrade requests.
 
@@ -14,13 +14,14 @@ local Progression = require(ReplicatedStorage.Shared.Progression)
 local L = require(script.Parent.L)
 local Sfx = require(script.Parent.Sfx)
 local Ui = require(script.Parent.Ui)
+local UiKit = require(script.Parent.UiKit)
+local UiLayout = require(ReplicatedStorage.Shared.UiLayout)
 
 type ClientState = ClientStateTypes.ClientState
 
 local ProgressView = {}
 
 local GOLD = Color3.fromRGB(255, 200, 40)
-local XP_COLOR = Color3.fromRGB(120, 210, 255)
 local GOALS_OPEN_SECONDS = 10 * 60 -- on phones the goal list stays open this long, then folds
 local BADGE_DISTANCE = 60
 
@@ -64,93 +65,143 @@ function ProgressView.create(options: Options)
 	})
 	Ui.bindScale(Ui.make("UIScale", { Parent = gui }))
 
-	------------------------------------------------------------------ XP bar
+	------------------------------------------------------------------ level pill (docs/arayuz/Main.png)
+	local H = UiLayout.HUD
 	local bar = Ui.button({
-		Size = UDim2.fromOffset(220, 26),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 6),
+		Size = UDim2.fromOffset(H.level.w, H.level.h),
 		Text = "",
-		BackgroundColor3 = Ui.Colors.panel,
+		BackgroundColor3 = UiKit.C.white,
+		Radius = UiKit.RADIUS.pill,
 		Parent = gui,
 	})
-	bar.BackgroundTransparency = 0.15
-	Ui.corner(bar, 13)
-	local fill = Ui.make("Frame", {
-		Size = UDim2.new(0, 0, 1, -8),
-		Position = UDim2.fromOffset(62, 4),
-		BackgroundColor3 = XP_COLOR,
-		Parent = bar,
-	})
-	Ui.corner(fill, 9)
-	local track = UDim2.new(1, -70, 1, -8) -- full size of the fill
 	local levelLabel = Ui.label({
-		Size = UDim2.new(0, 58, 1, 0),
-		Position = UDim2.fromOffset(4, 0),
+		Size = UDim2.fromOffset(34, 34),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 2, 0.5, -2),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = UiKit.C.purpleText,
+		TextColor3 = UiKit.C.white,
 		Text = "",
-		TextColor3 = GOLD,
 		MaxTextSize = 18,
 		Parent = bar,
 	})
-	local xpLabel = Ui.label({
-		Size = UDim2.new(1, -70, 1, 0),
-		Position = UDim2.fromOffset(62, 0),
+	UiKit.corner(levelLabel, UiKit.RADIUS.pill)
+	UiKit.outline(levelLabel, 2)
+	local titleLabel = Ui.label({
+		Size = UDim2.new(1, -48, 0, 16),
+		Position = UDim2.fromOffset(42, 1),
 		Text = "",
-		MaxTextSize = 13,
-		ZIndex = 3,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 14,
 		Parent = bar,
 	})
+	local xpBar = UiKit.progressBar({
+		Size = UDim2.new(1, -52, 0, 10),
+		Position = UDim2.fromOffset(42, 20),
+		Parent = bar,
+	})
+	local xpLabel = Ui.label({ Size = UDim2.fromOffset(0, 0), Text = "", Visible = false, Parent = bar })
 
-	------------------------------------------------------------------ goals
+	------------------------------------------------------------------ goals (left edge)
 	local goalsFrame = Ui.make("Frame", {
-		Size = UDim2.fromOffset(200, 156),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -8, 0.36, 0),
-		BackgroundColor3 = Ui.Colors.panel,
-		BackgroundTransparency = 0.2,
+		Size = UDim2.fromOffset(H.goals.w, H.goals.header + 3 * (H.goals.row + H.goals.gap)),
+		BackgroundTransparency = 1,
 		Parent = gui,
 	})
-	Ui.corner(goalsFrame, 12)
-	local goalsHeader = Ui.button({
-		Size = UDim2.new(1, 0, 0, 32),
+	-- Ink title strip ("Goals 1/3"); the whole strip is the fold button (48 px tall to tap).
+	local goalsHeader = Ui.make("TextButton", {
+		Size = UDim2.new(1, 0, 0, H.goals.header),
+		BackgroundTransparency = 1,
 		Text = "",
-		BackgroundColor3 = Ui.Colors.panelLight,
-		MaxTextSize = 18,
 		Parent = goalsFrame,
 	})
-	Ui.corner(goalsHeader, 12)
+	local headerStrip = Ui.make("Frame", {
+		Size = UDim2.new(1, 0, 0, 34),
+		Position = UDim2.fromOffset(0, 7),
+		BackgroundColor3 = UiKit.C.ink,
+		Parent = goalsHeader,
+	})
+	UiKit.corner(headerStrip, 10)
+	local headerText = Ui.label({
+		Size = UDim2.new(1, -60, 1, 0),
+		Position = UDim2.fromOffset(10, 0),
+		Text = "",
+		TextColor3 = UiKit.C.white,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 18,
+		Parent = headerStrip,
+	})
+	local headerCount = Ui.label({
+		Size = UDim2.new(0, 50, 1, 0),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -8, 0, 0),
+		Text = "",
+		TextColor3 = UiKit.C.headerText,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		MaxTextSize = 14,
+		Parent = headerStrip,
+	})
+	-- Icon tint per goal kind (the kit's soft icon grounds).
+	local ICON_GROUND: { [string]: Color3 } = {
+		rarity = Color3.fromRGB(220, 235, 255),
+		egg = Color3.fromRGB(241, 230, 255),
+		unlock = Color3.fromRGB(223, 255, 233),
+	}
 	local goalRows: { Frame } = {}
 	for i = 1, 3 do
-		local row = Ui.make("Frame", {
-			Size = UDim2.new(1, -8, 0, 36),
-			Position = UDim2.fromOffset(4, 36 + (i - 1) * 40),
-			BackgroundColor3 = Ui.Colors.panelLight,
-			BackgroundTransparency = 0.3,
+		local row = UiKit.card({
+			Size = UDim2.new(1, 0, 0, H.goals.row),
+			Position = UDim2.fromOffset(0, H.goals.header + H.goals.gap + (i - 1) * (H.goals.row + H.goals.gap)),
 			Parent = goalsFrame,
 		})
-		Ui.corner(row, 8)
-		Ui.label({ Name = "Icon", Size = UDim2.fromOffset(30, 36), Text = "", MaxTextSize = 20, Parent = row })
-		Ui.label({
-			Name = "Text",
-			Size = UDim2.new(1, -78, 1, 0),
-			Position = UDim2.fromOffset(30, 0),
-			Text = "",
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextWrapped = true,
-			MaxTextSize = 14,
+		UiKit.iconBox({
+			Name = "Icon",
+			Size = UDim2.fromOffset(30, 30),
+			Position = UDim2.fromOffset(6, 5),
 			Parent = row,
 		})
 		Ui.label({
-			Name = "Count",
-			Size = UDim2.fromOffset(44, 36),
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -2, 0, 0),
+			Name = "Text",
+			Size = UDim2.new(1, -86, 0, 18),
+			Position = UDim2.fromOffset(42, 4),
 			Text = "",
-			TextColor3 = GOLD,
-			MaxTextSize = 15,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 14,
+			Parent = row,
+		})
+		local goalBar = UiKit.progressBar({
+			Size = UDim2.new(1, -86, 0, 8),
+			Position = UDim2.fromOffset(42, 26),
+			Parent = row,
+		})
+		goalBar.fill.Name = "Fill"
+		goalBar.frame.Name = "Bar"
+		Ui.label({
+			Name = "Count",
+			Size = UDim2.fromOffset(38, 36),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -4, 0, 2),
+			Text = "",
+			MaxTextSize = 14,
 			Parent = row,
 		})
 		goalRows[i] = row
 	end
+
+	-- Places the pill and the goals for the current screen (Shared.UiLayout.hud).
+	local function layout()
+		local scale = math.max(UiKit.scale, 0.01)
+		local w, h = gui.AbsoluteSize.X / scale, gui.AbsoluteSize.Y / scale
+		if w <= 0 or h <= 0 then
+			return
+		end
+		local rects = UiLayout.hud(w, h, Progression.MAX_BAG)
+		bar.Position = UDim2.fromOffset(rects.level.x, rects.level.y)
+		goalsFrame.Position = UDim2.fromOffset(rects.goalsHeader.x, rects.goalsHeader.y)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	layout()
+
 	-- Phones fold the list after the first minutes; it opens with one tap on the header.
 	local goalsOpen = true
 	local userToggled = false
@@ -158,8 +209,7 @@ function ProgressView.create(options: Options)
 		for _, row in goalRows do
 			row.Visible = goalsOpen
 		end
-		goalsFrame.Size = if goalsOpen then UDim2.fromOffset(200, 156) else UDim2.fromOffset(200, 32)
-		goalsHeader.Text = L.t("goals.title") .. (if goalsOpen then "  ▾" else "  ▸")
+		headerText.Text = L.t("goals.title") .. (if goalsOpen then "  ▾" else "  ▸")
 	end
 	goalsHeader.Activated:Connect(function()
 		Sfx.play("ui.click")
@@ -190,23 +240,26 @@ function ProgressView.create(options: Options)
 		ZIndex = 10,
 		Parent = gui,
 	})
-	Ui.corner(panel, 16)
+	Ui.corner(panel, 22)
+	Ui.chunky(panel) -- kit: ink outline + hard shadow (G17a)
+	UiKit.popOnShow(panel)
 	local panelTitle = Ui.label({
 		Size = UDim2.new(1, -60, 0, 36),
 		Position = UDim2.fromOffset(12, 6),
 		Text = "",
-		TextColor3 = GOLD,
+		TextColor3 = UiKit.C.purpleText,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		MaxTextSize = 24,
 		ZIndex = 11,
 		Parent = panel,
 	})
 	local closeButton = Ui.button({
-		Size = UDim2.fromOffset(44, 44),
+		Size = UDim2.fromOffset(48, 48),
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -6, 0, 6),
 		Text = "✕",
 		BackgroundColor3 = Ui.Colors.bad,
+		Radius = UiKit.RADIUS.pill,
 		ZIndex = 11,
 		Parent = panel,
 	})
@@ -263,7 +316,7 @@ function ProgressView.create(options: Options)
 			Parent = row,
 		})
 		local buy = Ui.button({
-			Size = UDim2.fromOffset(132, 40),
+			Size = UDim2.fromOffset(132, 48),
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -6, 0.5, 0),
 			Text = "",
@@ -313,7 +366,7 @@ function ProgressView.create(options: Options)
 		Position = UDim2.new(0.5, 0, 0, 40),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = GOLD,
-		TextColor3 = Ui.Colors.panel,
+		TextColor3 = Ui.Colors.text,
 		Text = "",
 		Visible = false,
 		MaxTextSize = 24,
@@ -321,6 +374,7 @@ function ProgressView.create(options: Options)
 		Parent = gui,
 	})
 	Ui.corner(banner, 22)
+	UiKit.chunky(banner)
 	local bannerScale = Ui.make("UIScale", { Parent = banner })
 
 	local function showBanner(text: string, seconds: number)
@@ -387,24 +441,36 @@ function ProgressView.create(options: Options)
 			return
 		end
 		local p = s.progress
-		levelLabel.Text = L.t("progress.level", { level = p.level })
+		levelLabel.Text = tostring(p.level)
+		titleLabel.Text = L.t(Progression.titleFor(p.level))
 		local share = if p.need > 0 then math.clamp(p.into / p.need, 0, 1) else 1
-		TweenService:Create(fill, TweenInfo.new(0.4), {
-			Size = UDim2.new(track.X.Scale * share, track.X.Offset * share, track.Y.Scale, track.Y.Offset),
-		}):Play()
+		TweenService:Create(xpBar.fill, TweenInfo.new(0.4), { Size = UDim2.fromScale(share, 1) }):Play()
 		xpLabel.Text = if p.level >= Progression.MAX_LEVEL then "⭐" else p.into .. " / " .. p.need
+		local done = 0
+		for _, goal in p.goals do
+			if goal.have >= goal.target then
+				done += 1
+			end
+		end
+		headerCount.Text = done .. "/" .. #p.goals
 
 		for i, row in goalRows do
 			local goal = p.goals[i]
 			local icon = row:FindFirstChild("Icon") :: TextLabel
 			local text = row:FindFirstChild("Text") :: TextLabel
 			local count = row:FindFirstChild("Count") :: TextLabel
+			local goalFill = (row:FindFirstChild("Bar") :: Frame):FindFirstChild("Fill") :: Frame
 			if goal then
 				icon.Text = GOAL_ICONS[goal.kind] or "⭐"
+				icon.BackgroundColor3 = ICON_GROUND[goal.kind] or UiKit.C.ground
 				text.Text = goalText(goal)
 				count.Text = goal.have .. "/" .. goal.target
+				goalFill.Size = UDim2.fromScale(math.clamp(goal.have / math.max(goal.target, 1), 0, 1), 1)
+				-- The kit marks the zone-unlock goal with a warm ground.
+				row.BackgroundColor3 = if goal.kind == "unlock" then UiKit.C.goalHighlight else UiKit.C.white
 			else
 				icon.Text, text.Text, count.Text = "", "", ""
+				goalFill.Size = UDim2.fromScale(0, 1)
 			end
 		end
 

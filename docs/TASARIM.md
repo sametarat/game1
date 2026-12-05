@@ -602,6 +602,14 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
   - Kodla yazılmış süs parçaları yoksa, Studio modeli gelene kadar bölgenin ortasında basit bir işaret taşı durur.
   - Ada ve halka şu an 4 bölgeye göre ölçülü. 5. bölge eklenirken harita ölçüleri (yön, uzaklık, köprü) ayrıca ele alınmalı.
 
+## Arayüz kiti (G17a)
+- Bütün ekranlar `docs/ARAYUZ.md` dilinde ("tıknaz şeker"). Ortak parçalar `Client.UiKit` içinde (kontur, sert gölge, basma animasyonu, hap, çubuk, ikon kutusu, kurdele, panel açılışı). `Client.Ui` bunlara yönlendiriyor.
+- Kurallar ve sayılar saf modülde, `Shared.UiLayout` (testli):
+  - Palet ve kontrast ≥ 4,5.
+  - Dokunmatikte ölçek düğmeyi 44 px'in altına indirmiyor.
+  - Güvenli bölgeler ve HUD yerleşimi (coin + seviye üst ortada, hedefler solda, menü sağda, tek sıra çanta altta).
+- Üstünde beyaz yazı olan mor yüzeyler `#7B3FE0` (kitteki `#9B5CFF` beyazla 3,9'da kalıyor). Denetim: `docs/ARAYUZ_RAPORU.md`.
+
 ## Etkinlikler (G18)
 - **Altyapı (`Shared.Events`, saf ve testli):** Bir etkinlik `{id, startUtc, endUtc}` olarak tanımlanır. Açık olup olmadığına sunucu kendi UTC saatiyle karar verir ve bunu `workspace` niteliği olarak yayınlar; istemci sadece çizer. Studio'da `Config.ForceEvent` niteliği bir etkinliği tarihten bağımsız açar.
 - **Kapanış:** Etkinlik bitince ona özel her şey kendiliğinden kalkar: kar, ağaç, Kar Dede, kar yığınları, ödül yolu. Kazanılan keşifler, ödüller ve kozmetikler kalır. Geri sayım gerçek bitiş zamanını gösterir; sahte aciliyet yok.

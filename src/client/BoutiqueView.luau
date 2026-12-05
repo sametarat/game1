@@ -27,6 +27,7 @@ local Slots = require(ReplicatedStorage.Shared.Slots)
 local L = require(script.Parent.L)
 local Sfx = require(script.Parent.Sfx)
 local Ui = require(script.Parent.Ui)
+local UiKit = require(script.Parent.UiKit)
 
 type ClientState = ClientStateTypes.ClientState
 
@@ -45,7 +46,7 @@ local TRY_SECONDS = 20
 local MAGNET_PIXELS = 70 -- a dragged card is pulled into a slot this close
 local DRAG_START_PIXELS = 8
 local ROBUX_COLOR = Color3.fromRGB(70, 200, 120)
-local COIN_COLOR = Ui.Colors.accent
+local COIN_COLOR = Ui.Colors.accent -- coin buttons (yellow, ink text); prices on white cards use purpleText
 local TRY_FOLDER = "TryOn"
 
 local player = Players.LocalPlayer
@@ -77,15 +78,7 @@ function BoutiqueView.create(deps: Deps)
 		Parent = player:WaitForChild("PlayerGui"),
 	})
 
-	-- "Me" button under the coin counter (left middle, clear of chat and thumbstick).
-	local meButton = Ui.button({
-		Size = UDim2.fromOffset(110, 40),
-		Position = UDim2.new(0, 8, 0.38, 30),
-		Text = L.t("character.open"),
-		BackgroundColor3 = Ui.Colors.panelLight,
-		MaxTextSize = 22,
-		Parent = gui,
-	})
+	-- (The "Me" and Boutique buttons live in the HUD's menu column since G17a: Client.Hud.)
 
 	local function panel(title: string): (Frame, TextButton)
 		local frame = Ui.make("Frame", {
@@ -97,7 +90,9 @@ function BoutiqueView.create(deps: Deps)
 			ZIndex = 10,
 			Parent = gui,
 		})
-		Ui.corner(frame, 16)
+		Ui.corner(frame, 22)
+		Ui.chunky(frame) -- kit: ink outline + hard shadow (G17a)
+		UiKit.popOnShow(frame)
 		Ui.label({
 			Size = UDim2.new(1, -80, 0, 40),
 			Position = UDim2.fromOffset(16, 6),
@@ -107,11 +102,12 @@ function BoutiqueView.create(deps: Deps)
 			Parent = frame,
 		})
 		local close = Ui.button({
-			Size = UDim2.fromOffset(44, 44),
+			Size = UDim2.fromOffset(48, 48),
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -8, 0, 6),
 			Text = "X",
 			BackgroundColor3 = Ui.Colors.bad,
+			Radius = UiKit.RADIUS.pill,
 			ZIndex = 10,
 			Parent = frame,
 		})
@@ -140,7 +136,7 @@ function BoutiqueView.create(deps: Deps)
 		Parent = tryBanner,
 	})
 	local stopTry = Ui.button({
-		Size = UDim2.fromOffset(116, 36),
+		Size = UDim2.fromOffset(116, 48),
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -4, 0.5, 0),
 		Text = L.t("character.stopTry"),
@@ -333,7 +329,7 @@ function BoutiqueView.create(deps: Deps)
 		Parent = charPanel,
 	})
 	local takeOffButton = Ui.button({
-		Size = UDim2.fromOffset(140, 44),
+		Size = UDim2.fromOffset(140, 48),
 		Position = UDim2.fromOffset(345, 160),
 		Text = L.t("character.takeOff"),
 		BackgroundColor3 = Ui.Colors.panelLight,
@@ -653,13 +649,13 @@ function BoutiqueView.create(deps: Deps)
 		end
 	end
 	charClose.Activated:Connect(closeCharacter)
-	meButton.Activated:Connect(function()
+	local function toggleCharacter()
 		if charPanel.Visible then
 			closeCharacter()
 		else
 			openCharacter()
 		end
-	end)
+	end
 
 	------------------------------------------------------------------ boutique
 	local shopPanel, shopClose = panel(L.t("boutique.title"))
@@ -690,7 +686,7 @@ function BoutiqueView.create(deps: Deps)
 	})
 	local gridLayout = Ui.make("UIGridLayout", {
 		CellPadding = UDim2.fromOffset(8, 8),
-		CellSize = UDim2.fromOffset(148, 170),
+		CellSize = UDim2.fromOffset(148, 186),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = grid,
 	})
@@ -804,6 +800,7 @@ function BoutiqueView.create(deps: Deps)
 			Parent = frame,
 		})
 		Ui.corner(top, 12)
+		Ui.chunky(frame)
 		return frame
 	end
 
@@ -823,7 +820,7 @@ function BoutiqueView.create(deps: Deps)
 	-- Bottom action button of a card.
 	local function bottomButton(parent: Instance, text: string, color: Color3, enabled: boolean): TextButton
 		local b = Ui.button({
-			Size = UDim2.new(1, -12, 0, 38),
+			Size = UDim2.new(1, -12, 0, 48),
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -6),
 			Text = text,
@@ -847,7 +844,7 @@ function BoutiqueView.create(deps: Deps)
 		textOn(frame, 4, 22, Slots.ICONS[item.slot], nil, 20)
 		-- "Try on" at the top (never next to Buy, which is at the bottom).
 		local try = Ui.button({
-			Size = UDim2.fromOffset(70, 28),
+			Size = UDim2.fromOffset(72, 48),
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -4, 0, 4),
 			Text = L.t("boutique.try"),
@@ -883,11 +880,18 @@ function BoutiqueView.create(deps: Deps)
 				13
 			)
 			if p then
-				textOn(frame, 130, 30, L.t("boutique.progress", { have = p.have, need = p.need }), Ui.Colors.accent, 18)
+				textOn(
+					frame,
+					130,
+					30,
+					L.t("boutique.progress", { have = p.have, need = p.need }),
+					Ui.Colors.purpleText,
+					18
+				)
 			end
 		elseif card.priceType == "coin" and s.progress ~= nil and s.progress.level < Progression.itemLevel(item.id) then
 			-- G16: some coin cosmetics open with the Mixer Level; the price is shown already.
-			textOn(frame, 92, 22, L.t("boutique.coins", { price = card.price }), COIN_COLOR, 18)
+			textOn(frame, 92, 22, L.t("boutique.coins", { price = card.price }), Ui.Colors.purpleText, 18)
 			local b = bottomButton(
 				frame,
 				L.t("boutique.levelLocked", { level = Progression.itemLevel(item.id) }),
@@ -899,7 +903,7 @@ function BoutiqueView.create(deps: Deps)
 				deps.notice(L.t("notice.LevelLocked"))
 			end)
 		elseif card.priceType == "coin" then
-			textOn(frame, 92, 22, L.t("boutique.coins", { price = card.price }), COIN_COLOR, 18)
+			textOn(frame, 92, 22, L.t("boutique.coins", { price = card.price }), Ui.Colors.purpleText, 18)
 			local affordable = card.affordable == true
 			local b = bottomButton(
 				frame,
@@ -907,7 +911,7 @@ function BoutiqueView.create(deps: Deps)
 				COIN_COLOR,
 				affordable
 			)
-			b.TextColor3 = Ui.Colors.panel
+			b.TextColor3 = Ui.Colors.text
 			b.Activated:Connect(function()
 				if not affordable then
 					Sfx.play("ui.boop")
@@ -984,7 +988,7 @@ function BoutiqueView.create(deps: Deps)
 			textOn(f, 6, 40, "🎒 " .. L.t("product.IngredientPack"), nil, 22)
 			textOn(f, 56, 56, L.t("boutique.pack"), Ui.Colors.textDim, 13)
 			if s.stashCount > 0 then
-				textOn(f, 112, 18, L.t("boutique.packWaiting", { count = s.stashCount }), Ui.Colors.accent, 13)
+				textOn(f, 112, 18, L.t("boutique.packWaiting", { count = s.stashCount }), Ui.Colors.purpleText, 13)
 			end
 			local id = Config.ProductIds[Products.INGREDIENT_PACK.id] or 0
 			local b = bottomButton(
@@ -1044,10 +1048,10 @@ function BoutiqueView.create(deps: Deps)
 			return
 		end
 		if currentTab == "Extras" then
-			gridLayout.CellSize = UDim2.fromOffset(304, 170)
+			gridLayout.CellSize = UDim2.fromOffset(304, 186)
 			extrasCards()
 		else
-			gridLayout.CellSize = UDim2.fromOffset(148, 170)
+			gridLayout.CellSize = UDim2.fromOffset(148, 186)
 			for order, item in BoutiqueCards.itemsFor(currentTab) do
 				itemCard(order, item)
 			end
@@ -1056,7 +1060,7 @@ function BoutiqueView.create(deps: Deps)
 
 	for order, tab in BoutiqueCards.TABS do
 		local b = Ui.button({
-			Size = UDim2.fromOffset(100, 38),
+			Size = UDim2.fromOffset(100, 48),
 			Text = if tab == "Extras"
 				then L.t("boutique.tabExtras")
 				else Slots.ICONS[tab] .. " " .. L.t("slot." .. tab),
@@ -1175,6 +1179,14 @@ function BoutiqueView.create(deps: Deps)
 
 	view.openBoutique = openBoutique
 	view.openCharacter = openCharacter
+	view.toggleCharacter = toggleCharacter
+	function view.toggleBoutique()
+		if shopPanel.Visible then
+			closeBoutique()
+		else
+			openBoutique(nil)
+		end
+	end
 	view.tryOn = tryOn
 
 	function view.closeAll()

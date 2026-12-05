@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local PromptView = require(script.Parent.PromptView)
 local L = require(script.Parent.L)
 
 export type Callbacks = {
@@ -21,6 +22,7 @@ local Prompts = {}
 
 local function makePrompt(parent: Instance, action: string, object: string): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
+	PromptView.style(prompt) -- kit look (Client.PromptView)
 	prompt.ActionText = action
 	prompt.ObjectText = object
 	prompt.MaxActivationDistance = Config.INTERACT_RANGE
