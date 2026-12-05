@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PromptView = require(script.Parent.PromptView)
 local L = require(script.Parent.L)
 local Sfx = require(script.Parent.Sfx)
+local EggHint = require(ReplicatedStorage.Shared.EggHint)
 local Ui = require(script.Parent.Ui)
 
 local EggHunt = {}
@@ -47,8 +48,9 @@ local function makeLabel(egg: BasePart, mine: boolean)
 end
 
 -- Hints and the Break prompt for the player's own egg. Returns a cleanup function.
-local function hunt(egg: BasePart, arrowGui: ScreenGui, onBreak: () -> ()): () -> ()
+local function hunt(egg: BasePart, arrowGui: ScreenGui, onBreak: () -> (), isQuiet: () -> boolean): () -> ()
 	local started = os.clock()
+	local ping = EggHint.new(started)
 	local alive = true
 	local color = egg.Color
 
@@ -121,17 +123,20 @@ local function hunt(egg: BasePart, arrowGui: ScreenGui, onBreak: () -> ()): () -
 		end
 	end)
 
-	-- Hot-cold pings: faster and higher the closer you are; a little buzz when very close.
+	-- Hot-cold pings (Shared.EggHint): only near the egg, faster and louder the closer you are,
+	-- quiet behind menus and after a while; a little buzz when very close.
 	task.spawn(function()
 		local strong = false
 		while alive do
 			local character = player.Character
 			local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local distance = if rootPart then (rootPart.Position - egg.Position).Magnitude else 200
-			local closeness = 1 - math.clamp(distance / 120, 0, 1)
-			Sfx.play("egg.hint", { volume = 0.4 + closeness * 0.6 }) -- tonal: closer = louder and more often
-			if distance < 15 then
-				Sfx.haptic(0.2, 0.08)
+			local play, volume, gap = EggHint.step(ping, distance, os.clock(), isQuiet())
+			if play then
+				Sfx.play("egg.hint", { volume = volume })
+				if distance < 15 then
+					Sfx.haptic(0.2, 0.08)
+				end
 			end
 			if not strong and os.clock() - started > HINT_AFTER_SECONDS then
 				strong = true
@@ -166,7 +171,7 @@ local function hunt(egg: BasePart, arrowGui: ScreenGui, onBreak: () -> ()): () -
 					beam = made
 				end
 			end
-			task.wait(math.clamp(distance / 40, 0.25, 2))
+			task.wait(gap)
 		end
 	end)
 
@@ -230,7 +235,11 @@ local function onHit(egg: BasePart)
 	end
 end
 
-function EggHunt.start(world: Instance, onBreak: () -> ())
+-- `isQuiet`: a menu or panel is open (the hint ping waits).
+function EggHunt.start(world: Instance, onBreak: () -> (), isQuiet: (() -> boolean)?)
+	local quiet = isQuiet or function()
+		return false
+	end
 	local arrowGui = Instance.new("ScreenGui")
 	arrowGui.Name = "EggArrow"
 	arrowGui.ResetOnSpawn = false
@@ -243,7 +252,7 @@ function EggHunt.start(world: Instance, onBreak: () -> ())
 		end
 		local mine = egg:GetAttribute("OwnerId") == player.UserId
 		makeLabel(egg, mine)
-		local cleanup = if mine then hunt(egg, arrowGui, onBreak) else nil
+		local cleanup = if mine then hunt(egg, arrowGui, onBreak, quiet) else nil
 		egg:GetAttributeChangedSignal("Hits"):Connect(function()
 			onHit(egg)
 		end)

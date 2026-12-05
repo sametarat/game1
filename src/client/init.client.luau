@@ -728,6 +728,8 @@ remote(R.WinterSecretTaken).OnClientEvent:Connect(snow.secretTaken)
 remote(R.SnowballThrown).OnClientEvent:Connect(snow.drawThrow)
 EggHunt.start(world, function()
 	remote(R.BreakEgg):FireServer()
+end, function(): boolean
+	return hud.isPanelOpen() or hud.isBusy() or Cinematic.isPlaying()
 end)
 
 -- The equipped pet makes its own tiny sound now and then (its main ingredient, very quiet).

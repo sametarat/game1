@@ -65,7 +65,7 @@ Hedef: Gözü kapalı oynayan bir çocuk bile ne olduğunu sesten anlasın ve he
 | `pet.idle` | Takipçi pet arada bir | çok kısık mini ses (pet'in malzemesine göre) | 0,3 sn | SFX | 0.15 | ölçülmedi | (malzeme imzaları kısık çalınır, ayrı ID gerekmez) | (bilerek boş, uyarı yok) |
 | `egg.fly` | Gizemli yumurta haritaya uçar | "vuuuş" uzaklaşan | 1,2 sn | SFX | 0.6 | ölçülmedi | magic whoosh fly away sparkle | 15675024286 |
 | `egg.land` | Yumurta yere iner | yumuşak "tok" | 0,3 sn | SFX | 0.5 | ölçülmedi | soft thud cartoon land | 17208204604 (132948338000932 bir ses değil: "Asset type does not match", kaldırıldı) |
-| `egg.hint` | Sıcak-soğuk ipucu (yaklaştıkça sıklaşır) | "bip" sonar | 0,15 sn | SFX | 0.6 | dosya tepe 0.38 | sonar ping soft cute | 1842312856 (stüdyo kaydı, G16c) |
+| `egg.hint` | Sıcak-soğuk ipucu: yalnızca 60 stud içinde, en sık 0,7 sn, ses %25–60, menü açıkken ve 45 sn sonra susar (`Shared.EggHint`) | "bip" sonar | 0,15 sn | SFX | 0.6 | dosya tepe 0.38 | sonar ping soft cute | 1842312856 (stüdyo kaydı, G16c) |
 | `egg.crack1` | Yumurtaya 1. vuruş | kısa çatlama, ton setinden D5 | 0,3 sn | SFX | 0.5 | dosya tepe 0.55 | (ton seti) | 9113959343 (stüdyo kaydı, G16c) |
 | `egg.crack2` | Yumurtaya 2. vuruş | biraz daha büyük, E5 | 0,3 sn | SFX | 0.5 | dosya tepe 0.55 | (ton seti) | 9113959071 (stüdyo kaydı, G16c) |
 | `egg.crack3` | Yumurtaya 3. vuruş | en büyük, G5 | 0,3 sn | SFX | 0.5 | dosya tepe 0.55 | (ton seti) | 9113958649 (stüdyo kaydı, G16c) |
