@@ -40,3 +40,5 @@ Kaynak: Design canvas "Mix Anything – Arayüz tasarımı". Her ekranın birebi
 | Ayarlar: büyük −/+ ses satırları, efekt azaltma, tur, dil | `docs/arayuz/Ayarlar.*` |
 
 Tasarımı olmayan ekranlar (bölge kilidi, seviye atlama, günlük hediye): aynı dille yap; planlayıcı tasarımlarını sonra ekleyebilir.
+
+**Veri kuralı (2026-12-05):** Tasarım dosyalarındaki bütün isimler, fiyatlar ve tarifler oyunun gerçek verisinden alınır (`Catalog.luau`, `Products.luau`, `Strings.luau`). Uydurma örnek kullanılmaz. Keşif Kitabı tahtası `scripts/arayuz-defter-uret.py` ile katalogdan üretilir. Kilitli kartta siluet ya da sonucu ele veren bir ikon gösterilmez: "???" ve "? + ?" yazar.
