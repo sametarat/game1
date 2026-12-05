@@ -532,6 +532,15 @@ Amaç: "Bir daha vereyim, arkadaşım da görsün" dedirten bir gösteri. Hediye
 - **Ağaç süsleri:** Asılı süsler istemcide çizilir, en fazla 40 (fazlası en eskiyi değiştirir); yakından bakınca isim okunur. Sadece DisplayName gösterilir.
 - **Kurallar:** Sunucu sahipliği ve kopya sayısını doğrular; hız sınırı; giyili eşya önce çıkarılmadan verilemez. Saf mantık (verilebilir mi, ödül tablosu, günlük sınır) testli. Bütün sesler tek tonlu setten (gerekirse planlayıcıdan "Kar Dede" seslerini iste: kıkırdama, hapşırık, dans ritmi).
 
+## G18j – Gizli kış keşfi: Havuç + Kömür, kartopu yuvarlama ve büyüyen kardan adamlar (kullanıcı isteği)
+- **Kartopu yuvarlama:** Kar yığınından kartopu alan oyuncu karlı zeminde yürüdükçe kartopu ayağının önünde büyür (görsel istemcide; sunucu boyutu yürünen mesafeye göre sınırlı hesaplar). 3 boy: küçük, orta, dev. Dev kartopu yavaşlatır (komik). İstersen fırlatabilirsin (G18e kartopu kuralları).
+- **Gizli malzemeler: Havuç 🥕 ve Kömür:** Etkinlik malzemesi, dükkânda yok. Her bölgede 2–3 gizli noktada çıkar (kovuk, çatı, şelale arkası); yakındayken hafif parıltı ve yumurta avındaki sıcak-soğuk sesinin kısa versiyonu. Yenilenme süresi uzun.
+- **Gizli tarif:** **Havuç + Kömür = Kardan Kanka** (Epic, takipçi pet). Keşif Defteri'nde normal tarifler gibi siluetle değil, kilitli bir "Gizli Kış Keşfi ❄️" kartı olarak durur; tek ipucu: "Kar Dede'nin yüzünde ne var?". Sunucuda ilk bulan billboard'da büyük gösterilir ("DÜNYA İLKİ" kalıbıyla aynı).
+- **Kardan Kanka büyür:** Kartopu ver (sürükle-bırak ya da yanındayken "Kartopu ver"), küçükten deve 5 seviye. Her seviyede biraz büyür ve yeni aksesuar alır: atkı → eldiven → silindir şapka → süpürge → seviye 5'te arada bir dans eder. Kartopu boyutuna göre daha çok ilerler. Pet hareket kuralları G14 ile aynı (istemcide, titremesiz); en büyük boyu yine pet sınırları içinde kalsın (Epic ≤ 4 stud, seviye 5'te en fazla 5 stud). Seviye kalıcı, profilde saklanır.
+- **Kar Dede de büyür (topluluk hedefi):** Meydandaki Kar Dede her sunucuda başlangıçta normal boyda (~12 stud) başlar; oyuncuların ona verdiği kartopları onu adım adım büyütür (~25 stud'a kadar, G18d'deki dev boy). Her büyüme adımında Kar Dede "üşüyerek" titrer, büyür, ve kar parçacıkları saçar. Kar taneleri ağacı süslemeye, kartopları Kar Dede'yi büyütmeye gider (iki ayrı ve net topluluk hedefi). Billboard sayfası: "Kar Dede: 3/5 boy".
+- **Kurallar:** Kartopu boyu sunucuda hesaplanır (istemci "dev kartopum var" diyemez); hız sınırı; Kardan Kanka seviyesi ve gizli malzeme sayıları saf modülde testli. Sesler tek tonlu setten (büyüme için yükselen notalar; planlayıcıdan iste).
+- GORSEL.md'ye Havuç, Kömür, Kardan Kanka (5 seviye aksesuarlarıyla) mesh prompt'larını ekle.
+
 ## G18h – İnceleme
 - kidemli-inceleyici: etkinlik tarih mantığı (saat dilimi, bitişte temizlik), topluluk ağacı sayacının sömürüsü, kartopu spam/taciz önleme, günlük ödül tekrar alma açığı, politika kontrolü. harita-testci: ağaç ve Kar Dede görüşü kapatıyor mu, kar yığınlarına yol var mı. Motor testi 0 hata.
 
