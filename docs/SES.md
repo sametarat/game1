@@ -57,3 +57,24 @@ Hedef: Gözü kapalı oynayan bir çocuk bile ne olduğunu sesten anlasın ve he
 | `egg.hint` | Sıcak-soğuk ipucu (yaklaştıkça sıklaşır) | "bip" sonar | 0,15 sn | SFX | 0.45 | sonar ping soft cute | (geçici) |
 | `egg.crack` | Yumurtaya vuruş (3 kez) | çatlama, giderek büyük | 0,3 sn | SFX | 0.7 | egg crack hit cartoon | (geçici) |
 | `egg.break` | Yumurta kırılır | patlama + konfeti | 0,8 sn | SFX | 0.7 | egg shatter magic pop | (geçici) |
+
+## Aday ses ID'leri (2026-12-05) – Studio'da dinleyip seçilecek
+Bu sesler Roblox'un açık Toolbox API'si ile bulundu. Her birinde şunlar API'den doğrulandı:
+- Asset türü **Audio** (typeId 3).
+- Yükleyen **Roblox** (creator id 1) ya da Roblox'un lisanslı ses kütüphanesi **APMOfficial** (id 7462718749). İkisi de herkese açık ve her deneyimde kullanılabilir.
+- Süre (saniye).
+
+**Seslerin hiçbiri dinlenmedi.** Toolbox → Audio'da dinleyip uygun olanı `SoundCatalog.luau`'ya `rbxassetid://<id>` olarak yazın. Ses ilkesi (0.5): yumuşak, kısa, ani ve yüksek değil. Yükleyeni Roblox ya da APMOfficial olmayan bir ses seçilirse, sahibi kullanım izni vermemişse oyunda çalmaz.
+
+| Anahtar | Aday (ID – ad – süre) | Not |
+|---|---|---|
+| `mix.beep` | 16480579431 – Roblox_Pinball_8Bit_Blip_05 – 1 sn<br>16480580213 – Roblox_Pinball_8Bit_Blip_01 – 1 sn<br>16480579910 – Roblox_Pinball_8Bit_Blip_03 – <1 sn | Yükleyen Roblox. Kısa "bip"; uygun görünüyor. |
+| `mix.drumroll` | 1842251033 – Snare Drum Roll – 9 sn<br>1840444182 – Drum Rolls (A) – 8 sn<br>1846419126 – Drum Roll Off B – 8 sn | APM. Hepsi uzun; kod bunları silüet süresi kadar çalıp kesmeli (ya da `TimePosition` ile kısaltılmalı). |
+| `mix.riser` | 16480578169 – Roblox_Pinball_8Bit_Riser_01 – 2 sn<br>16480578036 – Roblox_Pinball_8Bit_Riser_02 – 3 sn<br>16480577565 – Roblox_Pinball_8Bit_Riser_04 – 3 sn | Yükleyen Roblox. Kamera hareketine uygun süre. |
+| `ui.open` | 15675055424 – Roblox_UI_Cute_Pop – 3 sn | Yükleyen Roblox. "Sevimli pop"; tam istenen tarz. |
+| `ui.close` | 16480568821 – Roblox_Pinball_Bumper_Soft_Click_01 – 1 sn<br>16480568432 – Roblox_Pinball_Bumper_Soft_Click_03 – 1 sn | Yükleyen Roblox. Yumuşak tık. |
+| `ui.boop` | **Uygun aday bulunamadı.** | Aramada çıkan "Boop Boop" (1841217056) 14 sn'lik bir müzik parçası, uygun değil. Toolbox'ta "Roblox_UI" ya da "soft bloop" ile aranmalı. Geçici seçenek: `ui.close` adaylarından biri daha alçak pitch'le. |
+| `crowd.wow` | **Uygun aday bulunamadı.** | En yakın sonuçlar: 1836848522 – Let's Celebrate – 5 sn (kutlama jingle'ı, kalabalık sesi değil) ve 1844574679 – Jubelnde Menge – 37 sn (tezahürat yapan kalabalık; uzun, kesilmesi gerekir). Toolbox'ta "crowd ooh" / "audience wow" ile elle aranmalı. |
+| `music.plaza` | 1847424950 – Happy Ukulele – 32 sn<br>1839580471 – Happy Forever Ukulele – 65 sn<br>1843279555 – Happy Ways (Ukulele Solo) – 29 sn | APM, neşeli ukulele. Döngüde (`Looped`) çalınacağı için 65 sn'lik olan daha az tekrar eder. |
+
+**ID'si olmayan diğer sesler** (bu listede yok): `ambience.Plaza`, `ambience.Volcano`, `ambience.Ocean`, `ambience.SlimeLab`, `ambience.ToyMarket`, `pet.idle`, `egg.land`.
