@@ -316,16 +316,22 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
 ## Pet belirginliği (G12d)
 - **Boyut:** 3,2 stud. Epic pet `visual.scale` ile en fazla 4 stud.
 - **Konum:** Karakterin sağ-önünde, 3,2 stud yanda, omzun biraz altında. Kameranın arkada durduğu normal bakışta gövdenin arkasında kalmıyor.
-- **Hareket:**
-  - 0,4 stud yukarı-aşağı süzülme (1,5 sn).
-  - Takip biraz gecikmeli (Responsiveness 10).
-  - Dururken yavaşça 40° oyuncuya dönük duruyor.
-  - Süzülme, sahibin istemcisinde takip noktasının tween'i; pet fiziğini sahip simüle ettiği için herkes görüyor.
-- **Okunurluk (`Client.PetMotion`):**
-  - İnce beyaz kontur: kendi petinde hep, başkalarınınkinde 30 stud içinde.
-  - Rare/Epic pette nadirlik renginde yarı saydam zemin halkası (Neon yok).
+- **Hareket (G14, istemcide):**
+  - Sunucu sadece veri tutuyor: oyuncunun `PetId` niteliği ("" = yok). Sunucuda pet modeli, fizik, AlignPosition veya ağ sahipliği yok.
+  - Her istemci sunucudaki **bütün** oyuncuların petlerini kendi çiziyor (`Client.Pets`): sabit (Anchored), çarpışmasız, istemciye ait `ClientPets` klasöründe.
+  - Tek bir `RenderStepped` döngüsü, saf `Shared.PetMotion` ile kare hızından bağımsız hareket ettiriyor:
+    - Konum `1 - exp(-10·dt)` ile yumuşuyor; en fazla 32 stud/sn (kesin çözüm, FPS'ten bağımsız).
+    - Yükseklik: aşağı raycast'le zemin bulunuyor, petin altı zeminin 1,75 stud üstünde. Zemin yükselince (merdiven) daha hızlı çıkıyor; zeminin 0,8 stud altına asla inmiyor. Zıplamada zemin değişmediği için pet zıplamıyor.
+    - Süzülme `sin(t·2,2)·0,25` stud, pet başına faz farkı.
+    - Dönüş sadece Y'de: yürürken yürüme yönüne, dururken sahibine (15° ölü bölge, titremesin).
+    - 25 stud'dan uzaktaysa (ışınlanma, yeniden doğma) doğrudan yerine geçiyor.
+  - Başkalarının petleri 150 stud'dan uzakta gizli, 60 stud'dan uzakta 3 karede bir güncelleniyor.
+  - Studio'da her 2 sn: `[PetMotion] dist=.. jump=..` (kendi petinin hedefe uzaklığı ve son 2 sn'deki en büyük kare arası sıçrama).
+- **Okunurluk:**
+  - İnce beyaz kontur sadece kendi petinde (Highlight, kendi ekranında).
+  - Rare/Epic pette nadirlik renginde yarı saydam zemin halkası (herkes görüyor, Neon yok).
   - Petin üstünde adı, oyuncunun kendi dilinde; 40 stud'dan uzakta gizli.
-- **Yedek görünüm:** Mesh yüklenemezse petin kodla kurulan yer tutucusu gösteriliyor. Küre sadece son çare. Ayrıntı `docs/ASSETS.md`'de.
+- **Yedek görünüm:** Mesh yüklenemezse `Client.Pets` aynı yerde modelin yerine petin kodla kurulan yer tutucusunu kuruyor; ikisi asla aynı anda görünmüyor. Ayrıntı `docs/ASSETS.md`'de.
 
 ## Bildirimler (G12c)
 - Bildirimler kendi ScreenGui'sinde (`MixNotices`, DisplayOrder 20): HUD panelleri, butik ve karakter ekranı dahil her şeyin üstünde.

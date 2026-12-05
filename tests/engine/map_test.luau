@@ -297,103 +297,122 @@ check(
 	#lowSpots == 0,
 	if #lowSpots > 0 then #lowSpots .. "/72 yönde zıplama yüksekliğinde engel yok" else ""
 )
-
------------------------------------------------------------------- 6) equipped pet (G12a)
--- A test character (R15 and R6) stands on the spawn; EquipVisuals builds the pet beside it.
--- Physics does not step here, so this proves the model is made, parented, placed, visible and
--- set up to follow (unanchored, no collisions, AlignPosition to the root); the follow itself is
--- proven in Studio by the [PetEquip] follow check log.
+------------------------------------------------------------------ 6) equipped pet (G14)
+-- Pets are drawn and moved by each client (Client.Pets) with Shared.PetMotion; the server only
+-- sets the player's PetId attribute. Physics and clients do not run here, so a test character
+-- is moved along a scripted walk (walk, turn, stand, jump, teleport, stairs) on the real map,
+-- with real floor raycasts, and the pet's frame-to-frame jump is measured.
 do
 	local Players = game:GetService("Players")
 	local EquipVisuals = require(ServerScriptService.Server.EquipVisuals)
 	local Catalog = require(ReplicatedStorage.Shared.Catalog)
+	local Models = require(ReplicatedStorage.Shared.Models)
+	local PetMotion = require(ReplicatedStorage.Shared.PetMotion)
+	local PetVisual = require(ReplicatedStorage.Shared.PetVisual)
 	local petId = "PlushShark"
+
+	-- The server side: only the attribute.
+	local fake = { UserId = 0, Character = nil, attrs = {} }
+	function fake:SetAttribute(k, v)
+		self.attrs[k] = v
+	end
+	function fake:GetAttribute(k)
+		return self.attrs[k]
+	end
+	local okAttr, errAttr = pcall(function()
+		EquipVisuals.applySlot(fake :: any, "Follower", petId)
+	end)
+	check(
+		"Pet: sunucu sadece PetId niteliğini yazıyor",
+		okAttr and fake.attrs.PetId == petId,
+		if okAttr then "PetId=" .. tostring(fake.attrs.PetId) else tostring(errAttr)
+	)
+
+	-- The client model: size.
+	local info = Catalog.Results[petId]
+	local size = PetVisual.sizeFor(info.rarity, info.visual.scale)
+	local model = Models.spawnAt(petId, CFrame.new(spawnPoint), size, workspace)
+	local largest = 0
+	if model then
+		local _, box = model:GetBoundingBox()
+		largest = math.max(box.X, box.Y, box.Z)
+	end
+	check("Pet: modeli ≥ 3 stud", largest >= 3, string.format("en büyük kenar %.1f", largest))
+
+	-- The motion, on the map.
 	for _, rig in { Enum.HumanoidRigType.R15, Enum.HumanoidRigType.R6 } do
-		local label = "Pet: "
-			.. petId
-			.. " "
-			.. rig.Name
-			.. " test karakterinin yanında görünür, ≥3 stud, ≤5 stud uzakta ve takibe hazır"
+		local label = "Pet hareketi (" .. rig.Name .. "): kare arası sıçrama < 0,6 stud, zemine gömülmüyor"
 		local ok, good, detail = pcall(function()
 			local dummy = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), rig)
 			dummy.Name = "PetDummy"
-			dummy:PivotTo(CFrame.new(spawnPoint))
 			dummy.Parent = workspace
-			local fakePlayer = { Character = dummy, UserId = 0, Name = "PetDummy" }
-			EquipVisuals.apply(fakePlayer :: any, petId)
-			local model = dummy:FindFirstChild("EquippedVisual")
-			local rootPart = dummy:FindFirstChild("HumanoidRootPart")
-			local problems = {}
-			if not model then
-				dummy:Destroy()
-				return false, "model yok"
-			else
-				local parts, visible, anchored, colliding = 0, 0, 0, 0
-				for _, d in model:GetDescendants() do
-					if d:IsA("BasePart") then
-						parts += 1
-						if d.Transparency < 1 then
-							visible += 1
-						end
-						if d.Anchored then
-							anchored += 1
-						end
-						if d.CanCollide then
-							colliding += 1
-						end
+			local rootPart = dummy:FindFirstChild("HumanoidRootPart") :: BasePart
+			local ray = RaycastParams.new()
+			ray.FilterType = Enum.RaycastFilterType.Exclude
+			ray.FilterDescendantsInstances = { dummy, model }
+			local fps = 60
+			local dt = 1 / fps
+			local state = nil
+			local maxJump, teleports, lowest, maxDist = 0, 0, math.huge, 0
+			local o = PetVisual.OFFSET
+			for i, sample in PetMotion.sampleWalk(fps) do
+				local facing = if sample.vx ~= 0 or sample.vz ~= 0 then PetMotion.yawOf(sample.vx, sample.vz) else nil
+				local current = rootPart.CFrame
+				local yaw = facing or select(2, current:ToOrientation())
+				local cf = CFrame.new(spawnPoint + Vector3.new(sample.x, sample.y - 3, sample.z))
+					* CFrame.Angles(0, yaw, 0)
+				dummy:PivotTo(cf)
+				local spot = (rootPart.CFrame * CFrame.new(o[1], o[2], o[3])).Position
+				local hit =
+					workspace:Raycast(Vector3.new(spot.X, rootPart.Position.Y + 2, spot.Z), Vector3.new(0, -30, 0), ray)
+				local groundY = if hit then hit.Position.Y else nil
+				local look = rootPart.CFrame.LookVector
+				local target = {
+					x = spot.X,
+					y = spot.Y - size / 2,
+					z = spot.Z,
+					ownerX = rootPart.Position.X,
+					ownerZ = rootPart.Position.Z,
+					speed = math.sqrt(sample.vx ^ 2 + sample.vz ^ 2),
+					moveYaw = PetMotion.yawOf(look.X, look.Z),
+				}
+				local before = state
+				state = if before
+					then PetMotion.step(before, target, groundY, dt, i * dt)
+					else PetMotion.new(target, groundY, 0)
+				if before then
+					if state.teleported then
+						teleports += 1
+					else
+						maxJump = math.max(maxJump, PetMotion.moved(before, state))
 					end
 				end
-				local main = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
-				local distance = if main and rootPart then (main.Position - rootPart.Position).Magnitude else math.huge
-				local align = main and main:FindFirstChildOfClass("AlignPosition")
-				if parts == 0 then
-					table.insert(problems, "parça yok")
+				if groundY then
+					lowest = math.min(lowest, state.renderY - groundY)
 				end
-				if visible == 0 then
-					table.insert(problems, "görünür parça yok")
-				end
-				-- G12d: big enough to notice and close to the character.
-				local _, box = model:GetBoundingBox()
-				local largest = math.max(box.X, box.Y, box.Z)
-				if largest < 3 then
-					table.insert(problems, string.format("en büyük kenar %.1f stud (< 3)", largest))
-				end
-				if distance > 5 then
-					table.insert(problems, string.format("karaktere %.1f stud uzak (> 5)", distance))
-				end
-				if anchored > 0 then
-					table.insert(problems, anchored .. " parça sabit (takip edemez)")
-				end
-				if colliding > 0 then
-					table.insert(problems, colliding .. " parça çarpışıyor (iter)")
-				end
-				if not align or not align.Attachment1 or align.Attachment1.Parent ~= rootPart then
-					table.insert(problems, "AlignPosition köke bağlı değil")
-				end
-				if #problems == 0 then
-					table.insert(
-						problems,
-						string.format(
-							"%d parça, %d görünür, boyut %.1f, %.1f stud, %s",
-							parts,
-							visible,
-							largest,
-							distance,
-							Catalog.Results[petId].kind
-						)
-					)
-					dummy:Destroy()
-					return true, problems[1]
-				end
+				maxDist = math.max(
+					maxDist,
+					math.sqrt((state.x - rootPart.Position.X) ^ 2 + (state.z - rootPart.Position.Z) ^ 2)
+				)
 			end
 			dummy:Destroy()
-			return false, table.concat(problems, "; ")
+			local text = string.format(
+				"en büyük sıçrama %.2f, ışınlanma %d, zeminden en az %.2f, sahibe en fazla %.1f stud",
+				maxJump,
+				teleports,
+				lowest,
+				maxDist
+			)
+			return maxJump < 0.6 and lowest >= -1 and teleports >= 1, text
 		end)
 		if not ok then
 			check(label, false, "hata: " .. tostring(good))
 		else
 			check(label, good == true, tostring(detail))
 		end
+	end
+	if model then
+		model:Destroy()
 	end
 end
 

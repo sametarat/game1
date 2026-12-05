@@ -33,9 +33,9 @@
   4. Sahip ve onay doğruysa sebep ağdır: başka bir ağda dene.
 
 ## Mesh yüklenemezse
-- **Pet'ler:** `Client.PetFallback`, kuşanılan her pet'in mesh ve doku ID'lerini istemcide yüklemeyi deniyor. Biri yüklenemezse (NetFail ya da başka bir hata) veya pet'in hiçbir parçası görünmüyorsa, şunlar oluyor:
-  - pet'in parçaları sadece o oyuncunun ekranında gizleniyor
-  - yerine pet'in kodla kurulan yer tutucusu (iki malzemenin şekli, pet boyutunda) konuyor; o da kurulamazsa renkli bir küre
+- **Pet'ler:** `Client.Pets`, kuşanılan her pet'in mesh ve doku ID'lerini istemcide yüklemeyi deniyor. Biri yüklenemezse (NetFail ya da başka bir hata) veya pet'in hiçbir parçası görünmüyorsa, şunlar oluyor:
+  - o oyuncunun ekranında mesh'li model hiç gösterilmiyor
+  - yerine pet'in kodla kurulan yer tutucusu (iki malzemenin şekli, pet boyutunda) kuruluyor
   - Studio'da her pet için bir kez uyarı çıkıyor (hangi model, hangi ID'ler)
-  Takip yine sunucudaki pet modeliyle çalışıyor. Output'ta şu satır görünüyor: `[PetEquip] client: <id> shows the backup look ...`
+  Sunucuda pet modeli yok (G14); her istemci petleri kendi çiziyor. Studio Output'unda bir kez şu uyarı çıkıyor: `[PetEquip] Assets.Models.<id> could not load its meshes ...`
 - **Diğer modeller:** Ortadaki bölge parçaları, vitrin modelleri gibi diğer modellerde şimdilik yedek görünüm yok.

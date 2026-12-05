@@ -117,7 +117,7 @@ local function buildPlaceholder(id: string): Model?
 end
 
 -- The code-built placeholder for `id` only (never the Studio model), pivot at its centre. Used
--- when a Studio model's meshes cannot load (Client.PetFallback).
+-- when a Studio model's meshes cannot load (Client.Pets).
 function Models.makePlaceholder(id: string): Model?
 	local model = buildPlaceholder(id)
 	if not model then
