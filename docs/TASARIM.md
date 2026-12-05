@@ -254,19 +254,29 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
   - Coin ile almadan önce onay soruluyor.
 
 **Görünüm**
-- **Mix Efekti:** Kazandaki patlamanın rengini ve şeklini değiştiriyor; herkes görüyor. G8 parlaklık sınırlarına uyuyor.
-- **Mobil hafiflik:**
-  - 60 stud'dan uzaktaki oyuncuların aura ve iz parçacıkları azaltılıyor.
-  - Ayarlardaki "Efektleri azalt" seçeneği auraları, izleri ve set parıltısını kısıyor.
-- **Karakter ekranı:**
-  - Ortada dönen bir 3D önizleme var, çevresinde 7 yuva, altta eşya şeridi.
+- **Mix Efekti:** Kazan patlamasına eşyanın renkleriyle ek bir parçacık patlaması ekliyor (`Effects.mixBurst`). Karıştıranın kendisi ve diğer oyuncular görüyor (`BrewResult` ve `MixNearby` içinde `mixEffect`). Kazandan 60 stud uzaktaysan daha az parçacık. G8 sınırında: LightEmission ≤ 0,5, beyaz flaş yok.
+- **Kozmetiklerin yapımı:** `Shared.CosmeticLooks` (saf, testli) her eşyanın görünüşünü veri olarak tutuyor; `Shared.Cosmetics` bunu karaktere kuruyor. Mesh yok, sadece basit parçalar, parçacık ve iz: yüklenemeyen bir şey olmuyor. Parçalar ağırlıksız, çarpışmasız ve kaynaklı; karakterin hareketini değiştirmiyor. Gerçek kozmetikleri sunucu kuruyor (herkes görüyor).
+- **Mobil hafiflik (`Client.CosmeticLod`, saniyede bir):**
+  - 60 stud'dan uzaktaki oyuncuların aura parçacıkları dörtte birine iniyor, izleri kapanıyor.
+  - Ayarlardaki "Efektleri azalt" (kayıtlı) bütün auraları (kendininki dahil) kısıyor, başka oyuncuların izlerini kapatıyor ve Mix Efekti patlamasını küçültüyor. Tanıtım turu da bu ayarla oynuyor.
+- **Karakter ekranı (`Client.BoutiqueView`, sol ortadaki "🧍 Ben" düğmesi):**
+  - Ortada dönen bir 3D önizleme var, çevresinde 7 yuva, altta eşya şeridi. Önizleme bir ViewportFrame olduğu için parçacık ve izler orada görünmüyor; eşyanın renkleri görünüyor.
+  - Şerit: sahip olunan butik eşyaları, sonra Pet'ler, sonra Gear'lar (Gloop yok). Kural `Shared.BoutiqueCards`'ta, testli.
+  - Dolu bir yuvaya dokununca "Çıkar" düğmesi çıkıyor.
   - Bir kart sürüklenince uyan yuvalar parlıyor, uymayanlar soluklaşıyor. Kart yuvaya yaklaşınca mıknatıs gibi çekiliyor; bırakınca "pop" sesi ve parıltı var. Yanlış yuvaya bırakılan kart sallanıp geri dönüyor.
   - Dokunmatik ekranda ikinci yol: karta dokun, uyan yuvalar parlasın, sonra yuvaya dokun.
-- **Deneme:** Butikteki "Dene" düğmesi ve haritadaki ayna, karakter ekranını deneme modunda açıyor. Oyuncu ürünü satın almadan önizlemede üstünde görüyor.
-- **Fiziksel butik:** Malzeme marketinin yanında, ≤150 parça.
-  - Kapı önünde 3 set için 3 manken var.
-  - İçeride reyonlar ve fiyat etiketleri var; coin ve Robux etiketlerinin renkleri farklı.
-  - Bir de "Dene" aynası var.
+- **Deneme:** Butikteki her kartın üstünde "Dene" düğmesi var. Ürün 20 saniye boyunca oyuncunun kendi karakterinde görünüyor (sadece onun ekranında; "TryOn" klasörü). Üstte "Deneniyor: satın alınmadı" yazısı ve "Denemeyi bitir" düğmesi var. Karakter ekranı açıksa önizleme de denenen eşyayla gösteriliyor. Mix Efekti denenince kazanda o patlama bir kez oynuyor. Ürün satın alınınca deneme kendiliğinden bitiyor.
+- **Fiziksel butik (`MapBuilder.buildBoutique`, yeri `MapLayout.getBoutique`):** Pazar yolunun yanında, oyuncu doğma noktasının solunda, önü yola dönük açık bir stand. 62 parça (sınır 150), Neon yok.
+  - Arka duvar önünde 3 manken, her biri bir Robux setini giyiyor; üstünde set adı, önünde yeşil "179 R$" etiketi.
+  - İki yanda reyon: coin eşyaları, altın renkli coin etiketleri. Coin ve Robux etiketlerinin renkleri farklı.
+  - Ön sol köşede ayna: "Dene" ProximityPrompt'u butik panelini açıyor. Mankenler de paneli (Ekstralar sekmesi, setler) açıyor. Haritada hiçbir şey tek tuşla satmıyor.
+  - Tente çarpışmasız: katıyken motor testi çatının altında yol bulamadı.
+  - Motor testi butiğin parça sayısını, aynayı, 3 mankeni ve aynaya ve içeriye yolu kontrol ediyor.
+- **Butik paneli (`Client.BoutiqueView`):** Her satılan yuva için bir sekme ve "Ekstralar" (Hızlı Kazan, Malzeme Paketi, 3 set).
+  - Kart: renk, ad, fiyat (coin altın, Robux yeşil), durum. Sahip olunan eşyada "✔ Sahipsin" ve "Giy"/"Çıkar". Başarı eşyasında kilit, nasıl kazanılacağı ve ilerleme ("12/40"). ID'si olmayan Robux üründe soluk "Yakında" düğmesi.
+  - "Dene" kartın sağ üst köşesinde, "Satın Al" kartın en altında.
+  - Coin alımı onay penceresiyle: "Evet, al" sol altta, "Şimdi değil" sağ altta.
+  - Set kartı: hiç parçası yoksa "Tam set: 265 R$ yerine 179 R$" (gerçek toplam), bir kısmı varsa "kalanları tek tek al", hepsi varsa "Setin tamamı sende!".
 
 ## Para kazanma: ilk plan (MVP; yerini yukarıdaki "Butik ve satışlar" aldı)
 - Game Pass: "Fast Cauldron" (2x hızlı pişme). Artık "Hızlı Kazan".
@@ -287,7 +297,9 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
   - `SessionSeconds`: oyuncu çıkarken loglanır.
 - **Studio:** Çağrılar atlanır. `ServerScriptService`'e `AnalyticsDebug = true` niteliği eklenirse Output'a yazılır. Canlı oyunda her çağrı pcall içindedir.
 - Ertesi gün geri dönüş oranı Roblox'un hazır panolarından (Retention) okunur; ek kod gerekmez.
-- Satın alma olayları para kazanma ürünleriyle birlikte eklenecek (G7 planı).
+- **Butik hunisi (G12):** `LogFunnelStepEvent`, huni adı "Boutique", her butik açılışı yeni bir oturum. Adımlar: BoutiqueOpened → ItemTried → PurchaseStarted → PurchaseCompleted.
+  - İlk üç adımı istemci bildiriyor (`BoutiqueEvent` remote'u, sadece analitik, hız sınırlı). "PurchaseCompleted"i sadece sunucu logluyor.
+  - Ayrıca her tamamlanan satın alma için `Purchase` özel olayı: değer = fiyat (Robux ya da coin), alan = ürün anahtarı.
 
 ## MVP'de olmayacaklar
 Takas, iki kişilik tarifler, reklamlar, şansa dayalı ürünler, tüm sunuculara duyuru.
