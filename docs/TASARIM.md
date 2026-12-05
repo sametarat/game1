@@ -601,3 +601,21 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
   - Gizli nokta elementi `Catalog`'da `secret = true` olmalı.
   - Kodla yazılmış süs parçaları yoksa, Studio modeli gelene kadar bölgenin ortasında basit bir işaret taşı durur.
   - Ada ve halka şu an 4 bölgeye göre ölçülü. 5. bölge eklenirken harita ölçüleri (yön, uzaklık, köprü) ayrıca ele alınmalı.
+
+## Etkinlikler (G18)
+- **Altyapı (`Shared.Events`, saf ve testli):** Bir etkinlik `{id, startUtc, endUtc}` olarak tanımlanır. Açık olup olmadığına sunucu kendi UTC saatiyle karar verir ve bunu `workspace` niteliği olarak yayınlar; istemci sadece çizer. Studio'da `Config.ForceEvent` niteliği bir etkinliği tarihten bağımsız açar.
+- **Kapanış:** Etkinlik bitince ona özel her şey kendiliğinden kalkar: kar, ağaç, Kar Dede, kar yığınları, ödül yolu. Kazanılan keşifler, ödüller ve kozmetikler kalır. Geri sayım gerçek bitiş zamanını gösterir; sahte aciliyet yok.
+- **Kış Mix:** 2026-12-19 00:00 UTC ile 2027-01-07 00:00 UTC arası.
+  - **Görünüm:** kar yağışı ve karlı ada.
+  - **Meydan:** dev Yılbaşı Ağacı (topluluk hedefi: kar taneleri süs olur) ve Kar Dede (günlük hediye, hediye ver şovu; kartopları onu büyütür).
+  - **İçerik:** Kar Tanesi malzemesi ve 4 kış tarifi. Gizli Havuç + Kömür = Kardan Kanka.
+  - **Kartopu:** hasarsız. Ayarlardan "bana atılmasın" seçilebilir.
+  - **Ödül yolu:** ücretsiz; en iyi ödüller de ücretsiz. Robux ile Kış Seti satılır: sadece etkinlik boyunca, fiyatı açık, şans yok.
+  - **Geyikler ve kızak:** geyikler ve uçan kızak turu var.
+- **Kurallar:** Ücretli şans yok. Topluluk ödülleri o anda sunucuda olan herkese gider. Her sayaç sunucuda tutulur ve hız sınırlıdır.
+
+## Büyüme (G18g)
+- **Günlük hediye:** Art arda giriş günleri 1–7, içerikleri sabit ve önceden görünür. Gün kaçırılırsa seri başa döner ama hiçbir şey kaybedilmez. Kışta hediyeyi Kar Dede verir, etkinlik dışında meydandaki hediye kutusu.
+- **Arkadaş daveti:** `SocialService:PromptGameInvite`; desteklenmiyorsa düğme gizlenir. Arkadaşla aynı sunucuda oynayınca ikisine de küçük XP bonusu verilir (saatte bir).
+- **Politika kontrolü:** `PolicyService` okunamazsa oyuncu kısıtlı sayılır (güvenli taraf). Kısıtlı oyuncuda satış düğmeleri ve sosyal bağlantılar gizlenir.
+- **Dashboard adımları (planlayıcı yapar):** sunucu boyutu 14, özel sunucu, Kış Seti ürünleri.
