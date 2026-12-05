@@ -2,9 +2,10 @@
 -- SERVER ONLY: the secret recipe table (which pair makes which result) and the rules that need it.
 -- Lives in ServerScriptService so clients cannot read it. Pure, tested with Lune.
 
-local Catalog = if script
+-- In Lune tests Catalog is loaded by path (`require :: any` keeps luau-lsp from resolving it).
+local Catalog: typeof(require(game.ReplicatedStorage.Shared.Catalog)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.Catalog)
-	else require("../shared/Catalog")
+	else (require :: any)("../shared/Catalog")
 
 local RecipeBook = {}
 

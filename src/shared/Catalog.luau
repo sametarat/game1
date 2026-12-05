@@ -172,7 +172,7 @@ function Catalog.getBookEntries(discovered: { [string]: string }, totalCount: nu
 		end
 	end
 	table.sort(keys)
-	local entries = {}
+	local entries: { BookEntry } = {}
 	for _, key in keys do
 		local a, b = Catalog.parseKey(key)
 		table.insert(entries, { key = key, found = true, resultId = discovered[key], a = a, b = b })

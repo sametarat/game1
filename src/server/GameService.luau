@@ -45,7 +45,8 @@ local activeBrews: { [Player]: { id: number, endsAt: number } } = {}
 local function createRemotes()
 	local folder = Instance.new("Folder")
 	folder.Name = "Remotes"
-	for _, name in Config.Remotes do
+	for _, value in Config.Remotes do
+		local name = value :: string
 		local remote = Instance.new("RemoteEvent")
 		remote.Name = name
 		remote.Parent = folder
@@ -200,7 +201,6 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 		return
 	end
 	Analytics.mix(player, outcome.resultId, outcome.isNewDiscovery, outcome.reward, data.stats.totalMixes)
-	local info = Catalog.Results[outcome.resultId]
 	remotes.BrewResult:FireClient(player, {
 		resultId = outcome.resultId,
 		recipeKey = outcome.recipeKey,

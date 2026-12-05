@@ -58,8 +58,10 @@ local RED = { 220, 60, 60 }
 -- Rainbow arch: three bands, two segments each, and two clouds.
 local function rainbow(): { PartSpec }
 	local list = {}
-	for _, band in { { 1.1, { 255, 90, 110 } }, { 0.88, { 255, 210, 80 } }, { 0.66, { 90, 170, 255 } } } do
-		local r, color = band[1], band[2]
+	local radii = { 1.1, 0.88, 0.66 }
+	local colors = { { 255, 90, 110 }, { 255, 210, 80 }, { 90, 170, 255 } }
+	for i, r in radii do
+		local color = colors[i]
 		for _, a in { 45, 135 } do
 			local rad = math.rad(a)
 			table.insert(

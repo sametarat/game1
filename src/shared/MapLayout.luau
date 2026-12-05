@@ -153,7 +153,9 @@ function MapLayout.getDecor(): { Footprint }
 	end
 	-- Per zone: decor spots, two lanterns beside the path, a mushroom lamp near the plaza.
 	for zoneIndex, zone in MapLayout.Zones do
-		local spots = if zoneIndex == MapLayout.MARKET_ZONE then MARKET_DECOR_SPOTS else ZONE_DECOR_SPOTS
+		local spots: { { number } } = if zoneIndex == MapLayout.MARKET_ZONE
+			then MARKET_DECOR_SPOTS
+			else ZONE_DECOR_SPOTS
 		for i, s in spots do
 			local x, z = MapLayout.toWorld(zoneIndex, s[1], s[2])
 			local isCentre = i == 1 and zoneIndex ~= MapLayout.MARKET_ZONE

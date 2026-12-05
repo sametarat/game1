@@ -15,15 +15,16 @@ local function getSound(name: string): Sound?
 	if type(id) ~= "string" or id == "" then
 		return nil
 	end
-	local sound = cache[name]
-	if not sound then
-		sound = Instance.new("Sound")
-		sound.Name = "Sfx_" .. name
-		sound.SoundId = id
-		sound.Volume = 0.6
-		sound.Parent = SoundService
-		cache[name] = sound
+	local cached = cache[name]
+	if cached then
+		return cached
 	end
+	local sound = Instance.new("Sound")
+	sound.Name = "Sfx_" .. name
+	sound.SoundId = id
+	sound.Volume = 0.6
+	sound.Parent = SoundService
+	cache[name] = sound
 	return sound
 end
 

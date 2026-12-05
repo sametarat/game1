@@ -2,11 +2,17 @@
 -- Player save data and every rule that changes it. Pure (no Roblox APIs), so it is tested with Lune.
 -- The server validates context (distance, rate limits, data loaded) and then calls these functions.
 
-local Shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
-local Catalog = if Shared then require(Shared.Catalog) else require("../shared/Catalog")
-local ClientStateTypes = if Shared then require(Shared.ClientState) else require("../shared/ClientState")
-local Config = if Shared then require(Shared.Config) else require("../shared/Config")
-local Inventory = if Shared then require(Shared.Inventory) else require("../shared/Inventory")
+-- In Roblox the shared modules live in ReplicatedStorage; in Lune tests they are loaded by path.
+-- (The `require :: any` form keeps luau-lsp from resolving the disk path as an instance path.)
+local Catalog: typeof(require(game.ReplicatedStorage.Shared.Catalog)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.Catalog)
+	else (require :: any)("../shared/Catalog")
+local Config: typeof(require(game.ReplicatedStorage.Shared.Config)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.Config)
+	else (require :: any)("../shared/Config")
+local Inventory: typeof(require(game.ReplicatedStorage.Shared.Inventory)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.Inventory)
+	else (require :: any)("../shared/Inventory")
 local RecipeBook = if script then require(script.Parent.RecipeBook) else require("./RecipeBook")
 
 local PlayerData = {}
@@ -38,8 +44,6 @@ export type BrewOutcome = {
 	reward: number,
 	beginnersLuck: boolean, -- first ever brew was upgraded from Gloop to a real recipe
 }
-
-export type ClientState = ClientStateTypes.ClientState
 
 function PlayerData.newTemplate(): Data
 	return {
@@ -231,19 +235,20 @@ function PlayerData.sellResult(data: Data, resultId: unknown): (number?, string?
 	if not Catalog.isResult(resultId) then
 		return nil, "InvalidResult"
 	end
-	local count = data.collection[resultId] or 0
+	local id = resultId :: string
+	local count = data.collection[id] or 0
 	if count <= 0 then
 		return nil, "NotOwned"
 	end
 	if count == 1 then
-		data.collection[resultId] = nil
-		if data.equipped == resultId then
+		data.collection[id] = nil
+		if data.equipped == id then
 			data.equipped = ""
 		end
 	else
-		data.collection[resultId] = count - 1
+		data.collection[id] = count - 1
 	end
-	local value = RecipeBook.getSellValue(resultId)
+	local value = RecipeBook.getSellValue(id)
 	addCoins(data, value)
 	return value, nil
 end
@@ -257,17 +262,19 @@ function PlayerData.equip(data: Data, resultId: unknown): (boolean, string?)
 	if not Catalog.isResult(resultId) then
 		return false, "InvalidResult"
 	end
-	if (data.collection[resultId] or 0) <= 0 then
+	local id = resultId :: string
+	if (data.collection[id] or 0) <= 0 then
 		return false, "NotOwned"
 	end
-	data.equipped = resultId
+	data.equipped = id
 	return true, nil
 end
 
 -- Snapshot sent to the client. Copies tables so the client message never aliases save data.
 -- Reveals only what this player already knows: their own discoveries (key -> result), sell
 -- values of results they own, and the total recipe count. The recipe table stays on the server.
-function PlayerData.toClientState(data: Data, brewSecondsLeft: number?): ClientState
+-- The shape matches Shared.ClientState (the client-side type).
+function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 	local discovered: { [string]: string } = {}
 	for key in data.discovered do
 		local resultId = RecipeBook.getResultForKey(key)

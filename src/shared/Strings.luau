@@ -261,9 +261,9 @@ function Strings.get(locale: string, key: string, params: { [string]: any }?): s
 	local table_ = Strings.Tables[locale] or Strings.Tables[Strings.DEFAULT]
 	local text = table_[key] or Strings.Tables[Strings.DEFAULT][key] or key
 	if params then
-		text = string.gsub(text, "{(%w+)}", function(name: string): string?
+		text = string.gsub(text, "{(%w+)}", function(name: string): string
 			local value = params[name]
-			return if value ~= nil then tostring(value) else nil
+			return if value ~= nil then tostring(value) else "{" .. name .. "}"
 		end)
 	end
 	return text
