@@ -33,6 +33,11 @@ function EggHunt.isEligible(resultId: string, isNewDiscovery: boolean, mixesBefo
 	return info.rarity == "Rare" or info.rarity == "Epic"
 end
 
+-- The map's zones in index order (MapLayout.Zones), for callers that only have EggHunt.
+function EggHunt.zoneList(): { { id: string } }
+	return MapLayout.Zones :: any
+end
+
 -- Zone indexes where one of the recipe's ingredients grows.
 function EggHunt.zonesFor(recipeKey: string): { number }
 	local a, b = Catalog.parseKey(recipeKey)
@@ -66,13 +71,34 @@ end
 
 -- Picks the landing zone and hide spot from two random numbers in [0, 1), skipping spots where
 -- another player's egg already lies (`occupied`). If every spot is taken it shares one.
+-- `open` (zone index -> true) keeps eggs out of zones the player has not opened yet (G16):
+-- when none of the recipe's zones is open, any open zone is used.
 function EggHunt.pickSpot(
 	recipeKey: string,
 	rollZone: number,
 	rollSpot: number,
-	occupied: { [string]: boolean }?
+	occupied: { [string]: boolean }?,
+	open: { [number]: boolean }?
 ): (number, number)
 	local zones = EggHunt.zonesFor(recipeKey)
+	if open then
+		local allowed = {}
+		for _, zone in zones do
+			if open[zone] then
+				table.insert(allowed, zone)
+			end
+		end
+		if #allowed == 0 then
+			for index in MapLayout.Zones do
+				if open[index] then
+					table.insert(allowed, index)
+				end
+			end
+		end
+		if #allowed > 0 then
+			zones = allowed
+		end
+	end
 	if #zones == 0 then
 		zones = { 1 }
 	end

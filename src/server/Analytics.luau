@@ -139,6 +139,24 @@ function Analytics.mix(player: Player, resultId: string, isNewDiscovery: boolean
 	end
 end
 
+-- Progression milestones (G16): a zone opened, Mixer Level 5 and 10.
+function Analytics.progress(player: Player, zones: { string }, levelUps: { number })
+	if #zones > 0 then
+		markFunnel(player, "FirstUnlock")
+		for _, zone in zones do
+			logCustom(player, "ZoneUnlocked", 1, fields(zone))
+		end
+	end
+	for _, level in levelUps do
+		logCustom(player, "LevelUp", level)
+		if level == 5 then
+			markFunnel(player, "Level5")
+		elseif level == 10 then
+			markFunnel(player, "Level10")
+		end
+	end
+end
+
 -- Boutique funnel (G12): a new session starts with every "BoutiqueOpened".
 
 function Analytics.boutiqueStep(player: Player, stepName: string, itemId: string?)

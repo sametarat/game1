@@ -11,6 +11,7 @@ local Inventory = require(ReplicatedStorage.Shared.Inventory)
 local PlayerData = require(script.Parent.PlayerData)
 local RateLimiter = require(ReplicatedStorage.Shared.RateLimiter)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Progression = require(ReplicatedStorage.Shared.Progression)
 
 local Analytics = require(script.Parent.Analytics)
 local Billboard = require(script.Parent.Billboard)
@@ -51,6 +52,9 @@ local NOTICE_CODES: { [string]: boolean } = {
 	Bought = true,
 	PackGot = true,
 	QuickGot = true,
+	ZoneLocked = true,
+	LevelLocked = true,
+	UpgradeBought = true,
 }
 
 local remotes: { [string]: RemoteEvent } = {}
@@ -135,6 +139,27 @@ local function sendState(player: Player, data: Data)
 	remotes.StateUpdate:FireClient(player, PlayerData.toClientState(data, secondsLeft))
 end
 
+-- After an action: opens zones, refills goals and tells the client and everyone else what
+-- changed (level badge attribute, billboard, funnel). `news` collects what the action did.
+local function settleProgress(player: Player, data: Data, news: PlayerData.ProgressNews)
+	PlayerData.settle(data, news, math.random())
+	player:SetAttribute("MixerLevel", data.progress.level)
+	for _, zone in news.zones do
+		Billboard.addUnlock(player, zone)
+	end
+	Analytics.progress(player, news.zones, news.levelUps)
+	if news.xp > 0 or #news.zones > 0 or #news.goalsDone > 0 or #news.levelUps > 0 then
+		remotes.Progress:FireClient(player, news)
+	end
+end
+
+-- Records one simple action (collect, sell) and settles.
+local function recordAction(player: Player, data: Data, kind: string)
+	local news = PlayerData.newNews()
+	PlayerData.record(data, news, kind)
+	settleProgress(player, data, news)
+end
+
 local function refreshCauldron()
 	World.setCauldronActive(next(activeBrews) ~= nil)
 end
@@ -178,15 +203,20 @@ local function onCollect(player: Player, data: Data, spawnId: any)
 	if not movedPlausibly(player, "CollectIngredient") then
 		return
 	end
-	if Inventory.isFull(data.inventory) then
+	-- Zone locks are personal (G16): the spawn stays for players who have the zone open.
+	if not Progression.isIngredientOpen(ingredient, data.progress.unlockedZones) then
+		notify(player, "ZoneLocked")
+		return
+	end
+	if Inventory.isFull(data.inventory, PlayerData.bagSize(data)) then
 		notify(player, "InventoryFull")
 		return
 	end
 	-- No yields between the checks above and here, so nobody else can take it in between.
 	local taken = World.takeIngredient(spawnId)
-	if taken then
-		PlayerData.collectIngredient(data, taken)
+	if taken and PlayerData.collectIngredient(data, taken) then
 		Analytics.ingredientGained(player)
+		recordAction(player, data, "collect")
 		sendState(player, data)
 	end
 end
@@ -211,6 +241,7 @@ local function onCollectSecret(player: Player, data: Data, elementId: any)
 		return
 	end
 	Analytics.ingredientGained(player)
+	recordAction(player, data, "collect")
 	sendState(player, data)
 	remotes.SecretFound:FireClient(player, { elementId = elementId, first = result.firstOfType, position = position })
 	if result.zoneCompleted then
@@ -279,6 +310,10 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 		return
 	end
 	Analytics.mix(player, outcome.resultId, outcome.isNewDiscovery, outcome.reward, data.stats.totalMixes)
+	-- Progress is told after the result card (the client queues the moments behind the reveal).
+	local news = PlayerData.newNews()
+	PlayerData.recordOutcome(data, news, outcome, false)
+	settleProgress(player, data, news)
 	-- Other players hear the reveal from the cauldron (an Epic one faintly, everywhere).
 	local info = Catalog.Results[outcome.resultId]
 	local rarity = if info then info.rarity else "Common"
@@ -307,6 +342,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 	end
 	local payload: any = CraftResult.build(outcome, data.discovered, serverFirsts)
 	payload.mixEffect = data.wearing.MixEffect -- the cauldron burst in the player's Mix Effect
+	payload.shiny = outcome.shiny == true
 	remotes.BrewResult:FireClient(player, payload)
 	if outcome.autoEquipped then
 		applyEquipVisual(player, data) -- a new pet in an empty Follower slot appears right away
@@ -342,8 +378,8 @@ local function onBrew(player: Player, data: Data, slotA: any, slotB: any)
 	-- Room freed in the bag: Ingredient Pack leftovers come in now.
 	PlayerData.drainStash(data)
 	-- Each player has their own brew, so many players can use the cauldron at once.
-	local duration =
-		PlayerData.getBrewDuration(if Monetization.hasQuickBrew(player) then Products.QUICK_BREW.speedMultiplier else 1)
+	-- Fast Mix upgrade and Quick Cauldron pass: together at most half the time (G16).
+	local duration = PlayerData.brewSeconds(data, Monetization.hasQuickBrew(player))
 	activeBrews[player] = { id = pending.id, endsAt = os.clock() + duration }
 	refreshCauldron()
 	sendState(player, data)
@@ -360,6 +396,9 @@ local function grantEgg(player: Player, data: Data, position: Vector3?)
 	if not outcome then
 		return
 	end
+	local news = PlayerData.newNews()
+	PlayerData.recordOutcome(data, news, outcome, true)
+	settleProgress(player, data, news)
 	local payload: any = CraftResult.build(outcome, data.discovered, serverFirsts)
 	payload.position = position
 	remotes.EggBroken:FireClient(player, payload)
@@ -393,6 +432,11 @@ local function onBreakEgg(player: Player, data: Data)
 	if not data.pendingEgg or not egg then
 		return
 	end
+	-- Eggs only land in open zones; an egg in a closed one (old save) cannot be broken there.
+	if not PlayerData.isZoneIndexOpen(data, data.pendingEgg.zone) then
+		notify(player, "ZoneLocked")
+		return
+	end
 	if not isNear(player, egg.Position) then
 		notify(player, "TooFar")
 		return
@@ -418,6 +462,7 @@ local function onSell(player: Player, data: Data, resultId: any)
 		return
 	end
 	Analytics.sell(player, resultId, value)
+	recordAction(player, data, "sell")
 	if wasWearing.Follower ~= data.wearing.Follower or wasWearing.Hand ~= data.wearing.Hand then
 		applyEquipVisual(player, data)
 	end
@@ -443,6 +488,22 @@ local function onBuyCosmetic(player: Player, data: Data, itemId: any)
 	else
 		local item = Products.get(itemId)
 		notify(player, err, if item then { price = item.price } else nil)
+	end
+	sendState(player, data)
+end
+
+local function onBuyUpgrade(player: Player, data: Data, kind: any)
+	local tier = if Progression.isUpgrade(kind) then (data.progress.upgrades :: any)[kind] else 0
+	local ok, err = PlayerData.buyUpgrade(data, kind)
+	if ok then
+		Analytics.purchase(player, "Upgrade_" .. tostring(kind), Progression.upgradePrice(kind, tier) or 0)
+		notify(player, "UpgradeBought", { upgrade = kind })
+	else
+		notify(
+			player,
+			err,
+			if Progression.isUpgrade(kind) then { price = Progression.upgradePrice(kind, tier) } else nil
+		)
 	end
 	sendState(player, data)
 end
@@ -475,14 +536,18 @@ local function onLoaded(player: Player, data: Data)
 	-- waiting for room arrive now.
 	local unlocked = PlayerData.unlockAchievements(data)
 	PlayerData.drainStash(data)
+	-- Zones an old save reaches open quietly (no cinematic); goals fill up.
+	PlayerData.settle(data, PlayerData.newNews(), math.random())
+	player:SetAttribute("MixerLevel", data.progress.level)
 	sendState(player, data)
 	task.delay(3, notifyUnlocked, player, unlocked)
 	-- Filter the display name now (it yields once), so announcements later never wait on it.
 	task.spawn(TextFilter.playerName, player)
-	-- A Mystery Egg from last time lands again, or opens right away if it is old.
+	-- A Mystery Egg from last time lands again, or opens right away if it is old (or if it lies
+	-- in a zone that is not open: saves from before the zone locks).
 	local egg = data.pendingEgg
 	if egg then
-		if EggHunt.isExpired(egg, os.time()) then
+		if EggHunt.isExpired(egg, os.time()) or not PlayerData.isZoneIndexOpen(data, egg.zone) then
 			task.delay(4, function()
 				if DataService.getData(player) == data and data.pendingEgg == egg then
 					grantEgg(player, data, nil)
@@ -523,6 +588,7 @@ function GameService.start()
 	bind(Config.Remotes.BuyCosmetic, onBuyCosmetic)
 	bind(Config.Remotes.SetReduceEffects, onSetReduceEffects)
 	bind(Config.Remotes.BoutiqueEvent, onBoutiqueEvent)
+	bind(Config.Remotes.BuyUpgrade, onBuyUpgrade)
 	Monetization.start({
 		onGranted = function(player: Player, key: string)
 			local data = DataService.getData(player)

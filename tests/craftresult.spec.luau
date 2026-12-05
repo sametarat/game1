@@ -15,6 +15,7 @@ return T.describe("CraftResult", function()
 	T.it("a new Common discovery: new for the player, first on the server, book % after it", function()
 		local firsts = CraftResult.newServerFirsts()
 		local d = PlayerData.newTemplate()
+		d.progress.unlockedZones.SlimeLab = true -- past the first-lock help (G16)
 		d.stats.totalMixes = 3
 		local outcome = brew(d, "Kitten", "Plushie") -- PlushKitty, Common
 		local p = CraftResult.build(outcome, d.discovered, firsts)
@@ -46,6 +47,7 @@ return T.describe("CraftResult", function()
 	T.it("a known recipe is neither new nor first and pays nothing", function()
 		local firsts = CraftResult.newServerFirsts()
 		local d = PlayerData.newTemplate()
+		d.progress.unlockedZones.SlimeLab = true -- past the first-lock help (G16)
 		d.stats.totalMixes = 3
 		CraftResult.build(brew(d, "Kitten", "Plushie"), d.discovered, firsts)
 		local again = CraftResult.build(brew(d, "Kitten", "Plushie"), d.discovered, firsts)
@@ -57,6 +59,7 @@ return T.describe("CraftResult", function()
 	T.it("Gloop is flagged and never claims a server first", function()
 		local firsts = CraftResult.newServerFirsts()
 		local d = PlayerData.newTemplate()
+		d.progress.unlockedZones.SlimeLab = true -- past the first-lock help (G16)
 		d.stats.totalMixes = 3
 		local p = CraftResult.build(brew(d, "BubbleTea", "DinoEgg"), d.discovered, firsts)
 		T.expectTrue(p.isGloop)
@@ -67,6 +70,7 @@ return T.describe("CraftResult", function()
 	T.it("a broken Mystery Egg reports its discovery the same way", function()
 		local firsts = CraftResult.newServerFirsts()
 		local d = PlayerData.newTemplate()
+		d.progress.unlockedZones.SlimeLab = true -- past the first-lock help (G16)
 		d.stats.totalMixes = 3
 		local hunt = brew(d, "Kitten", "Rocket") -- AstroKitty, Rare -> egg
 		T.expectTrue(hunt.egg ~= nil)

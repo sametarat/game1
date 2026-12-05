@@ -28,7 +28,11 @@ local Slots: typeof(require(game.ReplicatedStorage.Shared.Slots)) = if script
 local Products: typeof(require(game.ReplicatedStorage.Shared.Products)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.Products)
 	else (require :: any)("../shared/Products")
+local Progression: typeof(require(game.ReplicatedStorage.Shared.Progression)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.Progression)
+	else (require :: any)("../shared/Progression")
 local RecipeBook = if script then require(script.Parent.RecipeBook) else require("./RecipeBook")
+local Goals = if script then require(script.Parent.Goals) else require("./Goals")
 local EggHunt = if script then require(script.Parent.EggHunt) else require("./EggHunt")
 
 local PlayerData = {}
@@ -56,6 +60,31 @@ export type Stats = {
 	eggsBroken: number,
 }
 
+-- Same shape as Goals.Goal (see the note on PendingEgg).
+export type Goal = { id: string, kind: string, param: string?, target: number, have: number }
+
+-- Progression (G16, Shared.Progression): Mixer Level, zone locks, goals, upgrades, Shiny.
+export type Progress = {
+	xp: number,
+	level: number, -- always Progression.levelFor(xp); stored for readability
+	unlockedZones: { [string]: boolean },
+	goals: { Goal },
+	upgrades: { fastMix: number, bigBag: number },
+	shinyFound: { [string]: boolean }, -- result id -> true
+}
+
+-- A finished goal and the coins it paid (for the client's "Goal done!" moment).
+export type GoalDone = { id: string, kind: string, param: string?, coins: number }
+
+-- What one action changed in the progression, for the client's moments (level up, zone open).
+export type ProgressNews = {
+	xp: number,
+	coins: number,
+	levelUps: { number },
+	zones: { string },
+	goalsDone: { GoalDone },
+}
+
 export type Data = {
 	coins: number,
 	inventory: { string },
@@ -74,6 +103,7 @@ export type Data = {
 	pendingEgg: PendingEgg?, -- a Rare/Epic discovery waiting to be found and broken
 	introSeen: boolean, -- the first-visit curiosity tour has been shown (Shared.IntroTour)
 	secretSpots: { [string]: boolean }, -- Hidden Discovery Spots collected ("Pearl:3" -> true)
+	progress: Progress,
 }
 
 export type BrewOutcome = {
@@ -85,7 +115,12 @@ export type BrewOutcome = {
 	egg: PendingEgg?, -- set when the result became a Mystery Egg (nothing granted yet)
 	autoEquipped: boolean?, -- a pet that went into the empty Follower slot by itself
 	unlocked: { string }?, -- achievement items unlocked by this result
+	shiny: boolean?, -- the Shiny version (end game, Progression.isShiny)
 }
+
+local function isCount(value: unknown): boolean
+	return type(value) == "number" and value == value and value >= 0 and value ~= math.huge
+end
 
 function PlayerData.newTemplate(): Data
 	return {
@@ -105,11 +140,66 @@ function PlayerData.newTemplate(): Data
 		volumes = SoundCatalog.sanitizeVolumes(nil),
 		introSeen = false,
 		secretSpots = {},
+		progress = PlayerData.newProgress(),
 	}
 end
 
-local function isCount(value: unknown): boolean
-	return type(value) == "number" and value == value and value >= 0 and value ~= math.huge
+function PlayerData.newProgress(): Progress
+	return {
+		xp = 0,
+		level = 1,
+		unlockedZones = { [Progression.START_ZONE] = true },
+		goals = {},
+		upgrades = { fastMix = 0, bigBag = 0 },
+		shinyFound = {},
+	}
+end
+
+-- The player's bag size (Big Bag upgrade).
+function PlayerData.bagSize(data: Data): number
+	return Progression.bagSize(data.progress.upgrades.bigBag)
+end
+
+local function countKeys(t: { [any]: any }): number
+	local n = 0
+	for _ in t do
+		n += 1
+	end
+	return n
+end
+
+-- Repairs the progression part. Old saves without it (before G16): zones open by their
+-- discovery count, so nobody loses a place they could already reach by that rule.
+local function sanitizeProgress(data: Data)
+	local raw: any = if type(data.progress) == "table" then data.progress else {}
+	local p = PlayerData.newProgress()
+	p.xp = if isCount(raw.xp) then math.floor(raw.xp) else 0
+	p.level = Progression.levelFor(p.xp)
+	if type(raw.unlockedZones) == "table" then
+		for zone, value in raw.unlockedZones do
+			if value == true and Progression.ZONE_UNLOCKS[zone] then
+				p.unlockedZones[zone] = true
+			end
+		end
+	end
+	Progression.unlockReached(p.unlockedZones, countKeys(data.discovered))
+	p.goals = Goals.sanitize(raw.goals)
+	if type(raw.upgrades) == "table" then
+		for _, kind in { "fastMix", "bigBag" } do
+			local tier = raw.upgrades[kind]
+			if isCount(tier) then
+				(p.upgrades :: any)[kind] = math.min(math.floor(tier), Progression.maxTier(kind))
+			end
+		end
+	end
+	if type(raw.shinyFound) == "table" then
+		for id, value in raw.shinyFound do
+			if value == true and Catalog.isResult(id) and id ~= Catalog.GLOOP then
+				p.shinyFound[id] = true
+			end
+		end
+	end
+	data.progress = p
 end
 
 -- True if the player has this item: a boutique item they own, or a result in their collection.
@@ -126,7 +216,6 @@ end
 -- Repairs loaded data in place so later code can trust its shape (old versions, bugs, manual edits).
 function PlayerData.sanitize(data: Data)
 	data.coins = if isCount(data.coins) then math.floor(data.coins) else Config.STARTING_COINS
-	data.inventory = Inventory.sanitize(data.inventory)
 
 	local collection = {}
 	if type(data.collection) == "table" then
@@ -147,6 +236,8 @@ function PlayerData.sanitize(data: Data)
 		end
 	end
 	data.discovered = discovered
+	sanitizeProgress(data)
+	data.inventory = Inventory.sanitize(data.inventory, PlayerData.bagSize(data))
 
 	local owned = {}
 	if type(data.owned) == "table" then
@@ -269,10 +360,13 @@ function PlayerData.collectIngredient(data: Data, ingredientId: unknown): (boole
 	if not Catalog.isIngredient(ingredientId) then
 		return false, "InvalidIngredient"
 	end
-	if Inventory.isFull(data.inventory) then
+	if not Progression.isIngredientOpen(ingredientId :: string, data.progress.unlockedZones) then
+		return false, "ZoneLocked"
+	end
+	if Inventory.isFull(data.inventory, PlayerData.bagSize(data)) then
 		return false, "InventoryFull"
 	end
-	Inventory.add(data.inventory, ingredientId)
+	Inventory.add(data.inventory, ingredientId, PlayerData.bagSize(data))
 	return true, nil
 end
 
@@ -283,14 +377,17 @@ function PlayerData.collectSecret(data: Data, elementId: unknown, index: unknown
 	if not Catalog.isElement(elementId) then
 		return nil, "InvalidSecret"
 	end
-	if Inventory.isFull(data.inventory) then
+	if not Progression.isIngredientOpen(elementId :: string, data.progress.unlockedZones) then
+		return nil, "ZoneLocked"
+	end
+	if Inventory.isFull(data.inventory, PlayerData.bagSize(data)) then
 		return nil, "InventoryFull"
 	end
 	local result, err = SecretSpots.collect(data.secretSpots, elementId, index)
 	if not result then
 		return nil, err
 	end
-	Inventory.add(data.inventory, elementId)
+	Inventory.add(data.inventory, elementId, PlayerData.bagSize(data))
 	return result, nil
 end
 
@@ -299,7 +396,10 @@ function PlayerData.buyIngredient(data: Data, ingredientId: unknown): (boolean, 
 	if not Catalog.isShopIngredient(ingredientId) then
 		return false, "InvalidIngredient"
 	end
-	if Inventory.isFull(data.inventory) then
+	if not Progression.isIngredientOpen(ingredientId :: string, data.progress.unlockedZones) then
+		return false, "ZoneLocked"
+	end
+	if Inventory.isFull(data.inventory, PlayerData.bagSize(data)) then
 		return false, "InventoryFull"
 	end
 	local price = Catalog.IngredientInfo[ingredientId :: string].price
@@ -307,7 +407,7 @@ function PlayerData.buyIngredient(data: Data, ingredientId: unknown): (boolean, 
 		return false, "NotEnoughCoins"
 	end
 	data.coins -= price
-	Inventory.add(data.inventory, ingredientId)
+	Inventory.add(data.inventory, ingredientId, PlayerData.bagSize(data))
 	return true, nil
 end
 
@@ -318,6 +418,12 @@ function PlayerData.getBrewDuration(speedMultiplier: number?): number
 		mult = 1
 	end
 	return Config.BREW_SECONDS / mult
+end
+
+-- Seconds this player's brew takes: Fast Mix upgrade and Quick Cauldron pass, together at
+-- most halved (Progression.brewFactor).
+function PlayerData.brewSeconds(data: Data, hasPass: boolean): number
+	return Config.BREW_SECONDS * Progression.brewFactor(data.progress.upgrades.fastMix, hasPass)
 end
 
 -- Starts a brew: removes both ingredients and records the pending brew in the same step,
@@ -359,16 +465,31 @@ function PlayerData.finishBrew(
 	local resultId, recipeKey = RecipeBook.mix(pending.a, pending.b)
 	if not resultId then
 		-- Cannot happen after sanitize, but never crash or lose data over it: refund.
-		Inventory.add(data.inventory, pending.a)
-		Inventory.add(data.inventory, pending.b)
+		Inventory.add(data.inventory, pending.a, PlayerData.bagSize(data))
+		Inventory.add(data.inventory, pending.b, PlayerData.bagSize(data))
 		return nil
 	end
 
 	-- The very first brew is never Gloop: it becomes a real recipe containing the first ingredient.
 	-- The Discovery Book records that recipe's real ingredients, so it never shows wrong info.
+	-- The very first brew is always helped (as before G16); then, until the first zone lock opens,
+	-- a Gloop or an already known result also becomes a new
+	-- recipe with one of the two ingredients (open ingredients only), so the first lock always
+	-- opens within a few brews.
 	local beginnersLuck = false
-	if data.stats.totalMixes == 0 and recipeKey == nil then
-		local luckyId, luckyKey = RecipeBook.getBeginnerRecipe(pending.a, pending.b)
+	local helping = data.stats.totalMixes == 0 or not data.progress.unlockedZones[Progression.FIRST_LOCK]
+	if helping and (recipeKey == nil or data.discovered[recipeKey]) then
+		local open = data.progress.unlockedZones
+		local luckyId, luckyKey = RecipeBook.getHelpRecipe(pending.a, pending.b, function(key)
+			local x, y = Catalog.parseKey(key)
+			return not data.discovered[key]
+				and x ~= nil
+				and y ~= nil
+				and Progression.isIngredientOpen(x, open)
+				and Progression.isIngredientOpen(y, open)
+				and not Catalog.isElement(x)
+				and not Catalog.isElement(y)
+		end)
 		if luckyId and luckyKey then
 			resultId, recipeKey = luckyId, luckyKey
 			beginnersLuck = true
@@ -384,7 +505,7 @@ function PlayerData.finishBrew(
 		and EggHunt.isEligible(resultId, true, mixesBefore)
 	then
 		local r = rolls or { 0.5, 0.5 }
-		local zone, spot = EggHunt.pickSpot(recipeKey, r[1], r[2], occupied)
+		local zone, spot = EggHunt.pickSpot(recipeKey, r[1], r[2], occupied, PlayerData.openZoneIndexes(data))
 		local egg: PendingEgg = {
 			resultId = resultId,
 			recipeKey = recipeKey,
@@ -402,6 +523,16 @@ function PlayerData.finishBrew(
 			beginnersLuck = false,
 			egg = egg,
 		}
+	end
+
+	-- End game: once every recipe is found, a recipe can come out Shiny (free play only).
+	local shiny = false
+	if recipeKey and data.discovered[recipeKey] then
+		local roll = if rolls and rolls[3] then rolls[3] else 1
+		shiny = Progression.isShiny(PlayerData.allFound(data), true, roll)
+		if shiny then
+			data.progress.shinyFound[resultId] = true
+		end
 	end
 
 	data.collection[resultId] = (data.collection[resultId] or 0) + 1
@@ -433,6 +564,7 @@ function PlayerData.finishBrew(
 		beginnersLuck = beginnersLuck,
 		autoEquipped = autoEquipped,
 		unlocked = PlayerData.unlockAchievements(data),
+		shiny = shiny,
 	}
 end
 
@@ -530,6 +662,9 @@ function PlayerData.buyWithCoins(data: Data, itemId: unknown): (boolean, string?
 	if data.owned[item.id] then
 		return false, "AlreadyOwned"
 	end
+	if data.progress.level < Progression.itemLevel(item.id) then
+		return false, "LevelLocked"
+	end
 	if data.coins < item.price then
 		return false, "NotEnoughCoins"
 	end
@@ -541,8 +676,9 @@ end
 -- Moves stashed ingredients into the bag while there is room. Returns how many moved.
 function PlayerData.drainStash(data: Data): number
 	local moved = 0
-	while #data.stash > 0 and not Inventory.isFull(data.inventory) do
-		Inventory.add(data.inventory, table.remove(data.stash, 1) :: string)
+	local capacity = PlayerData.bagSize(data)
+	while #data.stash > 0 and not Inventory.isFull(data.inventory, capacity) do
+		Inventory.add(data.inventory, table.remove(data.stash, 1) :: string, capacity)
 		moved += 1
 	end
 	return moved
@@ -660,6 +796,145 @@ end
 -- Reveals only what this player already knows: their own discoveries (key -> result), sell
 -- values of results they own, and the total recipe count. The recipe table stays on the server.
 -- The shape matches Shared.ClientState (the client-side type).
+-------------------------------------------------------------------------------- progression (G16)
+
+-- True once every recipe is in the Discovery Book (Shiny results become possible).
+function PlayerData.allFound(data: Data): boolean
+	return countKeys(data.discovered) >= RecipeBook.getRecipeCount()
+end
+
+-- Map zone indexes (MapLayout.Zones order) the player has open, for Mystery Egg spots.
+function PlayerData.openZoneIndexes(data: Data): { [number]: boolean }
+	local open = {}
+	for index, zone in EggHunt.zoneList() do
+		if Progression.isZoneOpen(data.progress.unlockedZones, zone.id) then
+			open[index] = true
+		end
+	end
+	return open
+end
+
+function PlayerData.isZoneIndexOpen(data: Data, index: number): boolean
+	local zone = EggHunt.zoneList()[index]
+	return zone ~= nil and Progression.isZoneOpen(data.progress.unlockedZones, zone.id)
+end
+
+function PlayerData.newNews(): ProgressNews
+	return { xp = 0, coins = 0, levelUps = {}, zones = {}, goalsDone = {} }
+end
+
+local ACTION_XP: { [string]: number } = {
+	mix = Progression.XP.mix,
+	discover = Progression.XP.discovery,
+	egg = Progression.XP.egg,
+}
+
+local function addXp(data: Data, news: ProgressNews, amount: number)
+	if amount <= 0 then
+		return
+	end
+	local p = data.progress
+	local before = p.level
+	p.xp += amount
+	news.xp += amount
+	p.level = Progression.levelFor(p.xp)
+	for level = before + 1, p.level do
+		table.insert(news.levelUps, level)
+		local coins = Progression.levelCoins(level)
+		addCoins(data, coins)
+		news.coins += coins
+	end
+end
+
+-- Counts one action: its XP and the goals it moves. Completed goals pay coins and XP.
+-- Kinds: mix, discover (param rarity), rarity (param rarity), egg, collect, sell, unlock (param zone).
+function PlayerData.record(data: Data, news: ProgressNews, kind: string, param: string?, amount: number?)
+	addXp(data, news, (ACTION_XP[kind] or 0) * (amount or 1))
+	for _, goal in Goals.record(data.progress.goals :: any, kind, param, amount) do
+		local coins = Goals.coinsFor(goal.id)
+		table.insert(news.goalsDone, { id = goal.id, kind = goal.kind, param = goal.param, coins = coins })
+		addCoins(data, coins)
+		news.coins += coins
+		addXp(data, news, Progression.XP.goal)
+	end
+end
+
+-- Opens the zones the discovery count now reaches (counting "unlock" goals), drops goals that
+-- can no longer be done and refills the goal list. `roll` in [0, 1) varies the new goals.
+function PlayerData.settle(data: Data, news: ProgressNews, roll: number?)
+	local p = data.progress
+	for _, zone in Progression.unlockReached(p.unlockedZones, countKeys(data.discovered)) do
+		table.insert(news.zones, zone)
+		PlayerData.record(data, news, "unlock", zone)
+	end
+	local context = Goals.context(data.discovered, p.unlockedZones, data.stats.totalMixes)
+	Goals.prune(p.goals :: any, context)
+	Goals.fill(p.goals :: any, context, roll or 0)
+end
+
+-- Records what a finished brew or a broken egg did. `fromEgg`: the result came out of an egg
+-- (the brew itself was counted when it ended).
+function PlayerData.recordOutcome(data: Data, news: ProgressNews, outcome: BrewOutcome, fromEgg: boolean)
+	if fromEgg then
+		PlayerData.record(data, news, "egg")
+	else
+		PlayerData.record(data, news, "mix")
+	end
+	if outcome.egg then
+		return -- nothing found yet: the egg still has to be broken
+	end
+	local info = Catalog.Results[outcome.resultId]
+	local rarity = if info then info.rarity else nil
+	if outcome.isNewDiscovery then
+		PlayerData.record(data, news, "discover", rarity)
+	end
+	if rarity and outcome.recipeKey then
+		PlayerData.record(data, news, "rarity", rarity)
+	end
+end
+
+-- Buys the next tier of a cauldron upgrade with coins (client input, validated here).
+function PlayerData.buyUpgrade(data: Data, kind: unknown): (boolean, string?)
+	if not Progression.isUpgrade(kind) then
+		return false, "NotForSale"
+	end
+	local upgrades = data.progress.upgrades :: any
+	local tier = upgrades[kind :: string]
+	local price = Progression.upgradePrice(kind :: string, tier)
+	if not price then
+		return false, "AlreadyOwned"
+	end
+	if data.coins < price then
+		return false, "NotEnoughCoins"
+	end
+	data.coins -= price
+	upgrades[kind :: string] = tier + 1
+	return true, nil
+end
+
+-- What the client shows about progression.
+function PlayerData.progressState(data: Data)
+	local p = data.progress
+	local level, into, need = Progression.levelProgress(p.xp)
+	local goals = {}
+	for _, g in p.goals do
+		table.insert(goals, { id = g.id, kind = g.kind, param = g.param, target = g.target, have = g.have })
+	end
+	return {
+		xp = p.xp,
+		level = level,
+		into = into,
+		need = need,
+		unlockedZones = table.clone(p.unlockedZones),
+		goals = goals,
+		upgrades = table.clone(p.upgrades),
+		shinyFound = table.clone(p.shinyFound),
+		bagSize = PlayerData.bagSize(data),
+		allFound = PlayerData.allFound(data),
+		discoveries = countKeys(data.discovered),
+	}
+end
+
 function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 	local discovered: { [string]: string } = {}
 	for key in data.discovered do
@@ -676,7 +951,12 @@ function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 	-- Sent only before the first brew, so it reveals very little.
 	local guidePartners: { string } = {}
 	if data.stats.totalMixes == 0 and #data.inventory >= 1 then
-		guidePartners = RecipeBook.getPartners(data.inventory[1])
+		-- Only partners from open zones: the guide must never lead to a lock fence (G16).
+		for _, id in RecipeBook.getPartners(data.inventory[1]) do
+			if Progression.isIngredientOpen(id, data.progress.unlockedZones) then
+				table.insert(guidePartners, id)
+			end
+		end
 	end
 	return {
 		coins = data.coins,
@@ -700,6 +980,7 @@ function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 		hasEgg = data.pendingEgg ~= nil,
 		introSeen = data.introSeen,
 		secretSpots = table.clone(data.secretSpots),
+		progress = PlayerData.progressState(data),
 	}
 end
 

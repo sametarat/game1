@@ -13,6 +13,10 @@ Funnel.STEPS = {
 	"FirstMix",
 	"FirstDiscovery",
 	"SecondMix",
+	-- G16: progression milestones (measured at the first release).
+	"FirstUnlock",
+	"Level5",
+	"Level10",
 }
 
 -- Boutique funnel (G12): one session per boutique visit, logged with LogFunnelStepEvent.

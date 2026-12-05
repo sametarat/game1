@@ -1,0 +1,524 @@
+--!strict
+-- Progression on screen (G16): the thin XP bar with the Mixer Level at the top, the 3 goals at
+-- the right edge, the level / upgrades panel, level badges over every player's head and the
+-- short moments (goal done, level up, zone opened). Display only: the server decides XP, goals,
+-- levels and upgrades (PlayerData); this file only shows them and sends upgrade requests.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local ClientStateTypes = require(ReplicatedStorage.Shared.ClientState)
+local Progression = require(ReplicatedStorage.Shared.Progression)
+local L = require(script.Parent.L)
+local Sfx = require(script.Parent.Sfx)
+local Ui = require(script.Parent.Ui)
+
+type ClientState = ClientStateTypes.ClientState
+
+local ProgressView = {}
+
+local GOLD = Color3.fromRGB(255, 200, 40)
+local XP_COLOR = Color3.fromRGB(120, 210, 255)
+local GOALS_OPEN_SECONDS = 10 * 60 -- on phones the goal list stays open this long, then folds
+local BADGE_DISTANCE = 60
+
+-- Icon per goal kind (emoji, no words).
+local GOAL_ICONS: { [string]: string } = {
+	collect = "🧺",
+	mix = "🧪",
+	discover = "🔍",
+	rarity = "💎",
+	egg = "🥚",
+	sell = "💰",
+	unlock = "🔓",
+}
+
+export type Options = {
+	isBusy: () -> boolean, -- a reveal / result card is on screen: moments wait
+	onBuyUpgrade: (kind: string) -> (),
+	playUnlock: (zone: string, done: () -> ()) -> (), -- Client.ZoneGatesView cinematic
+}
+
+export type News = {
+	xp: number,
+	coins: number,
+	levelUps: { number },
+	zones: { string },
+	goalsDone: { { id: string, kind: string, param: string?, coins: number } },
+}
+
+function ProgressView.create(options: Options)
+	local player = Players.LocalPlayer
+	local state: ClientState? = nil
+	local startedAt = os.clock()
+
+	local gui = Ui.make("ScreenGui", {
+		Name = "MixProgress",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 2,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+	Ui.bindScale(Ui.make("UIScale", { Parent = gui }))
+
+	------------------------------------------------------------------ XP bar
+	local bar = Ui.button({
+		Size = UDim2.fromOffset(220, 26),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 6),
+		Text = "",
+		BackgroundColor3 = Ui.Colors.panel,
+		Parent = gui,
+	})
+	bar.BackgroundTransparency = 0.15
+	Ui.corner(bar, 13)
+	local fill = Ui.make("Frame", {
+		Size = UDim2.new(0, 0, 1, -8),
+		Position = UDim2.fromOffset(62, 4),
+		BackgroundColor3 = XP_COLOR,
+		Parent = bar,
+	})
+	Ui.corner(fill, 9)
+	local track = UDim2.new(1, -70, 1, -8) -- full size of the fill
+	local levelLabel = Ui.label({
+		Size = UDim2.new(0, 58, 1, 0),
+		Position = UDim2.fromOffset(4, 0),
+		Text = "",
+		TextColor3 = GOLD,
+		MaxTextSize = 18,
+		Parent = bar,
+	})
+	local xpLabel = Ui.label({
+		Size = UDim2.new(1, -70, 1, 0),
+		Position = UDim2.fromOffset(62, 0),
+		Text = "",
+		MaxTextSize = 13,
+		ZIndex = 3,
+		Parent = bar,
+	})
+
+	------------------------------------------------------------------ goals
+	local goalsFrame = Ui.make("Frame", {
+		Size = UDim2.fromOffset(200, 156),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -8, 0.36, 0),
+		BackgroundColor3 = Ui.Colors.panel,
+		BackgroundTransparency = 0.2,
+		Parent = gui,
+	})
+	Ui.corner(goalsFrame, 12)
+	local goalsHeader = Ui.button({
+		Size = UDim2.new(1, 0, 0, 32),
+		Text = "",
+		BackgroundColor3 = Ui.Colors.panelLight,
+		MaxTextSize = 18,
+		Parent = goalsFrame,
+	})
+	Ui.corner(goalsHeader, 12)
+	local goalRows: { Frame } = {}
+	for i = 1, 3 do
+		local row = Ui.make("Frame", {
+			Size = UDim2.new(1, -8, 0, 36),
+			Position = UDim2.fromOffset(4, 36 + (i - 1) * 40),
+			BackgroundColor3 = Ui.Colors.panelLight,
+			BackgroundTransparency = 0.3,
+			Parent = goalsFrame,
+		})
+		Ui.corner(row, 8)
+		Ui.label({ Name = "Icon", Size = UDim2.fromOffset(30, 36), Text = "", MaxTextSize = 20, Parent = row })
+		Ui.label({
+			Name = "Text",
+			Size = UDim2.new(1, -78, 1, 0),
+			Position = UDim2.fromOffset(30, 0),
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextWrapped = true,
+			MaxTextSize = 14,
+			Parent = row,
+		})
+		Ui.label({
+			Name = "Count",
+			Size = UDim2.fromOffset(44, 36),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -2, 0, 0),
+			Text = "",
+			TextColor3 = GOLD,
+			MaxTextSize = 15,
+			Parent = row,
+		})
+		goalRows[i] = row
+	end
+	-- Phones fold the list after the first minutes; it opens with one tap on the header.
+	local goalsOpen = true
+	local userToggled = false
+	local function layoutGoals()
+		for _, row in goalRows do
+			row.Visible = goalsOpen
+		end
+		goalsFrame.Size = if goalsOpen then UDim2.fromOffset(200, 156) else UDim2.fromOffset(200, 32)
+		goalsHeader.Text = L.t("goals.title") .. (if goalsOpen then "  ▾" else "  ▸")
+	end
+	goalsHeader.Activated:Connect(function()
+		Sfx.play("ui.click")
+		userToggled = true
+		goalsOpen = not goalsOpen
+		layoutGoals()
+	end)
+	task.delay(GOALS_OPEN_SECONDS, function()
+		if UserInputService.TouchEnabled and not userToggled then
+			goalsOpen = false
+			layoutGoals()
+		end
+	end)
+	layoutGoals()
+
+	local function goalText(goal: ClientStateTypes.Goal): string
+		local zone = if goal.param and goal.kind == "unlock" then L.t("zone." .. goal.param) else ""
+		return L.t("goal." .. goal.id, { zone = zone })
+	end
+
+	------------------------------------------------------------------ level / upgrades panel
+	local panel = Ui.make("Frame", {
+		Size = UDim2.fromOffset(380, 300),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundColor3 = Ui.Colors.panel,
+		Visible = false,
+		ZIndex = 10,
+		Parent = gui,
+	})
+	Ui.corner(panel, 16)
+	local panelTitle = Ui.label({
+		Size = UDim2.new(1, -60, 0, 36),
+		Position = UDim2.fromOffset(12, 6),
+		Text = "",
+		TextColor3 = GOLD,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 24,
+		ZIndex = 11,
+		Parent = panel,
+	})
+	local closeButton = Ui.button({
+		Size = UDim2.fromOffset(44, 44),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -6, 0, 6),
+		Text = "✕",
+		BackgroundColor3 = Ui.Colors.bad,
+		ZIndex = 11,
+		Parent = panel,
+	})
+	local infoLines: { TextLabel } = {}
+	for i = 1, 4 do
+		infoLines[i] = Ui.label({
+			Size = UDim2.new(1, -24, 0, 20),
+			Position = UDim2.fromOffset(12, 40 + (i - 1) * 22),
+			Text = "",
+			TextColor3 = if i == 1 then Ui.Colors.text else Ui.Colors.textDim,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 16,
+			ZIndex = 11,
+			Parent = panel,
+		})
+	end
+	Ui.label({
+		Size = UDim2.new(1, -24, 0, 24),
+		Position = UDim2.fromOffset(12, 132),
+		Text = L.t("upgrade.title"),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 18,
+		ZIndex = 11,
+		Parent = panel,
+	})
+	type UpgradeRow = { name: TextLabel, desc: TextLabel, buy: TextButton }
+	local upgradeRows: { [string]: UpgradeRow } = {}
+	for i, kind in { "fastMix", "bigBag" } do
+		local row = Ui.make("Frame", {
+			Size = UDim2.new(1, -24, 0, 50),
+			Position = UDim2.fromOffset(12, 158 + (i - 1) * 56),
+			BackgroundColor3 = Ui.Colors.panelLight,
+			ZIndex = 11,
+			Parent = panel,
+		})
+		Ui.corner(row, 10)
+		local name = Ui.label({
+			Size = UDim2.new(1, -150, 0, 26),
+			Position = UDim2.fromOffset(8, 2),
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 16,
+			ZIndex = 12,
+			Parent = row,
+		})
+		local desc = Ui.label({
+			Size = UDim2.new(1, -150, 0, 20),
+			Position = UDim2.fromOffset(8, 27),
+			Text = "",
+			TextColor3 = Ui.Colors.textDim,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 13,
+			ZIndex = 12,
+			Parent = row,
+		})
+		local buy = Ui.button({
+			Size = UDim2.fromOffset(132, 40),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -6, 0.5, 0),
+			Text = "",
+			BackgroundColor3 = Ui.Colors.good,
+			MaxTextSize = 16,
+			ZIndex = 12,
+			Parent = row,
+		})
+		buy.Activated:Connect(function()
+			local s = state
+			if not s or not s.progress then
+				return
+			end
+			local tier = (s.progress.upgrades :: any)[kind] or 0
+			local price = Progression.upgradePrice(kind, tier)
+			if not price or s.coins < price then
+				Sfx.play("ui.boop")
+				return
+			end
+			Sfx.play("ui.click")
+			options.onBuyUpgrade(kind)
+		end)
+		upgradeRows[kind] = { name = name, desc = desc, buy = buy }
+	end
+	Ui.label({
+		Size = UDim2.new(1, -24, 0, 18),
+		Position = UDim2.fromOffset(12, 272),
+		Text = L.t("upgrade.passNote"),
+		TextColor3 = Ui.Colors.textDim,
+		MaxTextSize = 12,
+		ZIndex = 11,
+		Parent = panel,
+	})
+	bar.Activated:Connect(function()
+		Sfx.play(if panel.Visible then "ui.close" else "ui.open")
+		panel.Visible = not panel.Visible
+	end)
+	closeButton.Activated:Connect(function()
+		Sfx.play("ui.close")
+		panel.Visible = false
+	end)
+
+	------------------------------------------------------------------ banner (moments)
+	local banner = Ui.label({
+		Size = UDim2.fromOffset(360, 44),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 40),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = GOLD,
+		TextColor3 = Ui.Colors.panel,
+		Text = "",
+		Visible = false,
+		MaxTextSize = 24,
+		ZIndex = 8,
+		Parent = gui,
+	})
+	Ui.corner(banner, 22)
+	local bannerScale = Ui.make("UIScale", { Parent = banner })
+
+	local function showBanner(text: string, seconds: number)
+		banner.Text = text
+		banner.Visible = true
+		bannerScale.Scale = 0.6
+		TweenService:Create(bannerScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		task.wait(seconds)
+		banner.Visible = false
+	end
+
+	------------------------------------------------------------------ level badges
+	-- A small "⭐ 7" over every player's head, from the server's MixerLevel attribute.
+	local function badgeFor(other: Player)
+		local function attach(character: Model)
+			local head = character:WaitForChild("Head", 10) :: BasePart?
+			if not head then
+				return
+			end
+			local badge = Ui.make("BillboardGui", {
+				Name = "LevelBadge",
+				Size = UDim2.fromOffset(56, 24),
+				StudsOffset = Vector3.new(0, 2.9, 0),
+				MaxDistance = BADGE_DISTANCE,
+				AlwaysOnTop = false,
+				Adornee = head,
+				Parent = head,
+			})
+			local label = Ui.label({
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 0.25,
+				BackgroundColor3 = Ui.Colors.panel,
+				TextColor3 = GOLD,
+				Text = "",
+				MaxTextSize = 18,
+				Parent = badge,
+			})
+			Ui.corner(label, 12)
+			local function update()
+				local level = other:GetAttribute("MixerLevel")
+				label.Text = if type(level) == "number" then "⭐ " .. level else ""
+				badge.Enabled = type(level) == "number"
+			end
+			local conn = other:GetAttributeChangedSignal("MixerLevel"):Connect(update)
+			badge.Destroying:Once(function()
+				conn:Disconnect()
+			end)
+			update()
+		end
+		other.CharacterAdded:Connect(attach)
+		if other.Character then
+			task.spawn(attach, other.Character)
+		end
+	end
+	for _, other in Players:GetPlayers() do
+		badgeFor(other)
+	end
+	Players.PlayerAdded:Connect(badgeFor)
+
+	------------------------------------------------------------------ rendering
+	local function render()
+		local s = state
+		if not s or not s.progress then
+			return
+		end
+		local p = s.progress
+		levelLabel.Text = L.t("progress.level", { level = p.level })
+		local share = if p.need > 0 then math.clamp(p.into / p.need, 0, 1) else 1
+		TweenService:Create(fill, TweenInfo.new(0.4), {
+			Size = UDim2.new(track.X.Scale * share, track.X.Offset * share, track.Y.Scale, track.Y.Offset),
+		}):Play()
+		xpLabel.Text = if p.level >= Progression.MAX_LEVEL then "⭐" else p.into .. " / " .. p.need
+
+		for i, row in goalRows do
+			local goal = p.goals[i]
+			local icon = row:FindFirstChild("Icon") :: TextLabel
+			local text = row:FindFirstChild("Text") :: TextLabel
+			local count = row:FindFirstChild("Count") :: TextLabel
+			if goal then
+				icon.Text = GOAL_ICONS[goal.kind] or "⭐"
+				text.Text = goalText(goal)
+				count.Text = goal.have .. "/" .. goal.target
+			else
+				icon.Text, text.Text, count.Text = "", "", ""
+			end
+		end
+
+		panelTitle.Text = L.t("progress.panelTitle", { level = p.level })
+		infoLines[1].Text = L.t("progress.titleLine", { title = L.t(Progression.titleFor(p.level)) })
+		infoLines[2].Text = if p.level >= Progression.MAX_LEVEL
+			then L.t("progress.maxLine")
+			else L.t("progress.xpLine", { into = p.into, need = p.need })
+		infoLines[3].Text = if p.level >= Progression.MAX_LEVEL
+			then ""
+			else L.t("progress.nextReward", { coins = Progression.levelCoins(p.level + 1) })
+		local nextZone, need = Progression.nextLock(p.unlockedZones)
+		infoLines[4].Text = if nextZone
+			then L.t("progress.nextZone", { zone = L.t("zone." .. nextZone), need = need, have = p.discoveries })
+			else L.t("progress.allZones")
+
+		for kind, row in upgradeRows do
+			local tier = (p.upgrades :: any)[kind] or 0
+			local max = Progression.maxTier(kind)
+			local price = Progression.upgradePrice(kind, tier)
+			row.name.Text = L.t("upgrade." .. kind, { tier = tier, max = max })
+			if kind == "fastMix" then
+				local factor = Progression.UPGRADES.fastMix.factors[math.min(tier + 1, max)]
+				row.desc.Text = L.t("upgrade.fastMixDesc", { percent = math.floor(factor * 100 + 0.5) })
+			else
+				row.desc.Text = L.t("upgrade.bigBagDesc", { slots = Progression.bagSize(math.min(tier + 1, max)) })
+			end
+			if price then
+				row.buy.Text = L.t("upgrade.buy", { price = price })
+				row.buy.BackgroundColor3 = if s.coins >= price then Ui.Colors.good else Ui.Colors.slotEmpty
+			else
+				row.buy.Text = L.t("upgrade.max")
+				row.buy.BackgroundColor3 = Ui.Colors.slotEmpty
+			end
+		end
+	end
+
+	------------------------------------------------------------------ moments
+	local queue: { News } = {}
+	local running = false
+	local function waitQuiet()
+		local waited = 0
+		while options.isBusy() and waited < 15 do
+			waited += task.wait(0.25)
+		end
+	end
+	local function runQueue()
+		if running then
+			return
+		end
+		running = true
+		task.spawn(function()
+			while #queue > 0 do
+				local news = table.remove(queue, 1) :: News
+				waitQuiet()
+				for _, zone in news.zones do
+					local done = false
+					options.playUnlock(zone, function()
+						done = true
+					end)
+					local waited = 0
+					while not done and waited < 8 do
+						waited += task.wait(0.1)
+					end
+					Sfx.play("discovery.reward")
+					showBanner(L.t("progress.zoneOpened", { zone = L.t("zone." .. zone) }), 2.5)
+				end
+				for _, goal in news.goalsDone do
+					Sfx.play("coin.small")
+					showBanner(L.t("goals.done", { coins = goal.coins }) .. "  " .. goalText(goal :: any), 1.8)
+				end
+				for _, level in news.levelUps do
+					Sfx.play("rarity.Rare")
+					TweenService:Create(bar, TweenInfo.new(0.2), { BackgroundColor3 = GOLD }):Play()
+					task.delay(0.6, function()
+						TweenService:Create(bar, TweenInfo.new(0.6), { BackgroundColor3 = Ui.Colors.panel }):Play()
+					end)
+					showBanner(L.t("progress.levelUp", { level = level, coins = Progression.levelCoins(level) }), 2.2)
+					local title = Progression.titleFor(level)
+					if title ~= Progression.titleFor(level - 1) then
+						showBanner(L.t("progress.newTitle", { title = L.t(title) }), 2.2)
+					end
+				end
+			end
+			running = false
+		end)
+	end
+
+	local view = {}
+
+	function view.setState(newState: ClientState)
+		state = newState
+		render()
+	end
+
+	function view.onNews(news: News)
+		if type(news) ~= "table" then
+			return
+		end
+		if #news.zones == 0 and #news.goalsDone == 0 and #news.levelUps == 0 then
+			return -- XP only: the bar fills with the next state
+		end
+		table.insert(queue, news)
+		runQueue()
+	end
+
+	function view.setVisible(visible: boolean)
+		gui.Enabled = visible
+	end
+
+	function view.sessionSeconds(): number
+		return os.clock() - startedAt
+	end
+
+	return view
+end
+
+return ProgressView

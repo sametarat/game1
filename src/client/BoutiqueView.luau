@@ -22,6 +22,7 @@ local ClientStateTypes = require(ReplicatedStorage.Shared.ClientState)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
 local Products = require(ReplicatedStorage.Shared.Products)
+local Progression = require(ReplicatedStorage.Shared.Progression)
 local Slots = require(ReplicatedStorage.Shared.Slots)
 local L = require(script.Parent.L)
 local Sfx = require(script.Parent.Sfx)
@@ -884,6 +885,19 @@ function BoutiqueView.create(deps: Deps)
 			if p then
 				textOn(frame, 130, 30, L.t("boutique.progress", { have = p.have, need = p.need }), Ui.Colors.accent, 18)
 			end
+		elseif card.priceType == "coin" and s.progress ~= nil and s.progress.level < Progression.itemLevel(item.id) then
+			-- G16: some coin cosmetics open with the Mixer Level; the price is shown already.
+			textOn(frame, 92, 22, L.t("boutique.coins", { price = card.price }), COIN_COLOR, 18)
+			local b = bottomButton(
+				frame,
+				L.t("boutique.levelLocked", { level = Progression.itemLevel(item.id) }),
+				Ui.Colors.slotEmpty,
+				false
+			)
+			b.Activated:Connect(function()
+				Sfx.play("ui.boop")
+				deps.notice(L.t("notice.LevelLocked"))
+			end)
 		elseif card.priceType == "coin" then
 			textOn(frame, 92, 22, L.t("boutique.coins", { price = card.price }), COIN_COLOR, 18)
 			local affordable = card.affordable == true

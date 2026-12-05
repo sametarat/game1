@@ -8,8 +8,9 @@ local Inventory = {}
 
 Inventory.MAX_SLOTS = 10
 
-function Inventory.isFull(inventory: { string }): boolean
-	return #inventory >= Inventory.MAX_SLOTS
+-- `capacity` is the player's bag size (Big Bag upgrade, Shared.Progression); default MAX_SLOTS.
+function Inventory.isFull(inventory: { string }, capacity: number?): boolean
+	return #inventory >= (capacity or Inventory.MAX_SLOTS)
 end
 
 function Inventory.isValidSlot(inventory: { string }, slot: unknown): boolean
@@ -20,8 +21,8 @@ function Inventory.isValidSlot(inventory: { string }, slot: unknown): boolean
 	return slot == math.floor(slot) and slot >= 1 and slot <= #inventory
 end
 
-function Inventory.add(inventory: { string }, ingredientId: unknown): boolean
-	if not Catalog.isIngredient(ingredientId) or Inventory.isFull(inventory) then
+function Inventory.add(inventory: { string }, ingredientId: unknown, capacity: number?): boolean
+	if not Catalog.isIngredient(ingredientId) or Inventory.isFull(inventory, capacity) then
 		return false
 	end
 	table.insert(inventory, ingredientId :: string)
@@ -44,14 +45,14 @@ function Inventory.takePair(inventory: { string }, slotA: unknown, slotB: unknow
 	return itemA, itemB
 end
 
--- Returns a cleaned copy: only real ingredients, at most MAX_SLOTS.
-function Inventory.sanitize(inventory: unknown): { string }
+-- Returns a cleaned copy: only real ingredients, at most `capacity` (default MAX_SLOTS).
+function Inventory.sanitize(inventory: unknown, capacity: number?): { string }
 	local clean = {}
 	if type(inventory) ~= "table" then
 		return clean
 	end
 	for _, item in ipairs(inventory :: { any }) do
-		if #clean >= Inventory.MAX_SLOTS then
+		if #clean >= (capacity or Inventory.MAX_SLOTS) then
 			break
 		end
 		if Catalog.isIngredient(item) then

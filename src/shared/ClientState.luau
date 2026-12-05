@@ -23,6 +23,23 @@ export type ClientState = {
 	hasEgg: boolean, -- a Mystery Egg is waiting somewhere on the map (mixing is paused)
 	introSeen: boolean, -- first-visit tour already shown
 	secretSpots: { [string]: boolean }, -- Hidden Discovery Spots this player collected ("Pearl:3")
+	progress: Progress, -- G16 (PlayerData.progressState)
+}
+
+export type Goal = { id: string, kind: string, param: string?, target: number, have: number }
+
+export type Progress = {
+	xp: number,
+	level: number,
+	into: number, -- XP into this level
+	need: number, -- XP this level needs
+	unlockedZones: { [string]: boolean },
+	goals: { Goal },
+	upgrades: { fastMix: number, bigBag: number },
+	shinyFound: { [string]: boolean },
+	bagSize: number,
+	allFound: boolean,
+	discoveries: number,
 }
 
 return {}

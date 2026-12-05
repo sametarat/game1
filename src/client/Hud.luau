@@ -23,6 +23,7 @@ local SecretSpots = require(ReplicatedStorage.Shared.SecretSpots)
 local PanelGate = require(ReplicatedStorage.Shared.PanelGate)
 local PetEquip = require(ReplicatedStorage.Shared.PetEquip)
 local Slots = require(ReplicatedStorage.Shared.Slots)
+local Progression = require(ReplicatedStorage.Shared.Progression)
 local Sfx = require(script.Parent.Sfx)
 local L = require(script.Parent.L)
 local Ui = require(script.Parent.Ui)
@@ -200,6 +201,10 @@ function Hud.create(callbacks: Callbacks)
 	})
 
 	local slotButtons: { TextButton } = {}
+	-- The player's bag size (Big Bag upgrade); 10 until the state arrives.
+	local function bagSize(): number
+		return if state and state.progress then state.progress.bagSize else Inventory.MAX_SLOTS
+	end
 	local slotStrokes: { UIStroke } = {}
 
 	------------------------------------------------------------------ popups
@@ -517,6 +522,13 @@ function Hud.create(callbacks: Callbacks)
 		return row
 	end
 
+	-- An ingredient from a zone this player has not opened yet (G16): shown with a lock.
+	local function shopLocked(id: string): boolean
+		return state ~= nil
+			and state.progress ~= nil
+			and not Progression.isIngredientOpen(id, state.progress.unlockedZones)
+	end
+
 	-- Shop: fixed coin prices, always visible before buying.
 	local shopPanel, shopList = makePanel(L.t("shop.title"))
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = shopList })
@@ -551,6 +563,12 @@ function Hud.create(callbacks: Callbacks)
 		})
 		buy.Activated:Connect(function()
 			local coins = if state then state.coins else 0
+			if shopLocked(id) then
+				Sfx.play("ui.boop")
+				local zone = Progression.zoneOfIngredient(id) or ""
+				showNotice(L.t("notice.ZoneLockedShop", { zone = L.t("zone." .. zone) }))
+				return
+			end
 			if coins < info.price then
 				-- Not affordable: explain here; no empty request to the server.
 				Sfx.play("ui.boop")
@@ -754,7 +772,19 @@ function Hud.create(callbacks: Callbacks)
 		ZIndex = 5,
 		Parent = bookPanel,
 	})
-	local showingMap = false
+	-- Book pages: "recipes", "map" and (G16) "shiny"; the tab button names the next one.
+	local bookPage = "recipes"
+	local shinyList = bookList:Clone()
+	shinyList.Name = "ShinyList"
+	shinyList:ClearAllChildren()
+	shinyList.Visible = false
+	shinyList.Parent = bookPanel
+	Ui.make("UIGridLayout", {
+		CellSize = UDim2.new(0.5, -6, 0, 40),
+		CellPadding = UDim2.fromOffset(6, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = shinyList,
+	})
 
 	------------------------------------------------------------------ rendering
 	local function renderCauldronPanel()
@@ -781,8 +811,15 @@ function Hud.create(callbacks: Callbacks)
 
 	local function renderSlots()
 		local inventory = if state then state.inventory else {}
-		for i = 1, Inventory.MAX_SLOTS do
+		-- Big Bag upgrade (G16): two rows, as many columns as the bag needs.
+		local size = bagSize()
+		local columns = math.ceil(size / 2)
+		local width = columns * SLOT_SIZE.X + (columns - 1) * SLOT_GAP
+		bag.Size = UDim2.fromOffset(width + 16, bagHeight + 12)
+		bottom.Size = UDim2.fromOffset(math.max(width, bagWidth) + 16, bagHeight + 52)
+		for i = 1, Progression.MAX_BAG do
 			local button = slotButtons[i]
+			button.Visible = i <= size
 			local id = inventory[i]
 			local iconLabel = button:FindFirstChild("Icon") :: TextLabel
 			local nameLabel = button:FindFirstChild("Name") :: TextLabel
@@ -1075,20 +1112,71 @@ function Hud.create(callbacks: Callbacks)
 		bookTitle.Text = L.t("map.title", { found = found, total = total })
 	end
 
-	local function setBookPage(map: boolean)
-		showingMap = map
-		bookList.Visible = not map
-		mapList.Visible = map
-		bookTab.Text = if map then L.t("book.tabRecipes") else L.t("book.tabMap")
-		if map then
+	-- Shiny page (G16): every result, gold when its Shiny was found; a hint before the end game.
+	local function renderShiny()
+		clearList(shinyList)
+		local progress = if state then state.progress else nil
+		local shinies = if progress then progress.shinyFound else {}
+		local found, total = 0, 0
+		if not progress or not progress.allFound then
+			Ui.label({
+				Size = UDim2.new(1, -10, 0, 40),
+				Text = L.t("book.shinyHint"),
+				TextColor3 = Ui.Colors.textDim,
+				MaxTextSize = 16,
+				TextWrapped = true,
+				LayoutOrder = 0,
+				ZIndex = 5,
+				Parent = shinyList,
+			})
+		end
+		local ids = {}
+		for id in Catalog.Results do
+			if id ~= Catalog.GLOOP then
+				table.insert(ids, id)
+			end
+		end
+		table.sort(ids)
+		for order, id in ids do
+			total += 1
+			local has = shinies[id] == true
+			if has then
+				found += 1
+			end
+			local chip = Ui.label({
+				BackgroundTransparency = 0,
+				BackgroundColor3 = if has then GOLD:Lerp(Color3.new(0, 0, 0), 0.35) else Ui.Colors.slotEmpty,
+				Text = if has then L.t("book.shinyItem", { name = L.result(id) }) else L.t("book.hidden"),
+				TextColor3 = if has then Ui.Colors.text else Ui.Colors.textDim,
+				MaxTextSize = 16,
+				LayoutOrder = order,
+				ZIndex = 5,
+				Parent = shinyList,
+			})
+			Ui.corner(chip, 8)
+		end
+		bookTitle.Text = L.t("book.shinyTitle", { found = found, total = total })
+	end
+
+	local NEXT_PAGE = { recipes = "map", map = "shiny", shiny = "recipes" }
+	local TAB_KEY = { recipes = "book.tabRecipes", map = "book.tabMap", shiny = "book.tabShiny" }
+	local function setBookPage(page: string)
+		bookPage = page
+		bookList.Visible = page == "recipes"
+		mapList.Visible = page == "map"
+		shinyList.Visible = page == "shiny"
+		bookTab.Text = L.t(TAB_KEY[NEXT_PAGE[page]])
+		if page == "map" then
 			renderMap()
+		elseif page == "shiny" then
+			renderShiny()
 		else
 			renderBook()
 		end
 	end
 	bookTab.Activated:Connect(function()
 		Sfx.play("ui.click")
-		setBookPage(not showingMap)
+		setBookPage(NEXT_PAGE[bookPage])
 	end)
 
 	local function renderShop()
@@ -1096,10 +1184,16 @@ function Hud.create(callbacks: Callbacks)
 		for id, button in shopBuyButtons do
 			local price = Catalog.IngredientInfo[id].price
 			local affordable = coins >= price
-			button.BackgroundColor3 = if affordable then Ui.Colors.good else Ui.Colors.slotEmpty
-			button.Text = if affordable
-				then L.t("shop.buy", { price = price })
-				else L.t("shop.missing", { missing = price - coins })
+			if shopLocked(id) then
+				local zone = Progression.zoneOfIngredient(id) or ""
+				button.BackgroundColor3 = Ui.Colors.slotEmpty
+				button.Text = L.t("shop.locked", { need = Progression.ZONE_UNLOCKS[zone] or 0 })
+			else
+				button.BackgroundColor3 = if affordable then Ui.Colors.good else Ui.Colors.slotEmpty
+				button.Text = if affordable
+					then L.t("shop.buy", { price = price })
+					else L.t("shop.missing", { missing = price - coins })
+			end
 		end
 	end
 
@@ -1118,12 +1212,12 @@ function Hud.create(callbacks: Callbacks)
 			renderItems()
 		end
 		if bookPanel.Visible then
-			setBookPage(showingMap)
+			setBookPage(bookPage)
 		end
 	end
 
 	------------------------------------------------------------------ slots + mix
-	for i = 1, Inventory.MAX_SLOTS do
+	for i = 1, Progression.MAX_BAG do
 		local button = Ui.button({
 			Text = "",
 			BackgroundColor3 = Ui.Colors.slotEmpty,
@@ -1162,6 +1256,7 @@ function Hud.create(callbacks: Callbacks)
 	local hud = {}
 
 	hud.notice = showNotice
+	hud.bagSize = bagSize
 
 	function hud.tryMix()
 		if not state then
@@ -1312,7 +1407,7 @@ function Hud.create(callbacks: Callbacks)
 		if bookPanel.Visible then
 			hidePanel(bookPanel)
 		else
-			setBookPage(showingMap)
+			setBookPage(bookPage)
 			showPanel(bookPanel)
 		end
 	end)
@@ -1531,7 +1626,7 @@ function Hud.create(callbacks: Callbacks)
 		local info = Catalog.Results[itemId]
 		local kind = category or (if info then info.kind else "Ingredient")
 		local used = if state then #state.inventory else 0
-		return FlyTarget.resolve(kind :: any, { used = used, max = Inventory.MAX_SLOTS }, isNewForPlayer)
+		return FlyTarget.resolve(kind :: any, { used = used, max = bagSize() }, isNewForPlayer)
 	end
 
 	-- Coins fly from the result card into the counter, which then counts up.
@@ -1640,6 +1735,7 @@ function Hud.create(callbacks: Callbacks)
 		autoEquipped: boolean?,
 		category: string?,
 		isFirstInServer: boolean?,
+		shiny: boolean?,
 	})
 		local info = Catalog.Results[outcome.resultId]
 		if not info then
@@ -1659,7 +1755,12 @@ function Hud.create(callbacks: Callbacks)
 		rarityBand.Text = string.upper(L.t("rarity." .. info.rarity))
 		rarityBand.BackgroundColor3 = RARITY_COLORS[info.rarity]
 		rarityBand.Visible = not isGloop
-		if isNew then
+		if outcome.shiny and not isGloop then
+			-- End game (G16): the Shiny version of a known recipe.
+			resultSub.Text = L.t("result.shiny")
+			resultSub.TextColor3 = GOLD
+			resultStroke.Color = GOLD
+		elseif isNew then
 			resultSub.Text = if outcome.beginnersLuck
 				then L.t("result.beginnersLuck", { reward = outcome.reward })
 				else L.t("result.newDiscovery", { reward = outcome.reward })
@@ -1795,6 +1896,11 @@ function Hud.create(callbacks: Callbacks)
 	end
 
 	-- Hides or shows the whole HUD (the first-visit tour hides it).
+	-- A result card is on screen (progress moments wait for it).
+	function hud.isBusy(): boolean
+		return resultFrame.Visible
+	end
+
 	function hud.setVisible(visible: boolean)
 		gui.Enabled = visible
 	end

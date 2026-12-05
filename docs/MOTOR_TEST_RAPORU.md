@@ -1,7 +1,7 @@
 # Motor içi harita testi raporu (G10l)
 
-- **Tarih:** 2026-12-05 19:03
-- **Test place sürümü:** 17
+- **Tarih:** 2026-12-05 19:34
+- **Test place sürümü:** 19
 - **Görev durumu:** COMPLETE
 - **Sonuç:** BAŞARILI
 
@@ -11,7 +11,7 @@
 |---|---|---|
 | Yol bulma: doğma noktasından 47 hedefe yol var ve ≤15 sn | ✅ | en uzak: yumurta Volcano #3 9.8 sn |
 | Butik: ≤ 150 parça, ayna + 3 manken | ✅ | 57 parça, ayna var, 3 manken |
-| Yol bulma: butik/ayna | ✅ | butik aynası önü 1.5 sn, butik içi (mankenler) 1.8 sn |
+| Yol bulma: butik/ayna | ✅ | butik aynası önü 1.9 sn, butik içi (mankenler) 1.8 sn |
 | Görüş: doğma noktasından kazan görünüyor | ✅ |  |
 | Görüş: sinematik kameradan kazan üstündeki sonuç | ✅ |  |
 | Görüş: sinematik kameradan billboard | ✅ |  |
@@ -31,13 +31,18 @@
 | Pet hareketi (R15): kare arası sıçrama < 0,6 stud, zemine gömülmüyor | ✅ | en büyük sıçrama 0.53, ışınlanma 1, zeminden en az 0.90, sahibe en fazla 3.4 stud |
 | Pet hareketi (R6): kare arası sıçrama < 0,6 stud, zemine gömülmüyor | ✅ | en büyük sıçrama 0.53, ışınlanma 1, zeminden en az 0.90, sahibe en fazla 3.4 stud |
 | Billboard: sayfalar dönüyor, yazılar boş değil | ✅ | Page_discovery: 12 yazı → Page_mixes: 3 yazı |
+| Kilit çitleri: 72 yönde yürüyerek ve zıplayarak geçilemiyor | ✅ |  |
+| Kilit çitleri: dışarıdaki zeminden duvarın üstüne zıplanamıyor | ✅ |  |
+| Kilit çitleri: tabela okunuyor ve meydandan görünüyor | ✅ |  |
+| Kilit çitleri: parça bütçesi (3 bölge ≤ 120) | ✅ | 108 parça |
+| Kilit çitleri: bölge açılınca çit kalkıyor | ✅ | 0 bölge çiti kaldı |
 
 ## Log
 
 ```
 [OK] Yol bulma: doğma noktasından 47 hedefe yol var ve ≤15 sn en uzak: yumurta Volcano #3 9.8 sn
 [OK] Butik: ≤ 150 parça, ayna + 3 manken 57 parça, ayna var, 3 manken
-[OK] Yol bulma: butik/ayna butik aynası önü 1.5 sn, butik içi (mankenler) 1.8 sn
+[OK] Yol bulma: butik/ayna butik aynası önü 1.9 sn, butik içi (mankenler) 1.8 sn
 [OK] Görüş: doğma noktasından kazan görünüyor 
 [OK] Görüş: sinematik kameradan kazan üstündeki sonuç 
 [OK] Görüş: sinematik kameradan billboard 
@@ -58,4 +63,9 @@
 [OK] Pet hareketi (R15): kare arası sıçrama < 0,6 stud, zemine gömülmüyor en büyük sıçrama 0.53, ışınlanma 1, zeminden en az 0.90, sahibe en fazla 3.4 stud
 [OK] Pet hareketi (R6): kare arası sıçrama < 0,6 stud, zemine gömülmüyor en büyük sıçrama 0.53, ışınlanma 1, zeminden en az 0.90, sahibe en fazla 3.4 stud
 [OK] Billboard: sayfalar dönüyor, yazılar boş değil Page_discovery: 12 yazı → Page_mixes: 3 yazı
+[OK] Kilit çitleri: 72 yönde yürüyerek ve zıplayarak geçilemiyor 
+[OK] Kilit çitleri: dışarıdaki zeminden duvarın üstüne zıplanamıyor 
+[OK] Kilit çitleri: tabela okunuyor ve meydandan görünüyor 
+[OK] Kilit çitleri: parça bütçesi (3 bölge ≤ 120) 108 parça
+[OK] Kilit çitleri: bölge açılınca çit kalkıyor 0 bölge çiti kaldı
 ```

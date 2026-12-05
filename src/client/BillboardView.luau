@@ -183,6 +183,9 @@ function BillboardView.start(screen: BasePart, parent: Instance?): SurfaceGui
 	local sloganShowings = 0
 
 	local function entryText(entry: DiscoveryFeed.Entry): string
+		if entry.kind == "unlock" and entry.zone then
+			return L.t("billboard.recentUnlock", { player = entry.name, zone = L.t("zone." .. entry.zone) })
+		end
 		if entry.kind == "hunt" or not entry.resultId then
 			return L.t("billboard.recentHunt", { player = entry.name })
 		end
@@ -243,7 +246,9 @@ function BillboardView.start(screen: BasePart, parent: Instance?): SurfaceGui
 		local color = Ui.RarityColors[entry.rarity or "Common"] or Ui.Colors.accent
 		spotStroke.Color = color
 		headline.Text = entry.name
-		if entry.kind == "hunt" or not entry.resultId then
+		if entry.kind == "unlock" and entry.zone then
+			subline.Text = L.t("billboard.unlock", { zone = L.t("zone." .. entry.zone) })
+		elseif entry.kind == "hunt" or not entry.resultId then
 			subline.Text = L.t("billboard.hunt", { player = entry.name })
 		else
 			local icon = Catalog.IngredientInfo[Catalog.Results[entry.resultId].visual.base]

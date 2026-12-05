@@ -286,6 +286,50 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
 - Developer Product: "Ingredient Pack" (içeriği sabit ve önceden belli, şansa dayalı değil). Artık "Malzeme Paketi".
 - Ücretsiz oyuncu her tarifi keşfedebilir; para sadece hızlandırır.
 
+## İlerleme (G16)
+Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikalarda bunalmasın, geri gelmek için sebebi olsun. Kurallar saf `Shared.Progression` (bölgeler, XP, seviye, geliştirmeler) ve sunucuya özel `Server.Goals` (hedefler; tarifleri bildiği için sunucuda) modüllerinde, testli.
+
+**Bölge kilitleri**
+- Başlangıçta Oyuncak Pazarı (Kitten, Plushie, BubbleTea) ve meydan açık. Eşikler keşif sayısına göre: Slime Lab 2, Okyanus 6, Volkan 12.
+- Her eşik, o ana kadar açık malzemelerle bulunabilen tarif sayısından küçük ya da eşit (test). İlk kilit, yeni oyuncu simülasyonunda 3 dakikadan önce açılıyor (varsayımlar testte).
+- **İlk kilit yardımı:** Oyuncak Pazarı'nda normal malzemelerle sadece 2 tarif var. Bu yüzden Slime Lab açılana kadar bir Gloop ya da zaten bilinen bir sonuç, açık malzemelerle yapılan yeni bir tarife dönüşüyor ("başlangıç şansı"nın devamı). İlk kilit en geç ikinci karışımda açılıyor.
+- Kilit kişiye özel. Kilitli bölgenin çevresinde istemcide çizilen bir halka var (`Shared.ZoneGates`): 16 parça, alçak ahşap çit ve 18 stud yüksekliğinde yarı saydam ForceField duvar. Yol ağzında tabelalı bir kapı var ("🔒 6 keşif", "2/6"). Bölge ve gökyüzü duvarın ardından görünüyor.
+- Motor testi 72 yönde yürüyerek ve zıplayarak geçilemediğini, dışarıdaki zeminden duvarın üstüne zıplanamadığını ve tabelanın meydandan göründüğünü doğruluyor.
+- Asıl kural sunucuda: kilitli bölgeden malzeme ve gizli element toplanamaz, kilitli malzeme dükkândan alınamaz. Mystery Egg sadece açık bölgelere düşer. Kilitli bölgede kalmış eski bir yumurta girişte kendiliğinden açılır.
+- Malzeme Paketi (Robux) açıklamasında yazdığı gibi her malzemeden 1 tane vermeye devam ediyor; kilitli bölgelerin malzemeleri de buna dahil. Bu sadece hız kazandırır, bölgeyi açmaz.
+- Açılış anı: kamera kapıya döner, kapı açılır, konfeti ve ton setinden yükselen akor. Billboard'da "X, Volkan'ı açtı!".
+- Eski oyuncular: Kayıt yüklenince keşif sayısının yettiği bütün bölgeler sessizce açılıyor; kimse bir şey kaybetmiyor.
+
+**Mixer Seviyesi (1–30)**
+- XP: karıştırma 5, yeni keşif 40, yumurta kırma 25, hedef tamamlama 30.
+- Eğri: seviye L için gereken toplam XP ≈ 150·(L−1)^1,4. Testteki oyuncu modeline göre seviye 5 medyanda 14,8 dakikada, seviye 10 ise 59,8 dakikada geliyor. Seviye 30 uzun vadeli.
+- Ekranın üstünde ince XP çubuğu ve seviye var. Karakterin başında küçük seviye rozeti.
+- Seviye ödülleri: her seviyede coin (20 × seviye). Bazı coin kozmetikleri seviyeyle açılıyor. Unvanlar: Çırak Büyücü (1), Kazan Ustası (10), Usta Simyacı (20), Efsane Karıştırıcı (30).
+- Seviye atlama anı: kısa parıltı ve ton setinden ses.
+- Sesler ton setinin mevcut anahtarlarından: kilit açılışı `rarity.Rare` + `discovery.reward`, seviye `rarity.Rare`, hedef `coin.small`. Yeni ses kimliği gerekmedi.
+- Bazı coin kozmetikleri seviyeyle açılıyor: StrawHat 3, SkyCape 4, PinkTrail 5, SoftAura 6, BubbleMix 8, StarHat 10. Butikte fiyat görünüyor, düğmede "🔒 Seviye N" yazıyor.
+
+**Hedef paneli**
+- Ekranın kenarında her zaman 3 kısa hedef (ikon, kısa metin, ilerleme). Biri bitince ödül (coin + 30 XP) ve yerine yenisi geliyor.
+- Hedef coin'leri hedefe göre 5–50 arası. Malzeme satın alarak tamamlanabilen hedefler (karıştır, sat, Rare/Epic bul), satın alıp satmanın kaybettirdiğinden az öder; böylece coin döngüsü oluşmaz (ekonomi testi).
+- Hedefler oyuncunun durumuna göre seçiliyor ve her zaman yapılabilir: kilitli malzeme gerektiren hedef verilmiyor. Yeni oyuncuya ilk adımlar, kilide yakın olana bölge açma öneriliyor.
+- Mobilde katlanabilir; ilk 10 dakika açık.
+
+**Kazan geliştirmeleri (coin)**
+- Hızlı Karıştırma, 3 kademe: süre ×0,9 / ×0,8 / ×0,7.
+- Büyük Çanta, 2 kademe: +2 / +4 yuva (10 → 14).
+- Hızlı Kazan Game Pass'iyle birlikte süre en fazla yarıya iniyor.
+- Fiyatlar ekonomi testinde; sonsuz coin döngüsü yok.
+
+**Oyun sonu: Shiny**
+- Bütün tarifleri bulan oyuncu, bilinen bir tarifi karıştırınca %10 ihtimalle o sonucun Shiny'sini buluyor: parlak renk ve küçük parıltı.
+- Keşif Defteri'nde ayrı "Shiny" sekmesi var.
+- Şans sadece ücretsiz oyun içi karıştırmada; Robux ile şans satılmıyor.
+
+**Veri ve ölçüm**
+- Profil: `progress = { xp, level, unlockedZones, goals, upgrades, shinyFound }`. Sanitize ve göç testli.
+- Onboarding hunisine eklenen adımlar: "ilk kilit açıldı", "seviye 5", "seviye 10".
+
 ## Ses kimliği (G14d)
 - Bütün tonlu sesler tek aileden ve tek tondan: Do majör pentatonik. Perdeleri hiç değişmiyor. Yumurta kırma 3 adım (yükselen notalar).
 - SFX ve UI aynı reverb + EQ zincirinden geçiyor; ortam geçmiyor. Ayrıntı `docs/SES.md` → "Ses kimliği".

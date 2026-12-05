@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local SecretSpots = require(ReplicatedStorage.Shared.SecretSpots)
+local Progression = require(game:GetService("ReplicatedStorage").Shared.Progression)
 local L = require(script.Parent.L)
 local QualityView = require(script.Parent.QualityView)
 local Sfx = require(script.Parent.Sfx)
@@ -96,6 +97,19 @@ local function watch(anchor: Instance, onCollect: (string, Vector3) -> ())
 end
 
 -- The player's collected spots, from the state update.
+-- Zones this player has opened (G16): no hints for elements behind a lock wall.
+local unlockedZones: { [string]: boolean }? = nil
+function SecretSpotsView.setUnlocked(unlocked: { [string]: boolean })
+	unlockedZones = unlocked
+end
+
+local function isLocked(anchor: BasePart): boolean
+	local element = anchor:GetAttribute("SecretElement")
+	return unlockedZones ~= nil
+		and type(element) == "string"
+		and not Progression.isIngredientOpen(element, unlockedZones)
+end
+
 function SecretSpotsView.setCollected(spots: { [string]: boolean }?)
 	collected = spots or {}
 	for anchor in anchors do
@@ -132,7 +146,7 @@ function SecretSpotsView.start(world: Instance, onCollect: (elementId: string, p
 			if root then
 				local now = os.clock()
 				for anchor in anchors do
-					if anchor.Parent and not isCollected(anchor) then
+					if anchor.Parent and not isCollected(anchor) and not isLocked(anchor) then
 						local d = (anchor.Position - root.Position).Magnitude
 						if d <= SecretSpots.HINT_RANGE then
 							if now - (lastHint[anchor] or -math.huge) >= HINT_EVERY then

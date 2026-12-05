@@ -25,6 +25,7 @@ return T.describe("Pets: auto-equip and the Equip button", function()
 
 	T.it("a pet goes into the empty Follower slot by itself and the client is told", function()
 		local d = PlayerData.newTemplate()
+		d.progress.unlockedZones.SlimeLab = true -- past the first-lock help (G16)
 		d.stats.totalMixes = 5 -- no beginner's luck
 		local outcome = brew(d, "Shark", "Plushie")
 		T.expectEqual(outcome.resultId, "PlushShark")
@@ -39,6 +40,7 @@ return T.describe("Pets: auto-equip and the Equip button", function()
 
 	T.it("a pet never replaces one already following; gear and Gloop never auto-equip", function()
 		local d = PlayerData.newTemplate()
+		d.progress.unlockedZones.SlimeLab = true -- past the first-lock help (G16)
 		d.stats.totalMixes = 5
 		local gear = brew(d, "Slime", "Rainbow")
 		T.expectTrue(not gear.autoEquipped)

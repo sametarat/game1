@@ -12,6 +12,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local CosmeticLooks = require(ReplicatedStorage.Shared.CosmeticLooks)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
+local ZoneGates = require(ReplicatedStorage.Shared.ZoneGates)
 local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
 local Models = require(ReplicatedStorage.Shared.Models)
 local PartRules = require(ReplicatedStorage.Shared.PartRules)
@@ -284,7 +285,9 @@ local function zoneCentre(parent: Instance, zoneId: string, x: number, z: number
 	for _, zone in MapLayout.Zones do
 		if zone.id == zoneId then
 			local at = CFrame.new(x, MapLayout.ZONE_FLOOR_TOP, z)
-			if Models.place(zone.model, at, MapLayout.ZONE_RADIUS * 2, parent, true) then
+			-- Capped so a square model's corners never cross a zone lock wall (Shared.ZoneGates).
+			local size = math.min(MapLayout.ZONE_RADIUS * 2, ZoneGates.maxCentreModel())
+			if Models.place(zone.model, at, size, parent, true) then
 				return
 			end
 		end

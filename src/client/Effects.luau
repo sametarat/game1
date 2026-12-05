@@ -438,7 +438,8 @@ function Effects.mixBurst(mixEffectId: unknown, far: boolean?, at: Vector3?)
 	Debris:AddItem(spot, 3)
 end
 
-function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?, quick: boolean?): () -> ()
+-- `shiny` (G16 end game): the result opens in a bright golden tint with a small sparkle.
+function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?, quick: boolean?, shiny: boolean?): () -> ()
 	localBrewing = false
 	local function noop() end
 	if not body then
@@ -488,6 +489,17 @@ function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?, qui
 		return noop
 	end
 	local saved = silhouette(model)
+	if shiny then
+		-- The restored colours are the Shiny ones: brighter, a little golden, with a sparkle.
+		local gold = Color3.fromRGB(255, 215, 90)
+		for _, values in saved do
+			values.color = values.color:Lerp(gold, 0.35):Lerp(Color3.new(1, 1, 1), 0.1)
+		end
+		local sparkle = Instance.new("Sparkles")
+		sparkle.SparkleColor = gold
+		sparkle.Enabled = false -- turned on by restore() when the result opens
+		sparkle.Parent = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+	end
 	-- Rarity hint: a soft coloured outline around the black silhouette.
 	local halo = Instance.new("Highlight")
 	halo.FillTransparency = 1

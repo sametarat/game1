@@ -1,4 +1,5 @@
 local T = require("./TestLib")
+local Progression = require("../src/shared/Progression")
 local SecretSpots = require("../src/shared/SecretSpots")
 local MapLayout = require("../src/shared/MapLayout")
 local Catalog = require("../src/shared/Catalog")
@@ -15,6 +16,14 @@ local function zoneIndexOf(id: string): number
 		end
 	end
 	error("no zone " .. id)
+end
+
+-- Every zone open (zone locks are tested in progression.spec).
+local function openAll(d: any): any
+	for zone in Progression.ZONE_UNLOCKS do
+		d.progress.unlockedZones[zone] = true
+	end
+	return d
 end
 
 return T.describe("Hidden Discovery Spots", function()
@@ -187,7 +196,7 @@ return T.describe("Hidden Discovery Spots", function()
 	end)
 
 	T.it("collection is personal and once per spot, with no daily limit", function()
-		local alice, bob = PlayerData.newTemplate(), PlayerData.newTemplate()
+		local alice, bob = openAll(PlayerData.newTemplate()), openAll(PlayerData.newTemplate())
 		local r1 = PlayerData.collectSecret(alice, "Pearl", 3) :: any
 		T.expectTrue(r1 ~= nil)
 		T.expectTrue(r1.firstOfType)
@@ -221,7 +230,7 @@ return T.describe("Hidden Discovery Spots", function()
 	end)
 
 	T.it("rejects bad input and a full bag, and keeps the spot for later", function()
-		local d = PlayerData.newTemplate()
+		local d = openAll(PlayerData.newTemplate())
 		for _, bad in { { "Kitten", 1 }, { "Pearl", 0 }, { "Pearl", 99 }, { "Pearl", 1.5 }, { "Nope", 1 }, { 5, 1 } } do
 			T.expectEqual((PlayerData.collectSecret(d, bad[1], bad[2])), nil)
 		end

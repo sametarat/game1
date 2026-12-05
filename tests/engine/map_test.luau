@@ -463,6 +463,133 @@ do
 	end
 end
 
+------------------------------------------------------------------ 8) zone lock fences (G16)
+-- The real client view (Client.ZoneGatesView) builds the fences of a brand-new player (only the
+-- Toy Market open). Nobody may get into a locked zone: at 72 directions a bot walking or jumping
+-- in hits a solid wall; no ground near the wall outside is high enough to jump over it; the gate
+-- sign is readable and seen from the plaza; the fences go away once the zones are open.
+do
+	local ZoneGates = require(ReplicatedStorage.Shared.ZoneGates)
+	local Progression = require(ReplicatedStorage.Shared.Progression)
+	local ok, err = pcall(function()
+		local view = require(game:GetService("StarterPlayer").StarterPlayerScripts.Client.ZoneGatesView)
+		view.setState({ ToyMarket = true }, 1)
+		local folder = workspace:FindFirstChild("ClientZoneGates")
+		local holes, climbs, parts, signs = {}, {}, 0, {}
+		local onlyFences = RaycastParams.new()
+		onlyFences.FilterType = Enum.RaycastFilterType.Include
+		onlyFences.FilterDescendantsInstances = { folder }
+		local noFences = RaycastParams.new()
+		noFences.FilterType = Enum.RaycastFilterType.Exclude
+		noFences.FilterDescendantsInstances = { folder }
+		for index, zone in MapLayout.Zones do
+			if (Progression.ZONE_UNLOCKS[zone.id] or 0) > 0 then
+				local zf = folder and folder:FindFirstChild(zone.id)
+				if not zf then
+					table.insert(holes, zone.id .. ": çit yok")
+					continue
+				end
+				for _, d in zf:GetDescendants() do
+					if d:IsA("BasePart") then
+						parts += 1
+					end
+				end
+				local cx, cz = MapLayout.getZoneCenter(index)
+				local center = Vector3.new(cx, 0, cz)
+				local highest = -math.huge
+				for deg = 0, 359, 5 do
+					local a = math.rad(deg)
+					local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+					local outside = center + dir * (ZoneGates.RADIUS + 5)
+					local groundHit =
+						workspace:Raycast(outside + Vector3.new(0, 80, 0), Vector3.new(0, -160, 0), noFences)
+					local ground = if groundHit then groundHit.Position.Y else 0
+					-- Walking in (waist), at the top of a jump (head) and between.
+					for _, h in { 1.5, JUMP_HEIGHT, JUMP_HEIGHT + 5 } do
+						local from = outside + Vector3.new(0, ground + h, 0)
+						local hit = workspace:Raycast(from, -dir * 10, onlyFences)
+						if not hit or not hit.Instance.CanCollide then
+							table.insert(holes, string.format("%s %d° h%.1f", zone.id, deg, h))
+						end
+					end
+					-- Highest ground in the band just outside the wall (a step to jump from).
+					for _, extra in { 1, 3, ZoneGates.CLIMB_CLEARANCE } do
+						local p = center + dir * (ZoneGates.RADIUS + extra)
+						local g = workspace:Raycast(p + Vector3.new(0, 80, 0), Vector3.new(0, -160, 0), noFences)
+						if g then
+							highest = math.max(highest, g.Position.Y)
+						end
+					end
+				end
+				-- Wall top versus the highest step outside: a jump (feet) plus a character (5).
+				local wallTop = -math.huge
+				for _, w in zf:GetChildren() do
+					if w.Name == "Wall" then
+						wallTop = math.max(wallTop, w.Position.Y + w.Size.Y / 2)
+					end
+				end
+				if highest + JUMP_HEIGHT + 5 >= wallTop then
+					table.insert(climbs, string.format("%s: zemin %.1f, duvar üstü %.1f", zone.id, highest, wallTop))
+				end
+				local sign = zf:FindFirstChild("Sign")
+				local texts = 0
+				if sign then
+					-- Letter height: the label's room and its text size cap, in studs (TextScaled).
+					local minLetter = ZoneGates.SIGN_MIN_LETTER * ZoneGates.SIGN_PIXELS_PER_STUD
+					for _, d in sign:GetDescendants() do
+						if d:IsA("TextLabel") and d.Text ~= "" then
+							texts += 1
+							local cap = d:FindFirstChildOfClass("UITextSizeConstraint")
+							local room = d.Size.Y.Scale * ZoneGates.SIGN_SIZE[2] * ZoneGates.SIGN_PIXELS_PER_STUD
+							if (cap and cap.MaxTextSize < minLetter) or room < minLetter then
+								table.insert(
+									signs,
+									string.format(
+										"%s: harf en fazla %.1f stud",
+										zone.id,
+										math.min(cap and cap.MaxTextSize or 999, room) / ZoneGates.SIGN_PIXELS_PER_STUD
+									)
+								)
+							end
+						end
+					end
+					-- Seen from the plaza edge on the path (nothing of the map in between).
+					local gx, gz, fx, fz = ZoneGates.gate(index)
+					local eye = Vector3.new(gx + fx * 25, floorY + 5, gz + fz * 25)
+					local look = workspace:Raycast(eye, sign.Position - eye, noFences)
+					if look and (look.Position - sign.Position).Magnitude > 3 then
+						table.insert(signs, zone.id .. ": görüşü kapatan " .. look.Instance:GetFullName())
+					end
+				end
+				if texts < 2 then
+					table.insert(signs, zone.id .. ": tabela yazısı yok")
+				end
+			end
+		end
+		check(
+			"Kilit çitleri: 72 yönde yürüyerek ve zıplayarak geçilemiyor",
+			#holes == 0,
+			if #holes > 0 then #holes .. " açık: " .. table.concat(holes, ", ", 1, math.min(#holes, 8)) else ""
+		)
+		check(
+			"Kilit çitleri: dışarıdaki zeminden duvarın üstüne zıplanamıyor",
+			#climbs == 0,
+			table.concat(climbs, ", ")
+		)
+		check("Kilit çitleri: tabela okunuyor ve meydandan görünüyor", #signs == 0, table.concat(signs, ", "))
+		check("Kilit çitleri: parça bütçesi (3 bölge ≤ 120)", parts <= 120, parts .. " parça")
+		view.setState({ ToyMarket = true, SlimeLab = true, Ocean = true, Volcano = true }, 30)
+		local left = folder and #folder:GetChildren() or 0
+		check("Kilit çitleri: bölge açılınca çit kalkıyor", left == 0, left .. " bölge çiti kaldı")
+		if folder then
+			folder:Destroy()
+		end
+	end)
+	if not ok then
+		check("Kilit çitleri", false, "hata: " .. tostring(err))
+	end
+end
+
 root:Destroy()
 local failed = 0
 for _, c in checks do

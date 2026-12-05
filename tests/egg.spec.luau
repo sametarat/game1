@@ -12,6 +12,7 @@ end
 -- A player who has mixed before, holding the two ingredients of `key`.
 local function readyToMix(key: string)
 	local d = PlayerData.newTemplate()
+	d.progress.unlockedZones.SlimeLab = true -- past the first-lock help (G16)
 	d.stats.totalMixes = 5
 	local a, b = Catalog.parseKey(key)
 	d.inventory = { a :: string, b :: string }

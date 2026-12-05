@@ -1,10 +1,16 @@
 local T = require("./TestLib")
+local Progression = require("../src/shared/Progression")
 local PlayerData = require("../src/server/PlayerData")
 local Recipes = require("./Recipes")
 local Config = require("../src/shared/Config")
 
+-- A player with every zone open (zone locks have their own tests in progression.spec).
 local function fresh()
-	return PlayerData.newTemplate()
+	local d = PlayerData.newTemplate()
+	for zone in Progression.ZONE_UNLOCKS do
+		d.progress.unlockedZones[zone] = true
+	end
+	return d
 end
 
 return T.describe("PlayerData", function()

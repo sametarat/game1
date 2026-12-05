@@ -64,6 +64,12 @@ function Billboard.addHunt(player: Player, rarity: string)
 	publish()
 end
 
+-- A player opened a zone (G16): "<player> opened Volcano!".
+function Billboard.addUnlock(player: Player, zone: string)
+	DiscoveryFeed.add(feed, "unlock", player.UserId, TextFilter.playerName(player), nil, "Rare", zone)
+	publish()
+end
+
 -- A finished mix (resultId nil for a Mystery Egg, whose result stays secret).
 function Billboard.addMix(player: Player, a: string, b: string, resultId: string?, first: boolean)
 	local key = Catalog.makeKey(a, b)

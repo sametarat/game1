@@ -13,7 +13,6 @@ local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local FlyTarget = require(ReplicatedStorage.Shared.FlyTarget)
 local Reveal = require(ReplicatedStorage.Shared.Reveal)
 local IntroTour = require(ReplicatedStorage.Shared.IntroTour)
-local Inventory = require(ReplicatedStorage.Shared.Inventory)
 local BillboardView = require(script.BillboardView)
 local BoutiqueView = require(script.BoutiqueView)
 local CosmeticLod = require(script.CosmeticLod)
@@ -27,6 +26,8 @@ local IntroTourView = require(script.IntroTourView)
 local L = require(script.L)
 local Prompts = require(script.Prompts)
 local Pets = require(script.Pets)
+local ProgressView = require(script.ProgressView)
+local ZoneGatesView = require(script.ZoneGatesView)
 local SoundMeter = require(script.SoundMeter)
 local QualityView = require(script.QualityView)
 local SecretSpotsView = require(script.SecretSpotsView)
@@ -67,12 +68,21 @@ end
 local reduceEffects = false
 local function setReduceEffects(on: boolean)
 	reduceEffects = on
+	ZoneGatesView.setReduced(on)
 	Effects.setReduced(on)
 	CosmeticLod.setReduceEffects(on)
 end
 
 local hud
 local boutique: any -- Client.BoutiqueView, created below (the HUD closes it)
+local progressView: any -- Client.ProgressView, created below
+-- The intro tour hides every HUD layer.
+local function setHudVisible(visible: boolean)
+	hud.setVisible(visible)
+	if progressView then
+		progressView.setVisible(visible)
+	end
+end
 hud = Hud.create({
 	onMix = function(slotA: number, slotB: number)
 		if distanceToComputer() > Config.CAULDRON_PANEL_RANGE then
@@ -98,7 +108,7 @@ hud = Hud.create({
 		Guide.setPaused(true)
 		task.spawn(IntroTourView.play, {
 			reduced = reduceEffects,
-			setHudVisible = hud.setVisible,
+			setHudVisible = setHudVisible,
 			onDone = function()
 				Guide.setPaused(false)
 			end,
@@ -117,6 +127,31 @@ hud = Hud.create({
 		remote(R.SetReduceEffects):FireServer(on)
 	end,
 })
+
+-- Progression (G16): XP bar, goals, level panel and badges; zone fences for this player.
+progressView = ProgressView.create({
+	isBusy = function(): boolean
+		return hud.isBusy() or Cinematic.isPlaying()
+	end,
+	onBuyUpgrade = function(kind: string)
+		remote(R.BuyUpgrade):FireServer(kind)
+	end,
+	playUnlock = ZoneGatesView.playUnlock,
+})
+ZoneGatesView.onNear(function(zoneId: string, need: number, have: number)
+	hud.notice(L.t("notice.ZoneLockedNear", { zone = L.t("zone." .. zoneId), need = need, have = have }))
+end)
+remote(R.Progress).OnClientEvent:Connect(function(news: any)
+	if type(news) ~= "table" or type(news.zones) ~= "table" then
+		return
+	end
+	for _, zone in news.zones do
+		if type(zone) == "string" then
+			ZoneGatesView.markOpening(zone)
+		end
+	end
+	progressView.onNews(news)
+end)
 
 -- Character screen and Boutique (G12).
 boutique = BoutiqueView.create({
@@ -307,7 +342,7 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 		if skipped then
 			hud.skipCard()
 		end
-	end, nil, not intro.silhouette)
+	end, nil, not intro.silhouette, outcome.shiny == true)
 end)
 
 -- The egg broke (or opened by itself on rejoin): reveal at the egg, result card with "Wear it now!".
@@ -366,8 +401,7 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	if #state.inventory > lastBagCount and pendingPickup and os.clock() - pendingPickup.at < 2 then
 		local newest = state.inventory[#state.inventory]
 		if newest == pendingPickup.ingredientId then
-			local plan =
-				FlyTarget.resolve("Ingredient", { used = #state.inventory - 1, max = Inventory.MAX_SLOTS }, false)
+			local plan = FlyTarget.resolve("Ingredient", { used = #state.inventory - 1, max = hud.bagSize() }, false)
 			hud.flyItem(newest, plan, pendingPickup.from)
 		end
 		pendingPickup = nil
@@ -385,6 +419,9 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	lastBagCount = #state.inventory
 	lastCoins = state.coins
 	SecretSpotsView.setCollected(state.secretSpots)
+	if type(state.progress) == "table" then
+		SecretSpotsView.setUnlocked(state.progress.unlockedZones)
+	end
 	if not introStarted then
 		IntroTourView.loadTiming(
 			if IntroTour.shouldPlay(state.introSeen, state.totalMixes)
@@ -398,7 +435,7 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 		Guide.setPaused(true)
 		task.spawn(IntroTourView.play, {
 			reduced = state.reduceEffects == true,
-			setHudVisible = hud.setVisible,
+			setHudVisible = setHudVisible,
 			onDone = function()
 				Guide.setPaused(false)
 				remote(R.IntroSeen):FireServer()
@@ -413,6 +450,10 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	end
 	hud.setState(state)
 	boutique.setState(state)
+	if type(state.progress) == "table" then
+		progressView.setState(state)
+		ZoneGatesView.setState(state.progress.unlockedZones, state.progress.discoveries)
+	end
 	if state.reduceEffects ~= reduceEffects then
 		setReduceEffects(state.reduceEffects == true)
 	end
@@ -467,7 +508,7 @@ Prompts.start({
 		-- bag it bounces off and the ingredient stays on its spot.
 		local state = hud.getState()
 		local used = if state then #state.inventory else 0
-		local plan = FlyTarget.resolve("Ingredient", { used = used, max = Inventory.MAX_SLOTS }, false)
+		local plan = FlyTarget.resolve("Ingredient", { used = used, max = hud.bagSize() }, false)
 		local from = screenPoint(position)
 		if plan.bounce then
 			hud.flyItem(ingredientId, plan, from)
@@ -496,7 +537,7 @@ remote(R.SecretFound).OnClientEvent:Connect(function(info: any)
 	end
 	local state = hud.getState()
 	local used = if state then math.max(0, #state.inventory - 1) else 0
-	local plan = FlyTarget.resolve("Ingredient", { used = used, max = Inventory.MAX_SLOTS }, false)
+	local plan = FlyTarget.resolve("Ingredient", { used = used, max = hud.bagSize() }, false)
 	hud.flyItem(info.elementId, plan, if typeof(info.position) == "Vector3" then screenPoint(info.position) else nil)
 	if info.first == true then
 		Sfx.play("secret.found")

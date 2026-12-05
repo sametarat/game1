@@ -135,6 +135,26 @@ end
 
 -- Beginner's luck: for a pair that is not a recipe, a real recipe that contains ingredient a
 -- (first in key order). Returns (resultId, recipeKey), or nil if the pair is already a recipe.
+-- A helping recipe for the first steps (G16): an undiscovered recipe that contains `a` (or else
+-- `b`, else any) that `allowed` accepts (e.g. only open ingredients). Nil if there is none.
+function RecipeBook.getHelpRecipe(a: unknown, b: unknown, allowed: (string) -> boolean): (string?, string?)
+	for _, wanted in { a, b } do
+		for _, key in RECIPE_KEYS do
+			local x, y = Catalog.parseKey(key)
+			if (x == wanted or y == wanted) and allowed(key) then
+				return RECIPES[key], key
+			end
+		end
+	end
+	-- Neither ingredient has one left: any allowed recipe (the book shows its real pair).
+	for _, key in RECIPE_KEYS do
+		if allowed(key) then
+			return RECIPES[key], key
+		end
+	end
+	return nil, nil
+end
+
 function RecipeBook.getBeginnerRecipe(a: unknown, b: unknown): (string?, string?)
 	local pairKey = Catalog.makeKey(a, b)
 	if not pairKey or RECIPES[pairKey] then

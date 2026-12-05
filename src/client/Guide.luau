@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ClientStateTypes = require(ReplicatedStorage.Shared.ClientState)
 local Tutorial = require(ReplicatedStorage.Shared.Tutorial)
+local Progression = require(ReplicatedStorage.Shared.Progression)
 local L = require(script.Parent.L)
 
 type ClientState = ClientStateTypes.ClientState
@@ -88,7 +89,10 @@ function Guide.start(
 		local candidates: { Tutorial.Candidate } = {}
 		for _, part in spawnFolder:GetChildren() do
 			local ingredient = part:GetAttribute("Ingredient")
-			if part:IsA("BasePart") and type(ingredient) == "string" and ingredient ~= "" then
+			-- Never towards a lock fence (G16): spawns of zones this player has not opened are skipped.
+			local open = type(ingredient) == "string"
+				and (state.progress == nil or Progression.isIngredientOpen(ingredient, state.progress.unlockedZones))
+			if part:IsA("BasePart") and type(ingredient) == "string" and ingredient ~= "" and open then
 				table.insert(candidates, {
 					id = part,
 					ingredient = ingredient,
