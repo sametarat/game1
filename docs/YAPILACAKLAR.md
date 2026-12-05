@@ -645,6 +645,14 @@ Amaç: "Bir daha vereyim, arkadaşım da görsün" dedirten bir gösteri. Hediye
 - `kis.motif` ve synth kış sesleriyle ilgili ne kaldıysa sil. Tabloda "henüz bulunamayanlar" listesindeki anahtarlar boş kalsın (boş anahtar sessiz, hata yok; test).
 - Test: her `kis.*` ve `ambience.*` anahtarının ID'si sayısal, bekleme süresi var, ortam seviyesi < müzik seviyesi.
 
+## G18m – Atlanan eklemeler (planlayıcı, 2026-12-05): bunlar sen ilerledikten sonra kuyruğun gerisine eklendi
+Aşağıdaki maddeler, sen o görevleri bitirdikten sonra eklendi. Hepsi kuyrukta yerinde duruyor; G18h'den önce sırayla yap:
+1. **G16d:** Kullanıcının Studio ekran görüntülerindeki 13 hata (tur ve bildirim çakışması, butik kartları, Mix Bilgisayarı paneli, "CAULDRON" yazısı, coin simgesi). G17a'da yeni kitle bazıları zaten düzelmiş olabilir; her maddeyi tek tek kontrol et ve önce/sonra görüntüleri `docs/ekran/`'a koy.
+2. **G16e:** Gerçek boyutlu modeller. `RealSize` tablosu, 1,2 stud alt sınır, parıltı halkası, kamera mesafesi. Kullanıcı modelleri şu an Studio'da üretiyor: `Kitten` hazır, kalan 15'i yolda.
+3. **G16b ek: Akış ayarı.** Süreye göre kilit eşikleri, iki yol (keşif veya seviye), şeffaf kapı, misafir girişi.
+4. **G16c ek:** Gösteri zincirinin tek sahne olarak zamanlanması ve "Gösteriyi çal" düğmeleri; `docs/SES.md` → "Stüdyo kayıtları, 3. tur" tablosundaki 10 anahtar.
+5. **Ses hatası:** Studio Output'ta `rbxassetid://9113722325`, `203785492`, `9116970137` için "Asset type does not match requested type" hatası var. Bu ID'leri ses dışı bir yerde mi kullanıyoruz (ör. ContentProvider ile resim gibi önyükleme)? Kontrol et ve düzelt.
+
 ## G18h – İnceleme
 - kidemli-inceleyici: etkinlik tarih mantığı (saat dilimi, bitişte temizlik), topluluk ağacı sayacının sömürüsü, kartopu spam/taciz önleme, günlük ödül tekrar alma açığı, politika kontrolü. harita-testci: ağaç ve Kar Dede görüşü kapatıyor mu, kar yığınlarına yol var mı. Motor testi 0 hata.
 
