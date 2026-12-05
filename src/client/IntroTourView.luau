@@ -27,6 +27,15 @@ function IntroTourView.isPlaying(): boolean
 	return playing
 end
 
+-- [LoadTiming]: seconds since the loading screen started (it stores os.clock() on the player).
+local function loadTiming(stage: string)
+	local started = Players.LocalPlayer:GetAttribute("LoadStartClock")
+	if type(started) == "number" then
+		print(string.format("[LoadTiming] %s %.2fs (game time %.2fs)", stage, os.clock() - started, time()))
+	end
+end
+IntroTourView.loadTiming = loadTiming
+
 local function vec(t: { number }): Vector3
 	return Vector3.new(t[1], t[2], t[3])
 end
@@ -215,7 +224,7 @@ function IntroTourView.play(options: Options)
 
 	local function run()
 		local steps = IntroTour.timeline(options.reduced)
-		for _, step in steps do
+		for index, step in steps do
 			if finished then
 				return
 			end
@@ -229,6 +238,9 @@ function IntroTourView.play(options: Options)
 				targetPos, targetLook = (at * CFrame.new(o[1], o[2], o[3])).Position, at.Position + Vector3.new(0, 2, 0)
 			end
 			showText(stop.textKey)
+			if index == 1 then
+				task.defer(loadTiming, "tourFirstFrame")
+			end
 			if step.move <= 0 then
 				camera.CFrame = CFrame.lookAt(targetPos, targetLook)
 			else

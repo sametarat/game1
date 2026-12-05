@@ -1,20 +1,22 @@
 --!strict
 -- Rules of the loading screen (Client loading screen in ReplicatedFirst). Pure, tested with Lune.
--- The screen stays until the map is built and the key assets are preloaded, at most MAX_SECONDS;
--- after that the game opens anyway.
+-- The screen stays only until the map is built and the character is there (at most MAX_SECONDS);
+-- asset preloading runs afterwards in the background, while the tour already plays.
+-- Target: Play -> first tour frame within TARGET_SECONDS on a good connection.
 
 local LoadingRules = {}
 
 LoadingRules.MAX_SECONDS = 12
-LoadingRules.FADE_SECONDS = 0.6
+LoadingRules.FADE_SECONDS = 0.35
+LoadingRules.TARGET_SECONDS = 3
+LoadingRules.START_ATTRIBUTE = "LoadStartClock" -- os.clock() when the screen started (LoadTiming)
 LoadingRules.READY_ATTRIBUTE = "Ready" -- set on workspace.MixWorld by the server once it is built
 LoadingRules.DONE_ATTRIBUTE = "LoadingDone" -- set on the local player when the screen is gone
 
 -- Stages, in order, with the share of the bar each one fills.
 LoadingRules.STAGES = {
-	{ id = "game", share = 0.2 }, -- game:IsLoaded()
-	{ id = "map", share = 0.3 }, -- MixWorld built and marked Ready
-	{ id = "assets", share = 0.5 }, -- ContentProvider:PreloadAsync, per asset
+	{ id = "map", share = 0.5 }, -- MixWorld built and marked Ready
+	{ id = "character", share = 0.5 }, -- the character with its HumanoidRootPart
 }
 
 -- Bar fill 0-1: all stages before `stage` are full, `stage` is filled by `part` (0-1).

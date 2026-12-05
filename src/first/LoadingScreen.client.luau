@@ -16,6 +16,12 @@ local LoadingRules = require(script.Parent:WaitForChild("LoadingRules"))
 
 local player = Players.LocalPlayer
 local startedAt = os.clock()
+-- [LoadTiming]: seconds since this script started (the earliest client code) and since the
+-- client's game clock started (time()). The tour prints its first frame the same way.
+player:SetAttribute(LoadingRules.START_ATTRIBUTE, startedAt)
+local function mark(stage: string)
+	print(string.format("[LoadTiming] %s %.2fs (game time %.2fs)", stage, os.clock() - startedAt, time()))
+end
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "LoadingScreen"
@@ -109,18 +115,34 @@ local function setProgress(stage: string, part: number)
 end
 
 local done = false
+-- Only two things are waited for: the map is built (MixWorld "Ready") and the character is
+-- there with its HumanoidRootPart. Nothing else (sounds, models far away) holds the screen.
 local function load()
-	if not game:IsLoaded() then
-		game.Loaded:Wait()
-	end
 	setProgress("map", 0)
 	local world = workspace:WaitForChild("MixWorld", LoadingRules.MAX_SECONDS)
 	if world and not world:GetAttribute(LoadingRules.READY_ATTRIBUTE) then
 		world:GetAttributeChangedSignal(LoadingRules.READY_ATTRIBUTE):Wait()
 	end
-	setProgress("assets", 0)
-	-- The map (cauldron, billboard, zone pieces), any Studio models and the zone ambience.
+	mark("mapReady")
+	setProgress("character", 0)
+	local character = player.Character or player.CharacterAdded:Wait()
+	character:WaitForChild("HumanoidRootPart", LoadingRules.MAX_SECONDS)
+	mark("characterReady")
+	setProgress("character", 1)
+end
+task.spawn(function()
+	local ok, err = pcall(load :: any)
+	if not ok then
+		warn("[LoadingScreen] " .. tostring(err))
+	end
+	done = true
+end)
+
+-- After the screen is gone (the tour is already running): warm the cache for the map, any
+-- Studio models and the zone ambience, so nothing pops in later. Never blocks anything.
+local function preloadInBackground()
 	local list: { any } = {}
+	local world = workspace:FindFirstChild("MixWorld")
 	if world then
 		table.insert(list, world)
 	end
@@ -128,7 +150,7 @@ local function load()
 	if assets then
 		table.insert(list, assets)
 	end
-	local shared = ReplicatedStorage:WaitForChild("Shared", 5)
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
 	local catalogModule = shared and shared:FindFirstChild("SoundCatalog")
 	local temporary: { Sound } = {}
 	if catalogModule and catalogModule:IsA("ModuleScript") then
@@ -142,25 +164,14 @@ local function load()
 			end
 		end
 	end
-	local total, count = math.max(#list, 1), 0
 	pcall(function()
-		ContentProvider:PreloadAsync(list, function()
-			count += 1
-			setProgress("assets", count / total)
-		end)
+		ContentProvider:PreloadAsync(list)
 	end)
 	for _, sound in temporary do
 		sound:Destroy()
 	end
-	setProgress("assets", 1)
+	mark("preloadDone")
 end
-task.spawn(function()
-	local ok, err = pcall(load :: any)
-	if not ok then
-		warn("[LoadingScreen] " .. tostring(err))
-	end
-	done = true
-end)
 
 -- The single way out (loaded, timed out, or an error above): the screen goes and the player
 -- is marked LoadingDone, always, exactly once.
@@ -185,6 +196,8 @@ local function close()
 		gui:Destroy()
 	end)
 	player:SetAttribute(LoadingRules.DONE_ATTRIBUTE, true)
+	mark("screenClosed")
+	task.spawn(preloadInBackground)
 end
 -- Safety net in case the wait loop below never ends.
 task.delay(LoadingRules.MAX_SECONDS + 1, close)

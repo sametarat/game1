@@ -334,6 +334,13 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	lastBagCount = #state.inventory
 	lastCoins = state.coins
 	SecretSpotsView.setCollected(state.secretSpots)
+	if not introStarted then
+		IntroTourView.loadTiming(
+			if IntroTour.shouldPlay(state.introSeen, state.totalMixes)
+				then "firstState (tour plays)"
+				else "firstState (tour seen, straight into the game)"
+		)
+	end
 	-- First visit: the curiosity tour, once (the server keeps "introSeen").
 	if not introStarted and IntroTour.shouldPlay(state.introSeen, state.totalMixes) then
 		introStarted = true

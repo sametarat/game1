@@ -5,17 +5,42 @@ local LoadingRules = require("../src/first/LoadingRules")
 local IntroTour = require("../src/shared/IntroTour")
 
 return T.describe("Loading screen and tour start (7a, 7b)", function()
-	T.it("the bar fills stage by stage to exactly 1", function()
-		T.expectEqual(LoadingRules.progress("game", 0), 0)
-		T.expectTrue(math.abs(LoadingRules.progress("map", 0) - 0.2) < 1e-9)
-		T.expectTrue(math.abs(LoadingRules.progress("assets", 0.5) - 0.75) < 1e-9)
-		T.expectTrue(math.abs(LoadingRules.progress("assets", 1) - 1) < 1e-9)
-		T.expectEqual(LoadingRules.progress("assets", 7), 1)
+	T.it("the bar fills in two stages, map then character, to exactly 1", function()
+		T.expectEqual(LoadingRules.progress("map", 0), 0)
+		T.expectTrue(math.abs(LoadingRules.progress("character", 0) - 0.5) < 1e-9)
+		T.expectTrue(math.abs(LoadingRules.progress("character", 1) - 1) < 1e-9)
+		T.expectEqual(LoadingRules.progress("character", 7), 1)
 		local sum = 0
 		for _, s in LoadingRules.STAGES do
 			sum += s.share
 		end
 		T.expectTrue(math.abs(sum - 1) < 1e-9)
+	end)
+
+	T.it("waits only for the map flag and the character; preloading runs after it closes", function()
+		local screen = fs.readFile("src/first/LoadingScreen.client.luau")
+		local loadBody = string.match(screen, "local function load%(%)(.-)\nend\n") or ""
+		T.expectTrue(string.find(loadBody, "READY_ATTRIBUTE", 1, true) ~= nil, "map flag")
+		T.expectTrue(string.find(loadBody, "CharacterAdded", 1, true) ~= nil, "character")
+		T.expectTrue(string.find(loadBody, "HumanoidRootPart", 1, true) ~= nil, "root part")
+		for _, banned in { "PreloadAsync", "IsLoaded", "Sound", "Animation" } do
+			T.expectEqual(string.find(loadBody, banned, 1, true), nil, banned .. " must not hold the screen")
+		end
+		-- PreloadAsync only in the background function, started after LoadingDone is set.
+		local done = string.find(screen, "SetAttribute(LoadingRules.DONE_ATTRIBUTE, true)", 1, true)
+		local bg = string.find(screen, "task.spawn(preloadInBackground)", 1, true)
+		T.expectTrue(done ~= nil and bg ~= nil and bg > done)
+		T.expectTrue(LoadingRules.FADE_SECONDS <= 0.5)
+		T.expectEqual(LoadingRules.TARGET_SECONDS, 3)
+	end)
+
+	T.it("LoadTiming marks: map, character, screen closed, first state, first tour frame", function()
+		local screen = fs.readFile("src/first/LoadingScreen.client.luau")
+		for _, stage in { "mapReady", "characterReady", "screenClosed", "preloadDone" } do
+			T.expectTrue(string.find(screen, 'mark("' .. stage .. '")', 1, true) ~= nil, stage)
+		end
+		T.expectTrue(string.find(fs.readFile("src/client/IntroTourView.luau"), "tourFirstFrame", 1, true) ~= nil)
+		T.expectTrue(string.find(fs.readFile("src/client/init.client.luau"), "firstState", 1, true) ~= nil)
 	end)
 
 	T.it("closes when everything is loaded, or after 12 s at the latest", function()
@@ -40,7 +65,6 @@ return T.describe("Loading screen and tour start (7a, 7b)", function()
 		local ready = string.find(init, 'SetAttribute("Ready", true)', 1, true)
 		T.expectTrue(built ~= nil and ready ~= nil and ready > built)
 		local screen = fs.readFile("src/first/LoadingScreen.client.luau")
-		T.expectTrue(string.find(screen, "PreloadAsync", 1, true) ~= nil)
 		T.expectTrue(string.find(screen, "RemoveDefaultLoadingScreen", 1, true) ~= nil)
 	end)
 

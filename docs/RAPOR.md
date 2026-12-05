@@ -611,3 +611,34 @@ Bu sayılara malzeme noktaları (oyuncu sayısına göre 10–23 nokta, her biri
   - Ayrıca harita Lune'da gerçekten kuruluyor (`lune run scripts/count_parts flags`). Shop, MixComputer, Cauldron, PlayerSpawn ve DisplayAnchor'da CanTouch ve CanQuery'nin açık kaldığı kontrol ediliyor.
   - Toplama ve gizli nokta toplama testleri bu ayarlarla geçiyor (233/233).
 - **Motor içi test:** Yine 2. adımda (kaydetme) 403 verdi: "Scope not authorized".
+
+### 3. Yükleme ekranı sadece harita ve karakteri bekliyor; tur hemen başlıyor
+- **Yükleme ekranı sadece iki şeyi bekliyor:**
+  1. Haritanın kurulduğu bayrak (`MixWorld` üzerindeki `Ready`).
+  2. Karakter (`CharacterAdded` ve `HumanoidRootPart`).
+- **Artık beklenmeyenler:** `game:IsLoaded`, sesler, animasyonlar, uzak modeller ve PreloadAsync.
+- **Ekran kapanışı:** Bu ikisi hazır olur olmaz ekran 0,35 sn'de yumuşakça kapanıyor ve `LoadingDone` konuyor.
+  - İlk girişte tur hemen başlıyor.
+  - Turu daha önce görmüş oyuncu aynı kurallarla direkt oyuna geçiyor.
+  - Üst sınır yine 12 sn.
+- **PreloadAsync:** Ekran kapandıktan sonra arka planda çalışıyor (harita, Studio modelleri, bölge ortam sesleri). Tur bu sırada oynuyor; hiçbir şeyi bekletmiyor.
+- **Tur:** Karakteri, HumanoidRootPart'ı ve Humanoid'i bekliyor. Hiçbiri yoksa restore yapıp çıkıyor.
+- **Testler:** `tests/loading.spec.luau`, 7 test.
+  - `load()` gövdesinde PreloadAsync, IsLoaded, Sound veya Animation bekleyen bir satır olamaz.
+  - Arka plan yüklemesi `LoadingDone`'dan sonra başlamalı.
+  - Bütün ölçüm işaretleri yerinde olmalı.
+
+**[LoadTiming] ölçümü (Studio çıktısında)**
+- Her satır, yükleme ekranı betiğinin başlangıcından (istemcide ilk çalışan kod) geçen süreyi yazar. Yanında istemcinin oyun saati de var: `time()`.
+
+  | Satır | Ne zaman yazılıyor |
+  |---|---|
+  | `[LoadTiming] mapReady` | Harita kuruldu bayrağı geldi |
+  | `[LoadTiming] characterReady` | Karakter ve HumanoidRootPart geldi |
+  | `[LoadTiming] screenClosed` | Yükleme ekranı kapandı |
+  | `[LoadTiming] firstState (tour plays)` veya `(tour seen, straight into the game)` | Sunucudan ilk oyuncu verisi geldi |
+  | `[LoadTiming] tourFirstFrame` | Turun ilk karesi |
+  | `[LoadTiming] preloadDone` | Arka plan yüklemesi bitti |
+
+- **Hedef:** `tourFirstFrame` ≤ 3 sn. Bu VPS'te Studio olmadığı için ölçemedim; değerleri Studio'da Play ile senin okuman gerekiyor.
+- **Hedef aşılırsa:** Önce `firstState` satırına bak. Tur, oyuncu verisi (ProfileStore) yüklenince başlıyor, çünkü "turu gördü mü" bilgisi kayıtta. Gecikme oradaysa çözüm veri yükleme tarafında aranmalı.
