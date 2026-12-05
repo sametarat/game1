@@ -962,6 +962,176 @@ local function buildComputer(root: Folder): Part
 	return desk
 end
 
+-- Sky landmarks (G10i), one per zone, visible from the plaza so children see where to go:
+-- a giant rainbow arch past the Ocean, a smoke column over the Volcano, slime aurora ribbons over
+-- the Slime Lab and a hot-air balloon over the Toy Market. Under 50 parts, no collisions,
+-- no Neon, slow tweens and a low-rate spark emitter.
+local function skyPart(parent: Instance, props: { [string]: any }): Part
+	props.CanCollide = false
+	props.CanQuery = false
+	props.CanTouch = false
+	props.CastShadow = false
+	return part(parent, props)
+end
+
+local function buildSkyLandmarks(root: Folder)
+	local sky = Instance.new("Folder")
+	sky.Name = "SkyLandmarks"
+	sky.Parent = root
+	local function zoneDirection(id: string): (number, number)
+		for _, zone in MapLayout.Zones do
+			if zone.id == id then
+				return zone.direction[1], zone.direction[2]
+			end
+		end
+		return 0, 0
+	end
+
+	-- Ocean: rainbow arch standing on the sea, facing the plaza.
+	do
+		local dx, dz = zoneDirection("Ocean")
+		local centre = Vector3.new(dx * 200, -12, dz * 200)
+		-- The arch spans sideways (perpendicular to the zone direction).
+		local side = Vector3.new(-dz, 0, dx)
+		local radii = { 72, 66, 60 }
+		local colors = { { 255, 90, 110 }, { 255, 210, 80 }, { 90, 170, 255 } }
+		local segments = 6
+		for b, r in radii do
+			local color = colors[b]
+			for k = 0, segments - 1 do
+				local theta = math.rad((k + 0.5) * 180 / segments)
+				local position = centre + side * (r * math.cos(theta)) + Vector3.new(0, r * math.sin(theta), 0)
+				local tangent = side * -math.sin(theta) + Vector3.new(0, math.cos(theta), 0)
+				local length = 2 * r * math.sin(math.rad(90 / segments)) * 1.06
+				skyPart(sky, {
+					Name = "RainbowArch",
+					Size = Vector3.new(2, 6, length),
+					CFrame = CFrame.lookAt(position, position + tangent, Vector3.new(dx, 0, dz)),
+					Color = rgb(color),
+					Transparency = 0.2,
+				})
+			end
+		end
+	end
+
+	-- Volcano: a slow smoke column above the lava pool, plus a few floating sparks.
+	do
+		local cx, cz = MapLayout.getZoneCenter(1)
+		for i = 0, 4 do
+			local puff = skyPart(sky, {
+				Name = "VolcanoSmoke",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(10 + i * 4, 8 + i * 3, 10 + i * 4),
+				CFrame = CFrame.new(cx + i * 3, 34 + i * 10, cz - 6 - i * 2),
+				Color = Color3.fromRGB(120 - i * 5, 105 - i * 5, 115 - i * 5),
+				Transparency = 0.25 + i * 0.1,
+			})
+			TweenService:Create(
+				puff,
+				TweenInfo.new(4 + i, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				{ CFrame = puff.CFrame + Vector3.new(2, 2, 0) }
+			):Play()
+		end
+		local sparkSource = skyPart(sky, {
+			Name = "VolcanoSparks",
+			Size = Vector3.new(30, 1, 30),
+			CFrame = CFrame.new(cx, 3, cz),
+			Transparency = 1,
+		})
+		local sparks = Instance.new("ParticleEmitter")
+		sparks.Rate = 3 -- low for mobile
+		sparks.Lifetime = NumberRange.new(4, 6)
+		sparks.Speed = NumberRange.new(1, 2.5)
+		sparks.SpreadAngle = Vector2.new(25, 25)
+		sparks.Acceleration = Vector3.new(0, 0.6, 0)
+		sparks.Size = NumberSequence.new(0.25, 0.05)
+		sparks.Color = ColorSequence.new(Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 90, 60))
+		sparks.LightEmission = 0.4 -- G8: at most 0.5
+		sparks.Transparency = NumberSequence.new(0.1, 1)
+		sparks.Parent = sparkSource
+	end
+
+	-- Slime Lab: wavy green aurora ribbons high in the sky.
+	do
+		local dx, dz = zoneDirection("SlimeLab")
+		local side = Vector3.new(-dz, 0, dx)
+		for ribbon = 0, 2 do
+			for k = -2, 1 do
+				local along = (k + 0.5) * 22
+				local position = Vector3.new(
+					dx * (150 + ribbon * 14),
+					70 + ribbon * 6 + math.sin(k) * 5,
+					dz * (150 + ribbon * 14)
+				) + side * along
+				local strip = skyPart(sky, {
+					Name = "SlimeAurora",
+					Size = Vector3.new(1, 14, 23),
+					CFrame = CFrame.lookAt(position, position + side) * CFrame.Angles(math.rad(k * 8), 0, 0),
+					Color = if ribbon == 1 then Color3.fromRGB(150, 110, 230) else Color3.fromRGB(110, 230, 130),
+					Transparency = 0.55,
+				})
+				TweenService:Create(
+					strip,
+					TweenInfo.new(5 + ribbon + k * 0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					{
+						CFrame = strip.CFrame * CFrame.new(0, 3, 0) * CFrame.Angles(math.rad(6), 0, 0),
+						Transparency = 0.75,
+					}
+				):Play()
+			end
+		end
+	end
+
+	-- Toy Market: a striped hot-air balloon drifting above the market.
+	do
+		local dx, dz = zoneDirection("ToyMarket")
+		local centre = Vector3.new(dx * 120 + 25, 55, dz * 120)
+		local balloon = Instance.new("Model")
+		balloon.Name = "HotAirBalloon"
+		local envelope = skyPart(balloon, {
+			Name = "Envelope",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(16, 18, 16),
+			CFrame = CFrame.new(centre),
+			Color = Color3.fromRGB(255, 150, 190),
+		})
+		skyPart(balloon, {
+			Name = "Stripe",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(4, 16.3, 16.3),
+			CFrame = CFrame.new(centre) * UPRIGHT,
+			Color = Color3.fromRGB(255, 225, 120),
+		})
+		skyPart(balloon, {
+			Name = "Basket",
+			Size = Vector3.new(4, 3, 4),
+			CFrame = CFrame.new(centre - Vector3.new(0, 14, 0)),
+			Color = Color3.fromRGB(150, 105, 75),
+			Material = Enum.Material.Wood,
+		})
+		for _, sx in { -1, 1 } do
+			skyPart(balloon, {
+				Name = "Rope",
+				Size = Vector3.new(0.2, 7, 0.2),
+				CFrame = CFrame.new(centre + Vector3.new(sx * 1.8, -10, 0)),
+				Color = Color3.fromRGB(90, 70, 50),
+			})
+		end
+		balloon.PrimaryPart = envelope
+		balloon.Parent = sky
+		-- Gentle bobbing: tween a value and move the model with it.
+		local bob = Instance.new("NumberValue")
+		bob.Parent = balloon
+		local start = balloon:GetPivot()
+		bob.Changed:Connect(function(v)
+			balloon:PivotTo(start + Vector3.new(0, v, 0))
+		end)
+		TweenService
+			:Create(bob, TweenInfo.new(4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Value = 4 })
+			:Play()
+	end
+end
+
 -- Giant discovery billboard: a screen on two legs over the north path, facing the spawn and the
 -- cauldron. Only the physical parts are built here; each client draws the screen contents
 -- (Client.BillboardView) from the "Feed" attribute the server keeps up to date.
@@ -1035,6 +1205,7 @@ function MapBuilder.build(): BuiltMap
 	local shopPosition = buildShop(root)
 	local billboardScreen = buildBillboard(root)
 	local computer = buildComputer(root)
+	buildSkyLandmarks(root)
 	buildPlayerSpawn(root, cauldronPosition)
 
 	local spawnFolder = Instance.new("Folder")

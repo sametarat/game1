@@ -145,6 +145,24 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
   - Dokunma, tıklama veya tuşla atlanır.
   - Sadece o oyuncunun kamerasıdır. Kadraj ve görüş çizgisi Lune ile test ediliyor.
 
+## Bölge gökyüzleri (G10i)
+- **Temalar:** Her bölgenin kendi gökyüzü teması var; değerler `src/shared/ZoneSky.luau` içinde.
+  - Meydan: nötr öğleden sonra.
+  - Volkan: turuncu-pembe gün batımı ve pus.
+  - Okyanus: berrak mavi, kabarık bulutlar.
+  - Slime Lab: mor-yeşil alacakaranlık ve yıldızlar.
+  - Oyuncak Pazarı: pamuk şeker pembe-şeftali.
+- **Geçiş:** İstemci her 0,25 sn'de oyuncunun konumuna göre ağırlıkları hesaplar. Bölge yarıçapının dışında 14 stud boyunca iki tema karışır. Atmosphere, ColorCorrection, Clouds ve ClockTime 1,5 sn'de yumuşakça geçer. Ağırlık 0,08'den az değişirse yeni geçiş başlamaz (histerezis).
+- **Sınırlar:**
+  - Sadece renk, pus ve gün saati değişir. Lighting.Brightness ve Bloom hiç değişmez (G8).
+  - Testlerdeki sınırlar: Density ≤ 0,4, Saturation ≤ 0,25, saat 12–18,5.
+- **Sinematik:** Sinematik kamera sırasında meydan teması kullanılır.
+- **Gökyüzü işaretleri:** Toplam yaklaşık 46 parça ve hiçbiri çarpışmaz:
+  - Okyanus: denizde dev gökkuşağı kemeri.
+  - Volkan: lav havuzunun üstünde yavaş duman sütunu ve saniyede 3 kıvılcım.
+  - Slime Lab: dalgalanan yeşil-mor aurora şeritleri.
+  - Oyuncak Pazarı: inip çıkan çizgili sıcak hava balonu.
+
 ## Veri (ProfileStore)
 - **Alanlar:** coins, inventory (malzeme listesi), collection (sonuç → adet), equipped, discovered (tarif anahtarı → true), stats (totalMixes, discoveries, gloops, coinsEarned), pendingBrew.
 - **Pişirme kaybolmaz:** Pişirme başlarken malzemeler düşülür ve `pendingBrew` kaydedilir; ikisi aynı adımda olur. Oyuncu pişirme sırasında çıkarsa ya da sunucu kapanırsa, sonuç son kayıttan hemen önce (`OnLastSave`) anında verilir ve kaydedilir. Sunucu çökerse yarım pişirme bir sonraki girişte tamamlanır.

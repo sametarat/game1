@@ -17,6 +17,7 @@ local IngredientBob = require(script.IngredientBob)
 local L = require(script.L)
 local Prompts = require(script.Prompts)
 local Sfx = require(script.Sfx)
+local SkyController = require(script.SkyController)
 
 local player = Players.LocalPlayer
 local remotesFolder = ReplicatedStorage:WaitForChild("Remotes")
@@ -165,6 +166,7 @@ Prompts.start({
 })
 
 IngredientBob.start(world:WaitForChild("IngredientSpawns"))
+SkyController.start(Cinematic.isPlaying)
 Guide.start(world:WaitForChild("IngredientSpawns"), computer, hud.getState, hud.isNearCauldron, hud.setGuide)
 
 -- Open the big mix panel while the player stands next to the cauldron.

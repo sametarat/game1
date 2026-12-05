@@ -460,3 +460,22 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 2. **Borular:** İki malzeme seçip MIX'e bas. Ekran yeşil yanıp sönmeli, malzemeler borulardan kazana akmalı.
 3. **Kamera:** Sonuç gelince kamera kazana ve billboard'a dönmeli. Ekrana dokununca hemen sana geri dönmeli. 4. karıştırmadan sonra sinematik kısalmalı.
 4. **Mobil:** Sinematikten sonra kamera kontrolü normal olmalı; joystick ve kamera kaydırma çalışmalı.
+
+## G10i – Her bölgenin kendi gökyüzü (2026-12-05)
+
+**Yapılanlar** (ayrıntılar `docs/TASARIM.md` → "Bölge gökyüzleri")
+- **Saf modül:** `Shared.ZoneSky` bölge temalarını, konuma göre karışım ağırlıklarını, karıştırmayı ve histerezisi içeriyor. 7 Lune testiyle kontrol ediliyor:
+  - Her bölge merkezi kendi temasını veriyor; meydan ve doğma noktası nötr.
+  - Ağırlıkların toplamı her yerde 1, sınırda sıçrama yok.
+  - Okunabilirlik sınırları korunuyor.
+- **İstemci:** `SkyController` temaları yumuşakça geçiriyor; sinematik kamera sırasında meydan teması kullanılıyor.
+- **Gökyüzü işaretleri:** Gökkuşağı kemeri, volkan dumanı ve kıvılcımlar, slime aurorası, sıcak hava balonu (yaklaşık 46 parça).
+- **harita-testci:** Kontrol listesine tema okunabilirliği ve parlaklık maddesi eklendi.
+- **Testler:** 108 test geçiyor, lint hatasız.
+
+**Studio'da elle test**
+1. **Görünürlük:** Meydandan dört yöne bak. Doğuda gökkuşağı, kuzeyde duman, batıda yeşil aurora, güneyde balon görünmeli.
+2. **Geçişler:** Her bölgeye yürü; gökyüzü 1,5 sn içinde yumuşakça değişmeli. Volkan turuncu, Slime Lab mor ve yıldızlı olmalı.
+3. **Sınırda titreme:** Bölge sınırında ileri geri yürü; gökyüzü titrememeli.
+4. **Okunabilirlik:** Her bölgede isim etiketleri ve billboard okunmalı; Slime Lab fazla karanlık olmamalı.
+5. **Sinematik:** Bir bölgedeyken karıştırma yapılırsa sinematik sırasında meydan teması görünmeli.

@@ -21,5 +21,6 @@ Her çalıştırmada:
    - Dev Keşif Billboard'u doğma noktasından ve kazandan okunabiliyor mu? (ekran boyutu, yazı yüksekliği/mesafe, önünü kapatan obje)
    - Patlama/açılış sırasında aşırı parlama var mı? (Effects.reveal: parçacık LightEmission ≤ 0.5, ışık ≤ 2, ekran flaşı ColorCorrection Brightness ≤ 0.1 ve ≤ 0.2 sn) Sonucu raporda ayrıca belirt.
    - Sinematik kamera (MapLayout.CINEMATIC_CAMERA) kadrajı net mi? Kazan üstündeki sonuç ve billboard aynı karede, önlerinde Mix Bilgisayarı/fener/ağaç yok mu?
+   - Bölge gökyüzleri (Shared.ZoneSky): her temada yazılar ve billboard okunuyor mu, hiçbir tema parlaklık sınırını aşıyor mu ya da çok mu karanlık? Gökyüzü işaretleri (gökkuşağı, duman, aurora, balon) meydandan görünüyor mu ve bir şeyin önünü kapatıyor mu?
 4. Raporu `docs/HARITA_RAPORU.md` dosyasına tarih ile yaz: özet, bulunan sorunlar (önem sırasına göre), önerilen düzeltmeler (dosya ve değer bazında).
 5. Ana ajana kısa bir özet döndür.
