@@ -327,5 +327,19 @@ Kullanıcı: "Pet hiç belirgin değil." Pet ekranda fark edilmiyor. Hedef: Çoc
 - `Assets.Models` içindeki mesh'lerin neden yüklenemediğini raporla: MeshId'ler hangi hesaba ait, yayınlanmış mı, place sahibinin erişimi var mı? (Kullanıcının hesabı ColdHolly0050.) Sonucu G13 özetine yaz; kullanıcının yapması gereken bir şey varsa adım adım yaz.
 - Motor testine ekle: pet modelinin en büyük kenarı ≥ 3 stud ve karakterin 5 stud içinde.
 
+## G12e – İlk yayında küçük vitrin (kullanıcı onayladı, G13'ten önce yap)
+Karar: Kod kalsın, vitrin küçülsün. İlk yayında Robux ile satılan sadece 8 ürün görünür.
+- `Products.luau`'daki her ürüne `active: boolean` alanı ekle. İlk yayında aktif olanlar:
+  - **Galaksi seti:** Şapka, Pelerin, Aura, İz, Mix Efekti ve Tam Set (6 ürün).
+  - **Hızlı Kazan** (Game Pass).
+  - **Malzeme Paketi** (Developer Product).
+- Gökkuşağı ve Slime setlerinin Robux ürünleri `active = false`. Butikte, mankenlerde ve karakter ekranında **hiç görünmezler** ("yakında" etiketi de yok). Coin ürünleri ve başarı ödülleri aktif kalır (ücretsiz oyuncu için).
+- Haritadaki butikte 3 manken kalsın: biri Galaksi seti, ikisi coin ile alınan sade setler (ücretsiz oyuncunun da hedefi görünsün).
+- Sunucu, aktif olmayan bir ürün için gelen satın alma ya da giyme isteğini reddetsin. Yalnız daha önce satın alınmış bir ürün sonradan pasif olursa sahibi onu giymeye devam edebilsin.
+- `ProcessReceipt` pasif ürünün makbuzunu da işlesin (ödeme alındıysa ürün her zaman verilir).
+- Testler: aktif ürün listesi tam olarak bu 8 Robux ürünü; pasif ürün satın alınamaz ama sahibi giyebilir; makbuz pasif üründe de ödül verir.
+- `docs/URUNLER.md`: en üste "İlk yayında oluşturulacak 8 ürün" tablosunu koy (Dashboard'a girilecek ad, fiyat, açıklama, tür). Diğer ürünleri "Sonraki güncellemeler" başlığı altına taşı.
+- TASARIM.md'ye kararı yaz: "Yeni setler oyuncu verisine göre güncelleme olarak açılır."
+
 ## G13 → DUR
 - ILERLEME.md'ye özet yaz, kullanıcıya: pet sorununun kök nedeni, Studio'da elle test listesi ve URUNLER.md'deki oluşturulacak ürünler.
