@@ -159,3 +159,33 @@ Hedef: Ses dengeli ve yorucu değil, her an ne olduğunu anlatıyor; hiçbir ses
 - **Ortak yapıştırıcı:** SFX ve UI grupları aynı zincirden geçer: hafif küçük oda reverb'ü (WetLevel −16 dB, 0,6 sn) + tizleri 4 dB kısan EQ; üstte Master compressor. Ortam grubunda reverb yok (`SoundCatalog.GLUE`).
 - **Seviye sırası:** Ton setinde dosya tepe değeri × ses seviyesi, kategori ortalamasıyla: nadirlik > ödül/coin > mix > ekipman > UI (test). Bu yüzden şu seviyeler değişti: `rarity.Common` 0.8, `discovery.reward` 0.65, `coin.small` 0.6, `mix.tick` 0.5, `egg.hint` 0.6, `ui.click` 0.4, `ui.pop` 0.4. Kütüphane sesleri için kesin denge Studio ölçümüyle (`docs/SES_SEVIYELERI.md`).
 - **Tonsuz sesler:** Malzeme imzaları, kazan fokurtusu, patlama ve ortamlar kütüphaneden kaldı. Sert olanlar kısıldı: `ingredient.Rocket` 0.6 → 0.4, `ingredient.DinoEgg` 0.7 → 0.45. Daha yumuşak, çizgi film tarzı karşılıklarını Studio'da dinleyip seçmek kullanıcıya kaldı (ajan sesleri dinleyemiyor). Ortamlarda melodi yok; melodili olan (Oyuncak Pazarı çanları, henüz boş) yarım seviyede çalar.
+
+
+## Gerçek kayıtlar: kış ve bölge ortamları (planlayıcı, 2026-12-05)
+Kullanıcı sentezlenmiş ortam ve kış seslerini reddetti ("kışı ve kardan adamı çağrıştırsın"). Bunların yerine kütüphaneden tanınabilir **gerçek kayıtlar** kullanılacak. Kaynaklar sadece lisanslı kütüphaneler (ProSoundEffects, APM). Telif riski olan karakter ve anime sesleri, DistroKid şarkıları ve kumarhane ortamları (çocuk oyunu) bilerek seçilmedi.
+
+| Anahtar | Asset ID | Kayıt | Kullanım ve seviye |
+|---|---|---|---|
+| `ambience.Plaza` | 9116970137 (+ 9112831284 yedek) | Morning Birds 4 / 1 (PSE) | Meydan: sabah kuşları, döngü, 0.08 |
+| `ambience.Plaza.cauldron` | 9125410132 | Bubbles Suds Slushy Gurgly (PSE) | Kazanın üstünde 3B döngü, rollOff 8–40, 0.15 |
+| `ambience.SlimeLab` | 9114887802 | Jellyfish Movement Large Mass Of Jiggle (PSE) | Vıcık jöle, döngü, 0.10 (lav döngüsü buradan kalkar) |
+| `ambience.SlimeLab` (katman) | 9112752575 | Bubbles Dribble Small Bloops 3 (PSE) | Hafif baloncuk, 0.06 |
+| `ambience.Volcano` | 318794788 (mevcut) | Lava Bubbling Boiling Loop | Kalır; hız 0.85, seviye 0.08 (korkutucu değil) |
+| `ambience.ToyMarket` | 9116180838 | Kids Game Distant Children Playing 2 (PSE) | Uzaktan çocuk sesi, çok kısık 0.05; melodisiz → `MUSICAL_AMBIENCE`'tan çıkar |
+| `ambience.Ocean` | 137826155053556 (mevcut) | — | Kalır |
+| `kis.jingle` | 9114826043 | Horse Bells Sleigh Shaking Movement 2 (PSE, 5 sn) | Kar Dede ve geyik çıngırağı, 3B, rollOff 15–90, 12–20 sn arayla |
+| `kis.sleigh` | 9114826222 | Horse Bells Sleigh Shaking Movement 3 (PSE, 17 sn) | Uçan kızak üstünde 3B döngü, rollOff 20–120 |
+| `kis.bellShake` | 1836360485 | Short Shake (APM, 3 sn) | Geyiğe dokununca, kızağa binince; 0.5 |
+| `kis.snowPuff` | 9119310905, 9119310356, 9119310917, 9119310649 | Snowball Hits Lands Semi-Deep Snow (PSE) | Kartopu yere düşer, kar yığınından kartopu alma; rastgele biri, perde ±%5 serbest (tonsuz) |
+| `kis.snowballHit` | 9119311802, 9119312087 | Snowballs Hit Coat Back 1 / 4 (PSE) | Kartopu oyuncuya çarpar; 0.5 |
+| `kis.stomp` | 9125965296 | Snow Impact Big Hits Semi-Deep Stomping (PSE) | Kar Dede büyür / dev kartopu düşer; 0.6 |
+| `kis.giftOpen` | 9113722325 (+ 9114054547 kısa) | Cardboard Carton 4 / Department Store Box 6 (PSE) | Hediye kutusu açılır; hemen ardından ton setinden `discovery.reward` |
+
+**Tonlu sesler ton setinden kalır:** Kar Dede'nin büyüme anı = `kis.stomp` + `egg.crack1/2/3` yükselen notaları (D5–E5–G5). Ağaç süsleme = `coin.small`. `kis.motif` iptal: Kar Dede'nin üstünde sadece gerçek çıngırak çalar.
+
+**Uyum (gerçek kayıtlar karışık seviyeli gelir):**
+- Bütün kış ve ortam kayıtları için ortak bir zincir kullanılır: `Winter` SoundGroup = SFX grubunun reverb + EQ zinciri, ve ek olarak 120 Hz altını kesen `EqualizerSoundEffect` (LowGain −6). Böylece kayıtlar ton setiyle aynı odada duyulur.
+- Ortam grubu müzikten en az 6 dB kısık. Kış döngüleri (çıngırak, kızak) 3B ve uzakta kaybolur; meydanda üst üste binmez (aynı anda tek çıngırak).
+- Yukarıdaki seviyeler başlangıç değerleri; kesin denge Studio'da dinlenerek `docs/SES_SEVIYELERI.md`'ye yazılır.
+
+**Henüz bulunamayanlar (ikinci arama gerekli):** karda yürüme çıtırtısı, hafif kış rüzgârı (tek aday "Snowstorm" 551546110 çocuklar için sert, kullanılmıyor), Kar Dede'nin gür kahkahası, sevimli hapşırık ve "brrr" titreme, uzaktan havai fişek, kartopu yuvarlama sesi. Bulunana kadar bu anahtarlar boş kalır ve ses çalmaz.

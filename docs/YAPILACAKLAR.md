@@ -565,6 +565,12 @@ Amaç: "Bir daha vereyim, arkadaşım da görsün" dedirten bir gösteri. Hediye
 - **Kızak turu (sosyal):** Durakta 20 sn bekler, ProximityPrompt "Kızağa bin" ile en fazla 4 oyuncu oturur. Sonra 40 sn'lik manzaralı bir tur atar (bütün bölgelerin üstünden, kilitli bölgeler de görünür → merak), sonra durağa döner. Oyuncular koltuğa kaynaklanır (sunucu kontrolünde), tur yolu sabit ve sunucu tarafından yürütülür; istemci kamerası yumuşak takip eder. Tur sırasında inmek için "İn" düğmesi; inince durağa ışınlanır. Hız sınırı, tur başına tek binme, AFK oyuncu turdan sonra otomatik indirilir.
 - Parça bütçesi: geyik başına ≤ 25, kızak ≤ 30; mobilde uzaktaki kızak basitleştirilmiş çizilsin. harita-testci: kızak rotası billboard/sinematik kadrajı kapatmıyor; motor testi: durağa yol var.
 
+## G18l – Gerçek kış ve ortam seslerini bağla (planlayıcı, 2026-12-05)
+- `docs/SES.md` → "Gerçek kayıtlar: kış ve bölge ortamları" tablosundaki ID'leri bağla: bölge dosyalarında `ambience.ids` (Slime Lab'dan lav döngüsünü çıkar, Oyuncak Pazarı'nı `MUSICAL_AMBIENCE`'tan çıkar), meydan kuşları + kazan üstünde 3B fokurtu, `kis.*` anahtarları.
+- Ortak `Winter` SoundGroup kur (SFX zinciri + alçak kesme EQ). Ortam grubu müzikten ≥ 6 dB kısık.
+- `kis.motif` ve synth kış sesleriyle ilgili ne kaldıysa sil. Tabloda "henüz bulunamayanlar" listesindeki anahtarlar boş kalsın (boş anahtar sessiz, hata yok; test).
+- Test: her `kis.*` ve `ambience.*` anahtarının ID'si sayısal, bekleme süresi var, ortam seviyesi < müzik seviyesi.
+
 ## G18h – İnceleme
 - kidemli-inceleyici: etkinlik tarih mantığı (saat dilimi, bitişte temizlik), topluluk ağacı sayacının sömürüsü, kartopu spam/taciz önleme, günlük ödül tekrar alma açığı, politika kontrolü. harita-testci: ağaç ve Kar Dede görüşü kapatıyor mu, kar yığınlarına yol var mı. Motor testi 0 hata.
 
