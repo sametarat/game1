@@ -64,6 +64,14 @@ Kullanıcı isteği: Keşif duyurusu sadece ekranda değil, haritanın sabit bir
 - **Sonraki adım için not (şimdi yapma):** "World First" (tüm sunucularda ilk bulan) için MessagingService + DataStore planı ILERLEME.md'ye yazılsın.
 - harita-testci kontrol listesine "billboard doğma noktasından ve kazandan okunabiliyor mu" maddesi eklensin.
 
+## G10c – Malzemeler top olmasın, gerçekten benzesin (G11'den önce yap)
+Kullanıcı isteği: Malzeme noktalarındaki yuvarlak toplar kalksın; her malzeme gerçekten neye benziyorsa öyle görünsün.
+- **Asıl çözüm (kullanıcı yapacak):** Studio Assistant'ın `/generate_mesh` komutuyla üretilen modeller `ReplicatedStorage.Assets.Models[ID]` içine konacak. Kod bunları malzeme noktalarında, kazan gösterisinde, sonuçta ve kuşanılan eşyada otomatik kullanmalı. Bunun her yerde çalıştığını kontrol et.
+- **Boyut normalizasyonu:** AI modelleri farklı boyutlarda gelir. Model yerleştirilirken bounding box'ına göre hedef boyuta ölçeklensin (malzeme ~2.5 stud, pet ~2 stud, gear ~1.5 stud), pivot ortalansın, Anchored/CanCollide doğru ayarlansın.
+- **Ara çözüm (model gelene kadar):** Top yerine her malzeme için birkaç Part'tan tanınabilir bir şekil kur: Pizza = üçgen dilim (WedgePart) + kenar + pepperoni diskleri; Banana = kavisli silindir zinciri; Rocket = silindir gövde + koni uç + kanatlar; Cat = gövde + baş + kulaklar; Volcano = koni + turuncu tepe; Ghost = damla gövde + gözler; Skateboard = tahta + 4 tekerlek; Ice = kristal küp; Lightning = zikzak parçalar; Slime = yassı blob + gözler. Her biri en fazla ~8 parça.
+- **Canlılık:** Malzemeler yerinde hafifçe dönsün ve yukarı-aşağı süzülsün (istemci tarafında Tween); altında küçük renkli gölge/halka olsun.
+- harita-testci ile kontrol et.
+
 ## G11 → DUR
 - ILERLEME.md'ye G8–G10 özeti ve harita raporunun kısa özetini yaz. DUR ve kullanıcıya özet ver.
 - Not: Malzeme temalarının yenilenmesi (trend öğeler) ve para kazanma kararları kullanıcıdan gelecek; şimdilik dokunma.
