@@ -109,7 +109,7 @@ local function setProgress(stage: string, part: number)
 end
 
 local done = false
-task.spawn(function()
+local function load()
 	if not game:IsLoaded() then
 		game.Loaded:Wait()
 	end
@@ -153,22 +153,43 @@ task.spawn(function()
 		sound:Destroy()
 	end
 	setProgress("assets", 1)
+end
+task.spawn(function()
+	local ok, err = pcall(load :: any)
+	if not ok then
+		warn("[LoadingScreen] " .. tostring(err))
+	end
 	done = true
 end)
 
-while not LoadingRules.shouldClose(os.clock() - startedAt, done) do
+-- The single way out (loaded, timed out, or an error above): the screen goes and the player
+-- is marked LoadingDone, always, exactly once.
+local closed = false
+local function close()
+	if closed then
+		return
+	end
+	closed = true
+	pcall(function()
+		local fade = TweenInfo.new(LoadingRules.FADE_SECONDS)
+		for _, d in gui:GetDescendants() do
+			if d:IsA("Frame") then
+				TweenService:Create(d, fade, { BackgroundTransparency = 1 }):Play()
+			elseif d:IsA("TextLabel") then
+				TweenService:Create(d, fade, { TextTransparency = 1 }):Play()
+			end
+		end
+		task.wait(LoadingRules.FADE_SECONDS)
+	end)
+	pcall(function()
+		gui:Destroy()
+	end)
+	player:SetAttribute(LoadingRules.DONE_ATTRIBUTE, true)
+end
+-- Safety net in case the wait loop below never ends.
+task.delay(LoadingRules.MAX_SECONDS + 1, close)
+
+while not closed and not LoadingRules.shouldClose(os.clock() - startedAt, done) do
 	task.wait(0.1)
 end
-
--- Fade everything out, then let the game (and the tour) start.
-local fade = TweenInfo.new(LoadingRules.FADE_SECONDS)
-for _, d in gui:GetDescendants() do
-	if d:IsA("Frame") then
-		TweenService:Create(d, fade, { BackgroundTransparency = 1 }):Play()
-	elseif d:IsA("TextLabel") then
-		TweenService:Create(d, fade, { TextTransparency = 1 }):Play()
-	end
-end
-task.wait(LoadingRules.FADE_SECONDS)
-gui:Destroy()
-player:SetAttribute(LoadingRules.DONE_ATTRIBUTE, true)
+close()

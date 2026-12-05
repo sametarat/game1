@@ -111,6 +111,8 @@ end
 
 -- The tour starts only after the loading screen is gone, never later than this after joining.
 IntroTour.WAIT_FOR_LOADING_SECONDS = 15
+-- The tour ends by itself this long after its timeline should have finished (safety net).
+IntroTour.TIMEOUT_MARGIN_SECONDS = 4
 
 -- Plays only on a player's very first visit: never seen it and never mixed (players from before
 -- the tour existed have mixed already, so they are not sent through it).

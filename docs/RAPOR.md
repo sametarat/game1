@@ -563,3 +563,31 @@ Bu sayılara malzeme noktaları (oyuncu sayısına göre 10–23 nokta, her biri
   - başka bir yerde elle yazılmış bölge listesi kalmadı
 - **Motor içi test:** Yine 2. adımda (kaydetme) 403 verdi: "Scope not authorized". Anahtarın Place kaydetme yetkisi yok.
 - **Sonuç:** Testler 224/224, `scripts/analyze.sh` hatasız geçiyor, `rojo build` sorunsuz.
+
+## ACİL: avatar görünmüyor / toplama yok / kamera yere bakıyor (2026-12-05)
+
+### 1. Tur ve yükleme bitişi: tek "restore"
+**Bulunan zayıflıklar**
+- Turun hareket döngüsünde bir hata çıkarsa `finish()` hiç çağrılmıyordu. Kamera `Scriptable` modunda, oyuncu kontrolleri kapalı ve HUD gizli kalıyordu. Bu, "kamera yere bakıyor, yürüyemiyorum" belirtisiyle tam örtüşüyor.
+- Tur bitişinde `CameraSubject` geri verilmiyordu. Tur sırasında karakter yeniden doğarsa kamera eski (silinmiş) karakterde kalabiliyordu.
+- Kamera, son tur karesinden (aşağı bakan bir açı) normal kameraya geçiyordu.
+
+**Yapılan**
+- **`Client.ControlRestore.restore`:** Tek fonksiyon, beş adım. Her adım kendi pcall'ı içinde çalışıyor; biri hata verse de diğerleri yine yapılıyor.
+  1. Tur/yükleme arayüzünü kaldırır.
+  2. Karakterin bütün parçalarında `LocalTransparencyModifier = 0` yapar.
+  3. `Controls:Enable()` çağırır.
+  4. Kamerayı karakterin arkasına koyar, `CameraType = Custom` yapar, `CameraSubject = Humanoid` verir.
+  5. HUD'u gösterir.
+- **Turdan çıkış yolları:** Hepsi aynı `finish()` fonksiyonuna, oradan da restore'a gidiyor:
+  - normal bitiş
+  - Atla butonu veya herhangi bir tuş/dokunuş
+  - turda hata (`xpcall`)
+  - zaman aşımı (tur süresi + 4 sn güvenlik ağı)
+  - tur sırasında yeniden doğma ya da ölme
+  - tur başlarken hata
+- **Yükleme ekranı:** Yükleme hata verse de ekran mutlaka kapanıyor ve `LoadingDone` mutlaka konuyor (pcall + `close()` + 13 sn güvenlik ağı).
+- **Testler:** `tests/controlrestore.spec.luau`, 5 test.
+  - Sahte kamera, karakter, kontrol ve arayüz nesneleriyle her adımın sonucunu kontrol ediyor.
+  - Bir adım hata verdiğinde diğerlerinin yine yapıldığını kontrol ediyor.
+  - Bütün çıkış yollarının restore'a gittiğini kontrol ediyor.

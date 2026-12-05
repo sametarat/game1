@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local IntroTour = require(ReplicatedStorage.Shared.IntroTour)
 local L = require(script.Parent.L)
+local ControlRestore = require(script.Parent.ControlRestore)
 local Ui = require(script.Parent.Ui)
 
 local IntroTourView = {}
@@ -68,8 +69,17 @@ function IntroTourView.play(options: Options)
 	end
 	local character = player.Character or player.CharacterAdded:Wait()
 	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	local humanoid = character:WaitForChild("Humanoid", 10)
 	local camera = workspace.CurrentCamera
-	if not root or not camera then
+	if not root or not humanoid or not camera then
+		-- Nothing was taken away yet, but make sure the normal camera and controls are on.
+		if camera then
+			ControlRestore.restore({
+				camera = camera,
+				character = player.Character,
+				setHudVisible = options.setHudVisible,
+			})
+		end
 		playing = false
 		options.onDone()
 		return
@@ -108,39 +118,71 @@ function IntroTourView.play(options: Options)
 	})
 
 	local playerControls = controls()
-	if playerControls then
-		playerControls:Disable()
-	end
-	options.setHudVisible(false)
-	camera.CameraType = Enum.CameraType.Scriptable
-
 	local finished = false
-	local inputConn: RBXScriptConnection? = nil
+	local connections: { RBXScriptConnection } = {}
 	local currentTween: Tween? = nil
+	-- The single way out (normal end, Skip, error, timeout, respawn): everything that was taken
+	-- away comes back (ControlRestore), whatever state the tour was in.
 	local function finish()
 		if finished then
 			return
 		end
 		finished = true
-		if inputConn then
-			inputConn:Disconnect()
+		for _, conn in connections do
+			conn:Disconnect()
 		end
 		if currentTween then
-			currentTween:Cancel()
+			pcall(function()
+				(currentTween :: Tween):Cancel()
+			end)
 		end
-		gui:Destroy()
-		camera.CameraType = Enum.CameraType.Custom
-		if playerControls then
-			playerControls:Enable()
+		local current = player.Character
+		local currentRoot = current and current:FindFirstChild("HumanoidRootPart")
+		local behind = nil
+		if currentRoot and currentRoot:IsA("BasePart") then
+			-- Start the normal camera behind the character, looking at it (not at the floor).
+			local at = currentRoot.CFrame
+			behind = CFrame.lookAt((at * CFrame.new(0, 4, 11)).Position, at.Position + Vector3.new(0, 1.5, 0))
 		end
-		options.setHudVisible(true)
+		local failed = ControlRestore.restore({
+			camera = camera,
+			character = current,
+			controls = playerControls,
+			setHudVisible = options.setHudVisible,
+			guis = { gui },
+			behind = behind,
+		})
+		if #failed > 0 then
+			warn("[IntroTour] restore steps failed: " .. table.concat(failed, ", "))
+		end
 		playing = false
-		options.onDone()
+		pcall(options.onDone)
 	end
-	skipButton.Activated:Connect(finish)
+
+	local okStart = pcall(function()
+		if playerControls then
+			playerControls:Disable()
+		end
+		options.setHudVisible(false)
+		camera.CameraType = Enum.CameraType.Scriptable
+	end)
+	if not okStart then
+		finish()
+		return
+	end
+	-- Safety net: the tour can never outlast its own timeline by more than a few seconds.
+	local total = 0
+	for _, step in IntroTour.timeline(options.reduced) do
+		total += step.move + step.hold
+	end
+	task.delay(total + IntroTour.TIMEOUT_MARGIN_SECONDS, finish)
+	-- A respawn or a dead character mid-tour ends it at once.
+	table.insert(connections, player.CharacterAdded:Connect(finish))
+	table.insert(connections, (humanoid :: Humanoid).Died:Connect(finish))
+	table.insert(connections, skipButton.Activated:Connect(finish))
 	-- A key still held from loading must not end the tour at once: inputs count after a moment.
 	local acceptInputAt = os.clock() + 0.5
-	inputConn = UserInputService.InputBegan:Connect(function(input)
+	local inputConn = UserInputService.InputBegan:Connect(function(input)
 		local kind = input.UserInputType
 		if os.clock() < acceptInputAt then
 			return
@@ -154,6 +196,7 @@ function IntroTourView.play(options: Options)
 			finish()
 		end
 	end)
+	table.insert(connections, inputConn)
 
 	local function showText(key: string)
 		caption.Text = L.t(key)
@@ -170,7 +213,7 @@ function IntroTourView.play(options: Options)
 		end
 	end
 
-	task.spawn(function()
+	local function run()
 		local steps = IntroTour.timeline(options.reduced)
 		for _, step in steps do
 			if finished then
@@ -215,6 +258,13 @@ function IntroTourView.play(options: Options)
 				tween:Play()
 			end
 			wait(step.move + step.hold)
+		end
+	end
+	task.spawn(function()
+		-- An error anywhere in the tour still gives everything back.
+		local ok, err = xpcall(run :: any, debug.traceback)
+		if not ok then
+			warn("[IntroTour] " .. tostring(err))
 		end
 		finish()
 	end)
