@@ -42,6 +42,8 @@ local SELL_CONFIRM_SECONDS = 3
 
 local RARITY_COLORS = Ui.RarityColors
 local GOLD = Color3.fromRGB(255, 200, 40)
+-- Top share of the screen kept free for the discovery billboard (see the guide label).
+local BILLBOARD_CLEAR = 0.2
 
 function Hud.create(callbacks: Callbacks)
 	local player = Players.LocalPlayer
@@ -82,11 +84,12 @@ function Hud.create(callbacks: Callbacks)
 	})
 	Ui.padding(coinsLabel, 6)
 
-	-- First-minute step guide at the top (only during the first steps).
+	-- First-minute step guide, just under the discovery billboard. Seen from the spawn and the
+	-- cauldron the billboard fills roughly the top 3-19 % of the view, so nothing sits there.
 	local guideLabel = Ui.label({
 		Size = UDim2.fromOffset(360, 34),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 8),
+		Position = UDim2.new(0.5, 0, BILLBOARD_CLEAR, 0),
 		BackgroundColor3 = GOLD,
 		BackgroundTransparency = 0,
 		TextColor3 = Ui.Colors.panel,
@@ -206,7 +209,7 @@ function Hud.create(callbacks: Callbacks)
 	local announceLabel = Ui.label({
 		Size = UDim2.fromOffset(520, 36),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 100),
+		Position = UDim2.new(0.5, 0, BILLBOARD_CLEAR, 42), -- under the guide, off the billboard
 		BackgroundColor3 = Ui.Colors.panel,
 		BackgroundTransparency = 0.2,
 		TextColor3 = Ui.Colors.accent,
