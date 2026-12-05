@@ -666,6 +666,17 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
     - Sunucu (`SnowService`) mesafeyi 0,5 sn'de bir ölçüyor. Her adım yürüme hızının 1,25 katıyla sınırlı, havadayken sayılmıyor (`WinterLook.rollStep`, testli). Boy `RollSize` niteliğiyle yayınlanıyor.
     - Dev top oyuncuyu yavaşlatıyor (WalkSpeed 16 → 11).
     - Atılan ya da verilen top bir kartopu harcıyor ve sonraki küçük başlıyor. Büyük top büyük "puf" yapıyor. İstemci her oyuncunun topunu yerel bir parça olarak çiziyor (katı değil).
+  - **Gizli Havuç ve Kömür (G18j):** Etkinlik malzemeleri, dükkânda yok.
+    - Her bölgede kenara yakın 2 gizli nokta var: biri Havuç, biri Kömür; toplam 8 (`WinterLook.WINTER_SECRETS`). Yollardan, doğma, yumurta ve gizli element noktalarından, dekordan ve kar yığınlarından uzak (testli).
+    - Model küçük (yer tutucu %60).
+    - 14 stud'dan yakında parıltı çıkıyor. 26 stud'a ilk girişte yumurta avındaki kısa "sıcak" sesi (`egg.hint`) çalıyor.
+    - "Al" istemi var. Aynı nokta aynı oyuncuya 10 dakikada bir veriyor. Çanta doluysa alınmıyor ve hak yanmıyor.
+  - **Gizli tarif: Havuç + Kömür = Kardan Kanka (`SnowBuddy`, Epic pet, G18j):**
+    - Defter'de siluet yerine buz mavisi, kilitli bir "Gizli Kış Keşfi ❄️" kartı duruyor. Tek ipucu: "Kar Dede'nin yüzünde ne var?" (`Catalog.SECRET_CARD`, `BookEntry.secretCard`).
+    - Toplam tarif 45. Kış tarifi olduğu için "bütün tarifler" hedeflerine sayılmıyor.
+    - Yumurtası herhangi bir açık bölgeye düşebiliyor (iki malzemenin de bölgesi yok).
+    - Görseli kendi şekli (`Shapes.Specials.SnowBuddy`): 3 kar topu, havuç burun, kömür gözler ve düğmeler.
+    - Sunucuda ilk bulan, normal keşif akışıyla billboard'a büyük çıkıyor.
   - **Kar Dede'ye hediye (G18i):** `Shared.KarDedeGift` saf ve testli. Sunucuda `GameService.onGiveKarDede`, istemcide `Client.KarDedeGiftView`.
     - **Nasıl:** Kışta Kar Dede'nin yanına gelince çantanın üstünde "Verebileceklerin" şeridi açılıyor (KarDedeHediye.png).
       - Kartlar: çantadaki malzemeler (Kar Tanesi hariç) ve koleksiyondaki yaratık/eşyalar, önce nadirler.

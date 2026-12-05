@@ -588,6 +588,37 @@ local function onCollectSnow(player: Player, data: Data, pileId: any)
 	remotes.SnowCollected:FireClient(player, { pileId = pile.id, cooldown = WinterLook.PILE_COOLDOWN })
 end
 
+-- A hidden Carrot or Coal (G18j): into the bag; the spot refills for this player much later.
+local function onCollectWinterSecret(player: Player, data: Data, secretId: any)
+	local secret, position = SnowService.getSecret(secretId)
+	if not secret or not position then
+		return
+	end
+	if not isNear(player, position) then
+		notify(player, "TooFar")
+		return
+	end
+	local zone = MapLayout.Zones[secret.zoneIndex]
+	if not Progression.isZoneOpen(data.progress.unlockedZones, zone.id) then
+		notify(player, "ZoneLocked")
+		return
+	end
+	if not SnowService.takeSecret(player, secret.id, os.clock()) then
+		notify(player, "AlreadyCollected")
+		return
+	end
+	local capacity = PlayerData.bagSize(data)
+	if Inventory.isFull(data.inventory, capacity) then
+		SnowService.untakeSecret(player, secret.id)
+		notify(player, "InventoryFull")
+		return
+	end
+	Inventory.add(data.inventory, secret.item, capacity)
+	print(("[WinterSecret] user %d found %s"):format(player.UserId, secret.item))
+	sendState(player, data)
+	remotes.WinterSecretTaken:FireClient(player, { secretId = secret.id, cooldown = WinterLook.SECRET_COOLDOWN })
+end
+
 -- Snowball (G18e): no damage, no push. The server checks ammo and the direction, finds what it
 -- hits and tells everyone where to draw the flight and the puff.
 local function onThrowSnowball(player: Player, _data: Data, dx: any, dy: any, dz: any)
@@ -790,6 +821,7 @@ function GameService.start()
 	bind(Config.Remotes.ThrowSnowball, onThrowSnowball)
 	bind(Config.Remotes.SetNoSnowballs, onSetNoSnowballs)
 	bind(Config.Remotes.GiveKarDede, onGiveKarDede)
+	bind(Config.Remotes.CollectWinterSecret, onCollectWinterSecret)
 	Monetization.start({
 		onGranted = function(player: Player, key: string)
 			local data = DataService.getData(player)

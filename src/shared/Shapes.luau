@@ -189,6 +189,21 @@ Shapes.Ingredients = {
 		p("Ball", { 0.9, 0.9, 0.5 }, { 0, 1.2, 0 }, { 235, 245, 255 }),
 		eyes(1.3, -0.25, 0.18, 0.16),
 	},
+	-- A carrot lying on its side, leafy end up (G18j).
+	Carrot = {
+		p("Cylinder", { 1.8, 0.6, 0.6 }, { 0, 0.4, 0 }, { 255, 140, 40 }),
+		p("Cylinder", { 0.7, 0.35, 0.35 }, { 1.2, 0.4, 0 }, { 255, 150, 60 }),
+		p("Block", { 0.15, 0.7, 0.3 }, { -1, 0.75, 0 }, { 90, 190, 80 }, { 0, 0, 20 }),
+		p("Block", { 0.15, 0.6, 0.3 }, { -1.1, 0.7, 0.15 }, { 70, 170, 70 }, { 20, 0, -15 }),
+		eyes(0.5, -0.3, 0.2, 0.15),
+	},
+	-- A lump of coal with a little face (G18j).
+	Coal = {
+		p("Ball", { 1.4, 1.1, 1.2 }, { 0, 0.55, 0 }, { 45, 40, 50 }, nil, { material = "Slate" }),
+		p("Ball", { 0.7, 0.6, 0.6 }, { 0.45, 0.9, 0.2 }, { 55, 50, 60 }, nil, { material = "Slate" }),
+		p("Ball", { 0.2, 0.2, 0.1 }, { -0.25, 0.7, -0.58 }, WHITE, nil, { keep = true }),
+		p("Ball", { 0.2, 0.2, 0.1 }, { 0.25, 0.7, -0.58 }, WHITE, nil, { keep = true }),
+	},
 	Rocket = {
 		p("Cylinder", { 1.8, 0.8, 0.8 }, { 0, 1.2, 0 }, WHITE, UP),
 		p("Ball", { 0.8, 0.9, 0.8 }, { 0, 2.15, 0 }, RED),
@@ -196,6 +211,21 @@ Shapes.Ingredients = {
 		p("Block", { 0.1, 0.6, 0.5 }, { 0.45, 0.55, 0 }, RED),
 		p("Ball", { 0.35, 0.35, 0.1 }, { 0, 1.45, -0.4 }, { 90, 170, 255 }, nil, { keep = true }),
 		p("Ball", { 0.5, 0.4, 0.5 }, { 0, 0.2, 0 }, { 255, 150, 50 }, nil, { keep = true }),
+	},
+} :: { [string]: { PartSpec } }
+
+-- Results with their own whole shape instead of two combined ones (G18j): the Snow Buddy is a
+-- little snowman with a carrot nose and coal eyes and buttons.
+Shapes.Specials = {
+	SnowBuddy = {
+		p("Ball", { 1.8, 1.8, 1.8 }, { 0, 0.9, 0 }, WHITE, nil, { material = "Snow" }),
+		p("Ball", { 1.35, 1.35, 1.35 }, { 0, 2.3, 0 }, WHITE, nil, { material = "Snow" }),
+		p("Ball", { 1, 1, 1 }, { 0, 3.35, 0 }, WHITE, nil, { material = "Snow" }),
+		p("Cylinder", { 0.55, 0.18, 0.18 }, { 0, 3.35, -0.7 }, { 255, 140, 40 }, { 0, 90, 0 }, { keep = true }),
+		p("Ball", { 0.16, 0.16, 0.1 }, { -0.2, 3.5, -0.47 }, BLACK, nil, { keep = true }),
+		p("Ball", { 0.16, 0.16, 0.1 }, { 0.2, 3.5, -0.47 }, BLACK, nil, { keep = true }),
+		p("Ball", { 0.18, 0.18, 0.1 }, { 0, 2.4, -0.67 }, BLACK, nil, { keep = true }),
+		p("Ball", { 0.18, 0.18, 0.1 }, { 0, 2.05, -0.65 }, BLACK, nil, { keep = true }),
 	},
 } :: { [string]: { PartSpec } }
 

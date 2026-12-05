@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EventService = require(script.Parent.EventService)
+local Models = require(ReplicatedStorage.Shared.Models)
 local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
 local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
 
@@ -14,6 +15,9 @@ local SnowService = {}
 
 local piles: { [number]: { pile: WinterLook.Pile, position: Vector3 } } = {}
 local lastTaken: { [Player]: { [number]: number } } = {}
+-- Hidden Carrots and Coal (G18j).
+local secrets: { [number]: { secret: WinterLook.Secret, position: Vector3 } } = {}
+local secretTaken: { [Player]: { [number]: number } } = {}
 local ammo: { [Player]: number } = {}
 -- Rolling (G18j): distance rolled with the current snowball and the last measured position.
 local rolled: { [Player]: number } = {}
@@ -60,6 +64,70 @@ function SnowService.buildPiles(root: Instance, folder: Instance)
 		piles[pile.id] = { pile = pile, position = Vector3.new(pile.x, y + 1, pile.z) }
 	end
 	holder.Parent = folder
+end
+
+-- Small hidden Carrots and Coal (G18j): the placeholder model at 60 %, anchored, not solid.
+function SnowService.buildSecrets(root: Instance, folder: Instance)
+	local holder = Instance.new("Folder")
+	holder.Name = "WinterSecrets"
+	table.clear(secrets)
+	for _, secret in WinterLook.winterSecrets() do
+		local y = groundY(root, secret.x, secret.z)
+		local model = Models.make(secret.item)
+		if model then
+			model.Name = "WinterSecret"
+			model:SetAttribute("SecretId", secret.id)
+			model:SetAttribute("Item", secret.item)
+			model:ScaleTo(0.6)
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide = false
+					d.CanTouch = false
+					d.CastShadow = false
+				end
+			end
+			local _, size = model:GetBoundingBox()
+			model:PivotTo(CFrame.new(secret.x, y + size.Y / 2, secret.z))
+			model.Parent = holder
+			secrets[secret.id] = { secret = secret, position = Vector3.new(secret.x, y + 0.5, secret.z) }
+		end
+	end
+	holder.Parent = folder
+end
+
+function SnowService.getSecret(id: unknown): (WinterLook.Secret?, Vector3?)
+	if type(id) ~= "number" then
+		return nil, nil
+	end
+	local entry = secrets[id]
+	if not entry then
+		return nil, nil
+	end
+	return entry.secret, entry.position
+end
+
+-- Takes a hidden Carrot/Coal if this player's (long) refill there is over.
+function SnowService.takeSecret(player: Player, id: number, now: number): boolean
+	local mine = secretTaken[player]
+	if not mine then
+		mine = {}
+		secretTaken[player] = mine
+	end
+	local last = mine[id]
+	if last ~= nil and now - last < WinterLook.SECRET_COOLDOWN then
+		return false
+	end
+	mine[id] = now
+	return true
+end
+
+-- Gives back a take that could not be used (bag full).
+function SnowService.untakeSecret(player: Player, id: number)
+	local mine = secretTaken[player]
+	if mine then
+		mine[id] = nil
+	end
 end
 
 -- The pile with this id while the event is on.
@@ -169,9 +237,11 @@ function SnowService.start()
 			local root = folder and folder.Parent and folder.Parent.Parent
 			if folder and root then
 				SnowService.buildPiles(root, folder)
+				SnowService.buildSecrets(root, folder)
 			end
 		else
 			table.clear(piles) -- the models went with the event folder
+			table.clear(secrets)
 			for player in ammo do
 				player:SetAttribute("Snowballs", nil)
 				player:SetAttribute("RollSize", nil)
@@ -184,6 +254,7 @@ function SnowService.start()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastTaken[player] = nil
+		secretTaken[player] = nil
 		ammo[player] = nil
 		rolled[player] = nil
 		lastPos[player] = nil

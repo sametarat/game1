@@ -43,6 +43,8 @@ local winterTree = WinterTree.build(winterFolder, WinterTree.groundY(root))
 winterTree.setStage(#CommunityTree.STAGES)
 local karDede = KarDede.build(winterFolder, MapLayout.PLAZA_HEIGHT) -- (G18d) on the plaza edge
 SnowService.buildPiles(root, winterFolder) -- (G18e) snow piles in every zone
+SnowService.buildSecrets(root, winterFolder) -- (G18j) hidden Carrots and Coal
+local winterSecrets = winterFolder:FindFirstChild("WinterSecrets") :: Folder
 local snowPiles = winterFolder:FindFirstChild("SnowPiles") :: Folder
 task.wait(1) -- let the navigation mesh catch up with the new geometry
 
@@ -119,6 +121,17 @@ do
 		table.insert(targets, {
 			name = "kar yığını " .. pile.id .. " (" .. MapLayout.Zones[pile.zoneIndex].id .. ")",
 			pos = Vector3.new(pile.x, floorY + 3, pile.z) + side * 3.5,
+			ground = true,
+		})
+	end
+	-- Hidden Carrots and Coal (G18j): reachable on foot too.
+	for _, secret in WinterLook.winterSecrets() do
+		local cx, cz = MapLayout.getZoneCenter(secret.zoneIndex)
+		local toCentre = Vector3.new(cx - secret.x, 0, cz - secret.z)
+		local side = if toCentre.Magnitude > 0.1 then toCentre.Unit else Vector3.new(1, 0, 0)
+		table.insert(targets, {
+			name = "gizli " .. secret.item .. " " .. secret.id .. " (" .. MapLayout.Zones[secret.zoneIndex].id .. ")",
+			pos = Vector3.new(secret.x, floorY + 3, secret.z) + side * 2.5,
 			ground = true,
 		})
 	end
@@ -259,6 +272,7 @@ do
 			and not d:IsDescendantOf(winterTree.model)
 			and not d:IsDescendantOf(karDede)
 			and not d:IsDescendantOf(snowPiles)
+			and not d:IsDescendantOf(winterSecrets)
 		then
 			winterParts += 1
 		end
@@ -286,6 +300,29 @@ do
 		end
 	end
 	check("Kış: kar yığınları zeminde", #floating == 0, table.concat(floating, ", "))
+	-- Hidden Carrots and Coal sit on the zone floor, small (G18j).
+	local secretProblems, secretCount, secretParts = {}, 0, 0
+	for _, model in winterSecrets:GetChildren() do
+		secretCount += 1
+		local cf, size = (model :: Model):GetBoundingBox()
+		local bottom = cf.Position.Y - size.Y / 2
+		if math.abs(bottom - floorY) > 0.6 or math.max(size.X, size.Y, size.Z) > 2.5 then
+			table.insert(
+				secretProblems,
+				model:GetAttribute("SecretId") .. string.format(" (%.1f, %.1f)", bottom - floorY, size.Y)
+			)
+		end
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				secretParts += 1
+			end
+		end
+	end
+	check(
+		"Kış: gizli Havuç/Kömür zeminde ve küçük (" .. #WinterLook.winterSecrets() .. " adet)",
+		secretCount == #WinterLook.winterSecrets() and #secretProblems == 0 and secretParts <= 50,
+		secretCount .. " nokta, " .. secretParts .. " parça " .. table.concat(secretProblems, ", ")
+	)
 	check(
 		"Kış: ağaç parça bütçesi ≤ " .. CommunityTree.MAX_PARTS,
 		treeParts <= CommunityTree.MAX_PARTS,

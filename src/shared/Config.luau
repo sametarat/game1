@@ -84,6 +84,7 @@ Config.Remotes = {
 	CollectSnow = "CollectSnow", -- (pileId) take from a snow pile: a Snowflake and snowballs (G18e)
 	ThrowSnowball = "ThrowSnowball", -- (dx, dy, dz) throw one snowball that way (G18e)
 	SetNoSnowballs = "SetNoSnowballs", -- (boolean) settings: snowballs pass through me (G18e)
+	CollectWinterSecret = "CollectWinterSecret", -- (secretId) take a hidden Carrot/Coal (G18j)
 	GiveKarDede = "GiveKarDede", -- ("bag", slot) | ("result", id) give Kar Dede a gift (G18i)
 	-- server -> client
 	StateUpdate = "StateUpdate",
@@ -97,6 +98,7 @@ Config.Remotes = {
 	Progress = "Progress", -- PlayerData.ProgressNews: level ups, zones opened, goals done (G16)
 	DailyGift = "DailyGift", -- PlayerData.DailyClaim: what today's gift was (the box opening show)
 	SnowCollected = "SnowCollected", -- {pileId, cooldown} the pile scatters for this player (G18e)
+	WinterSecretTaken = "WinterSecretTaken", -- {secretId, cooldown} it hides for this player (G18j)
 	KarDedeShow = "KarDedeShow", -- {tier, itemId, userId} to everyone: the gift show (G18i)
 	SnowballThrown = "SnowballThrown", -- {from, origin, point, target?} to everyone: the flight and the puff
 }
@@ -122,6 +124,7 @@ Config.RateLimits = {
 	ThrowSnowball = { capacity = 3, refillPerSecond = 1.5 },
 	SetNoSnowballs = { capacity = 3, refillPerSecond = 1 },
 	GiveKarDede = { capacity = 2, refillPerSecond = 0.5 }, -- one show at a time
+	CollectWinterSecret = { capacity = 3, refillPerSecond = 1 },
 }
 
 return Config

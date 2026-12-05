@@ -40,7 +40,8 @@ return T.describe("EggHunt", function()
 			T.expectTrue(#zones >= 1, key .. " has no zone")
 			for roll = 0, 9 do
 				local zone, spot = EggHunt.pickSpot(key, roll / 10, roll / 10)
-				local found = false
+				-- Only event ingredients (G18j Carrot + Coal): any zone is fine.
+				local found = Catalog.isEventIngredient(a) and Catalog.isEventIngredient(b)
 				for _, id in MapLayout.Zones[zone].ingredients do
 					found = found or id == a or id == b
 				end

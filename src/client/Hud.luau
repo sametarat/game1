@@ -1253,7 +1253,10 @@ function Hud.create(callbacks: Callbacks)
 			end
 			local rarity = if entry.resultId then Catalog.Results[entry.resultId].rarity else nil
 			local cell = UiKit.card({
-				BackgroundColor3 = if entry.found then UiKit.C.white else Color3.fromRGB(232, 216, 186),
+				BackgroundColor3 = if entry.found
+					then UiKit.C.white
+					elseif entry.secretCard then Color3.fromRGB(205, 228, 255)
+					else Color3.fromRGB(232, 216, 186),
 				LayoutOrder = order,
 				ZIndex = 5,
 				Parent = bookList,
@@ -1283,7 +1286,7 @@ function Hud.create(callbacks: Callbacks)
 			else
 				Ui.label({
 					Size = UDim2.fromScale(1, 1),
-					Text = "?",
+					Text = if entry.secretCard then "❄️" else "?",
 					TextColor3 = Color3.fromRGB(140, 120, 90),
 					MaxTextSize = 40,
 					ZIndex = 6,
@@ -1293,7 +1296,10 @@ function Hud.create(callbacks: Callbacks)
 			Ui.label({
 				Size = UDim2.new(1, -8, 0, 36),
 				Position = UDim2.fromOffset(4, 84),
-				Text = if entry.found and entry.resultId then L.result(entry.resultId) else L.t("book.hidden"),
+				Text = if entry.found and entry.resultId
+					then L.result(entry.resultId)
+					elseif entry.secretCard then L.t("book.secretWinter")
+					else L.t("book.hidden"),
 				TextColor3 = if entry.found then Ui.Colors.text else Ui.Colors.textDim,
 				TextWrapped = true,
 				MaxTextSize = 16,
@@ -1320,6 +1326,7 @@ function Hud.create(callbacks: Callbacks)
 					Position = UDim2.new(0.5, 0, 1, -10),
 					Text = if entry.a and entry.b
 						then L.t("book.pair", { a = L.ingredient(entry.a), b = L.ingredient(entry.b) })
+						elseif entry.secretCard then L.t("book.secretHint")
 						else L.t("book.hiddenPair"),
 					TextColor3 = Ui.Colors.textDim,
 					MaxTextSize = 13,

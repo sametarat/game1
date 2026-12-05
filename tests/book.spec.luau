@@ -23,7 +23,10 @@ return T.describe("Discovery Book entries (client side)", function()
 		T.expectEqual(entries[2].b, "Rocket")
 		-- Hidden entries carry a silhouette of a result not found yet, never a found one.
 		local seen = {}
-		for i = 3, #entries do
+		-- The last unfound card is the locked secret winter card (G18j), with no silhouette.
+		T.expectTrue(entries[#entries].secretCard == true)
+		T.expectEqual(entries[#entries].silhouetteId, nil)
+		for i = 3, #entries - 1 do
 			local id = entries[i].silhouetteId
 			T.expectTrue(id ~= nil, "entry " .. i .. " has no silhouette")
 			T.expectTrue(id ~= "AstroKitty" and id ~= "BobaCat" and id ~= "Gloop", "silhouette of a found result")
@@ -51,5 +54,22 @@ return T.describe("Discovery Book entries (client side)", function()
 		T.expectEqual((Catalog.parseKey("Rocket+Kitten")), nil) -- not sorted
 		T.expectEqual((Catalog.parseKey("Kitten+Dragon")), nil)
 		T.expectEqual((Catalog.parseKey(5)), nil)
+	end)
+
+	T.it("the secret winter card stays a locked card until the Snow Buddy is found (G18j)", function()
+		local entries = Catalog.getBookEntries({}, 45)
+		local secret = 0
+		for _, e in entries do
+			if e.secretCard then
+				secret += 1
+			end
+			T.expectTrue(e.silhouetteId ~= Catalog.SECRET_CARD, "no silhouette gives it away")
+		end
+		T.expectEqual(secret, 1)
+		local found = Catalog.getBookEntries({ ["Carrot+Coal"] = "SnowBuddy" }, 45)
+		for _, e in found do
+			T.expectTrue(not e.secretCard)
+		end
+		T.expectEqual(found[1].resultId, "SnowBuddy")
 	end)
 end)

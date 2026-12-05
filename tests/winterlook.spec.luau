@@ -196,4 +196,55 @@ return T.describe("Winter look (G18b)", function()
 			T.expectTrue(WinterLook.ROLL[i].points > WinterLook.ROLL[i - 1].points)
 		end
 	end)
+
+	T.it("hidden Carrots and Coal: a pair in every zone, near its edge, clear of everything (G18j)", function()
+		local SecretSpots = require("../src/shared/SecretSpots")
+		local Catalog = require("../src/shared/Catalog")
+		local secrets = WinterLook.winterSecrets()
+		T.expectEqual(#secrets, 2 * #MapLayout.Zones)
+		local perZone: { [number]: { [string]: boolean } } = {}
+		local others = {}
+		for i = 1, MapLayout.MAX_SPAWNS do
+			local _, x, z = MapLayout.getSpawnPlacement(i)
+			table.insert(others, { "spawn", x, z, 0 })
+		end
+		for zi = 1, #MapLayout.Zones do
+			for k = 1, MapLayout.EGG_SPOT_COUNT do
+				local x, z = MapLayout.getEggSpot(zi, k)
+				table.insert(others, { "egg", x, z, 0 })
+			end
+		end
+		for _, id in Catalog.Elements do
+			for _, c in (SecretSpots.get(id) :: any).candidates do
+				table.insert(others, { "secret", c[1], c[3], 0 })
+			end
+		end
+		for _, o in MapLayout.getObstacles() do
+			table.insert(others, { o.name, o.x, o.z, o.radius })
+		end
+		for _, p in WinterLook.snowPiles() do
+			table.insert(others, { "snow pile", p.x, p.z, 3 })
+		end
+		for _, s in secrets do
+			T.expectTrue(s.item == "Carrot" or s.item == "Coal")
+			T.expectTrue(Catalog.isEventIngredient(s.item))
+			perZone[s.zoneIndex] = perZone[s.zoneIndex] or {}
+			perZone[s.zoneIndex][s.item] = true
+			T.expectTrue(not MapLayout.isOnPath(s.x, s.z, 3), "secret on a path")
+			local cx, cz = MapLayout.getZoneCenter(s.zoneIndex)
+			local r = math.sqrt((s.x - cx) ^ 2 + (s.z - cz) ^ 2)
+			T.expectTrue(r >= 12 and r < MapLayout.ZONE_RADIUS - 2, "secret " .. s.id .. " not near the edge")
+			for _, o in others do
+				T.expectTrue(
+					math.sqrt((o[2] - s.x) ^ 2 + (o[3] - s.z) ^ 2) - o[4] >= 4,
+					"secret " .. s.id .. " next to " .. o[1]
+				)
+			end
+		end
+		for zi = 1, #MapLayout.Zones do
+			T.expectTrue(perZone[zi].Carrot and perZone[zi].Coal, MapLayout.Zones[zi].id)
+		end
+		T.expectTrue(WinterLook.SECRET_COOLDOWN >= 300, "a long refill")
+		T.expectTrue(WinterLook.SECRET_GLOW < WinterLook.SECRET_HINT)
+	end)
 end)

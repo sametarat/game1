@@ -26,6 +26,7 @@ local SnowView = {}
 export type Options = {
 	world: Instance,
 	collect: (pileId: number) -> (),
+	collectSecret: (secretId: number) -> (),
 	throw: (direction: Vector3) -> (),
 }
 
@@ -203,6 +204,93 @@ function SnowView.start(options: Options)
 		end)
 	end
 
+	-- Hidden Carrots and Coal (G18j): a "Take" prompt; sparkles only when you are close, and a
+	-- short warm hint sound when you first come near. Taken ones hide (for you) until refilled.
+	type SecretEntry = { model: Model, prompt: ProximityPrompt, sparkles: Sparkles, hinted: boolean, hidden: boolean }
+	local secretViews: { [number]: SecretEntry } = {}
+	local function watchSecret(model: Instance)
+		local id = model:GetAttribute("SecretId")
+		if not model:IsA("Model") or type(id) ~= "number" or secretViews[id] then
+			return
+		end
+		local target = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+		if not target then
+			return
+		end
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "SecretPrompt"
+		PromptView.style(prompt)
+		prompt.ActionText = L.t("prompt.takeSecret")
+		prompt.ObjectText = ""
+		prompt.HoldDuration = 0
+		prompt.RequiresLineOfSight = false
+		prompt.MaxActivationDistance = Config.INTERACT_RANGE
+		prompt.Triggered:Connect(function()
+			options.collectSecret(id)
+		end)
+		prompt.Parent = target
+		local sparkles = Instance.new("Sparkles")
+		sparkles.SparkleColor = Color3.fromRGB(255, 240, 200)
+		sparkles.Enabled = false
+		sparkles.Parent = target
+		secretViews[id] = { model = model, prompt = prompt, sparkles = sparkles, hinted = false, hidden = false }
+		model.Destroying:Connect(function()
+			secretViews[id] = nil
+		end)
+	end
+	for _, d in options.world:GetDescendants() do
+		watchSecret(d)
+	end
+	options.world.DescendantAdded:Connect(function(d: Instance)
+		task.defer(watchSecret, d)
+	end)
+	local function showSecret(entry: SecretEntry, visible: boolean)
+		entry.hidden = not visible
+		entry.prompt.Enabled = visible
+		for _, part in entry.model:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.LocalTransparencyModifier = if visible then 0 else 1
+			end
+		end
+	end
+	task.spawn(function()
+		while true do
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			for _, entry in secretViews do
+				local distance = if root then (root.Position - entry.model:GetPivot().Position).Magnitude else math.huge
+				entry.sparkles.Enabled = not entry.hidden and not reduced and distance <= WinterLook.SECRET_GLOW
+				if not entry.hidden and distance <= WinterLook.SECRET_HINT then
+					if not entry.hinted then
+						entry.hinted = true
+						Sfx.play("egg.hint")
+					end
+				elseif distance > WinterLook.SECRET_HINT + 8 then
+					entry.hinted = false
+				end
+			end
+			task.wait(0.3)
+		end
+	end)
+	local function secretTaken(info: any)
+		if type(info) ~= "table" or type(info.secretId) ~= "number" then
+			return
+		end
+		local entry = secretViews[info.secretId]
+		if not entry then
+			return
+		end
+		local item = entry.model:GetAttribute("Item")
+		Sfx.play("ingredient." .. (if type(item) == "string" then item else "Carrot"))
+		puff(entry.model:GetPivot().Position, 3)
+		showSecret(entry, false)
+		local cooldown = if type(info.cooldown) == "number" then info.cooldown else WinterLook.SECRET_COOLDOWN
+		task.delay(cooldown, function()
+			if secretViews[info.secretId] == entry then
+				showSecret(entry, true)
+			end
+		end)
+	end
+
 	-- The throw button, over the bag by the jump button, only while you carry snowballs.
 	local gui = Ui.make("ScreenGui", {
 		Name = "Snowballs",
@@ -315,6 +403,7 @@ function SnowView.start(options: Options)
 	end)
 
 	return {
+		secretTaken = secretTaken,
 		scatter = scatter,
 		drawThrow = drawThrow,
 	}

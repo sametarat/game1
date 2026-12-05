@@ -61,6 +61,8 @@ local RECIPE_LIST: { { string } } = {
 	{ "BubbleTea", "Snowflake", "HotCocoa" },
 	{ "Shark", "Snowflake", "IceShark" },
 	{ "DinoEgg", "Snowflake", "FrostDragon" },
+	-- The secret winter recipe (G18j): both from hidden winter spots.
+	{ "Carrot", "Coal", "SnowBuddy" },
 }
 
 -- Recipe key -> result id, and result id -> sell value.

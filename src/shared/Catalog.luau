@@ -62,6 +62,9 @@ Catalog.IngredientInfo = {
 	CloudPuff = { icon = "☁️", price = 15, color = { 225, 240, 255 }, secret = true, catalyst = "Ice" },
 	-- Winter Mix (G18e): from snow piles in every zone while the event is on.
 	Snowflake = { icon = "❄️", price = 10, color = { 200, 225, 255 }, event = "WinterMix" },
+	-- Hidden winter spots (G18j): together they make the secret Snow Buddy.
+	Carrot = { icon = "🥕", price = 10, color = { 255, 140, 40 }, event = "WinterMix" },
+	Coal = { icon = "⚫", price = 10, color = { 45, 40, 50 }, event = "WinterMix" },
 } :: { [string]: IngredientInfo }
 
 -- Special elements, in Map page order. They mix like ingredients but only come from the
@@ -69,7 +72,11 @@ Catalog.IngredientInfo = {
 Catalog.Elements = { "Pearl", "RainbowDust", "LavaCrystal", "SlimeCore", "CloudPuff" }
 
 -- Event ingredients (G18e): gathered only during their event, never sold.
-Catalog.EventIngredients = { "Snowflake" }
+Catalog.EventIngredients = { "Snowflake", "Carrot", "Coal" }
+
+-- The secret winter recipe (G18j): its book card is a locked "Secret Winter Discovery" with one
+-- hint instead of a silhouette, until found.
+Catalog.SECRET_CARD = "SnowBuddy"
 
 -- Economy constants the client may show. Per-recipe sell values are computed on the server.
 Catalog.GLOOP_SELL_VALUE = 1
@@ -95,7 +102,7 @@ local function result(
 	}
 end
 
--- Keyed by result id (19 Common, 16 Rare, 9 Epic).
+-- Keyed by result id (19 Common, 16 Rare, 10 Epic).
 Catalog.Results = {
 	GalaxySlime = result("Pet", "Rare", "Slime", "Glitter", { 120, 90, 220 }, 1, "Sparkles"),
 	PlushDino = result("Pet", "Common", "Plushie", "DinoEgg", { 150, 210, 120 }, 1),
@@ -143,6 +150,7 @@ Catalog.Results = {
 	HotCocoa = result("Gear", "Common", "BubbleTea", "Snowflake", { 150, 100, 70 }, 1),
 	IceShark = result("Pet", "Rare", "Shark", "Snowflake", { 170, 215, 255 }, 1.1, "Sparkles"),
 	FrostDragon = result("Pet", "Epic", "DinoEgg", "Snowflake", { 150, 200, 255 }, 1.4, "Sparkles"),
+	SnowBuddy = result("Pet", "Epic", "Coal", "Carrot", { 240, 245, 255 }, 1.3, "Sparkles"), -- G18j secret
 	[Catalog.GLOOP] = result("Pet", "Common", "Slime", nil, { 140, 120, 90 }, 0.8),
 } :: { [string]: ResultInfo }
 
@@ -233,6 +241,7 @@ export type BookEntry = {
 	a: string?, -- ingredient ids, nil while not found
 	b: string?,
 	silhouetteId: string?, -- while not found: a result still to discover, drawn as a black shape
+	secretCard: boolean?, -- the locked secret winter card (G18j), shown with a hint
 }
 
 -- Discovery Book entries. The client only knows the recipes this player discovered
@@ -259,13 +268,19 @@ function Catalog.getBookEntries(discovered: { [string]: string }, totalCount: nu
 	end
 	local hidden = {}
 	for id in Catalog.Results do
-		if id ~= Catalog.GLOOP and not foundIds[id] then
+		if id ~= Catalog.GLOOP and id ~= Catalog.SECRET_CARD and not foundIds[id] then
 			table.insert(hidden, id)
 		end
 	end
 	table.sort(hidden)
 	for i = #entries + 1, math.max(totalCount, #entries) do
 		table.insert(entries, { key = "?" .. i, found = false, silhouetteId = hidden[i - #keys] })
+	end
+	-- The secret winter recipe: the last unfound card is its locked card (no silhouette).
+	local last = entries[#entries]
+	if not foundIds[Catalog.SECRET_CARD] and last and not last.found then
+		last.silhouetteId = nil
+		last.secretCard = true
 	end
 	return entries
 end

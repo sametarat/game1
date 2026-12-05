@@ -38,7 +38,8 @@ function EggHunt.zoneList(): { { id: string } }
 	return MapLayout.Zones :: any
 end
 
--- Zone indexes where one of the recipe's ingredients grows.
+-- Zone indexes where one of the recipe's ingredients grows. A recipe of event ingredients only
+-- (Carrot + Coal, G18j) can land in any zone.
 function EggHunt.zonesFor(recipeKey: string): { number }
 	local a, b = Catalog.parseKey(recipeKey)
 	local zones = {}
@@ -48,6 +49,11 @@ function EggHunt.zonesFor(recipeKey: string): { number }
 				table.insert(zones, index)
 				break
 			end
+		end
+	end
+	if #zones == 0 and Catalog.parseKey(recipeKey) then
+		for index in MapLayout.Zones do
+			table.insert(zones, index)
 		end
 	end
 	return zones

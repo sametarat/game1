@@ -82,7 +82,10 @@ local function buildPlaceholder(id: string): Model?
 	model.Name = id
 	local ingredient = Shapes.Ingredients[id]
 	local result = Catalog.Results[id]
-	if ingredient then
+	local special = Shapes.Specials[id]
+	if special then
+		buildParts(model, special, CFrame.new(), 1, nil)
+	elseif ingredient then
 		buildParts(model, ingredient, CFrame.new(), 1, nil)
 	elseif result then
 		local visual = result.visual

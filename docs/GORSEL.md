@@ -146,6 +146,9 @@ Boyut, konum ve yüzme hareketini oyun kendisi ayarlıyor; modeli büyütüp kü
 | IceShark | a cute chubby shark made of light blue ice with frosty fins and sparkles |
 | FrostDragon | a small friendly dragon with icy blue scales, frosty crystal wings and snowflake spikes |
 | SnowPile (harita) | a soft round snow mound with a smaller lump on top, smooth and bright white |
+| Carrot (G18j) | a small fresh orange carrot with a leafy green top and a tiny happy face |
+| Coal (G18j) | a small shiny lump of black coal with two little white eyes, cute |
+| SnowBuddy (G18j) | a small chubby snowman made of three snowballs, carrot nose, coal eyes and coal buttons, friendly smile |
 
 ### Harita objeleri
 | ID | İstem |

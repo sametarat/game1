@@ -679,11 +679,15 @@ local snow = SnowView.start({ -- snow piles and snowballs (G18e)
 	collect = function(pileId: number)
 		remote(R.CollectSnow):FireServer(pileId)
 	end,
+	collectSecret = function(secretId: number)
+		remote(R.CollectWinterSecret):FireServer(secretId)
+	end,
 	throw = function(direction: Vector3)
 		remote(R.ThrowSnowball):FireServer(direction.X, direction.Y, direction.Z)
 	end,
 })
 remote(R.SnowCollected).OnClientEvent:Connect(snow.scatter)
+remote(R.WinterSecretTaken).OnClientEvent:Connect(snow.secretTaken)
 remote(R.SnowballThrown).OnClientEvent:Connect(snow.drawThrow)
 EggHunt.start(world, function()
 	remote(R.BreakEgg):FireServer()

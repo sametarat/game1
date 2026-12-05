@@ -89,6 +89,32 @@ function WinterLook.throwDirection(x: unknown, y: unknown, z: unknown): (number?
 	return x / length, y / length, z / length
 end
 
+-- Hidden Carrots and Coal (G18j): two spots per zone near its edge (zone-local s, f), one
+-- Carrot and one Coal in each zone. Small, no glow until you are close; per-player refill is long.
+WinterLook.WINTER_SECRETS = {
+	Volcano = { { -7, -13, "Carrot" }, { 5, 12, "Coal" } },
+	Ocean = { { -8, -14, "Coal" }, { -6, 12, "Carrot" } },
+	ToyMarket = { { -10, -16, "Carrot" }, { 16, 9, "Coal" } },
+	SlimeLab = { { -15, 11, "Coal" }, { 15, 11, "Carrot" } },
+} :: { [string]: { { any } } }
+WinterLook.SECRET_COOLDOWN = 600 -- seconds before the same spot gives you another one
+WinterLook.SECRET_GLOW = 14 -- studs: sparkles show this close
+WinterLook.SECRET_HINT = 26 -- studs: a short "warm" hint sound when you come this close
+
+export type Secret = { id: number, zoneIndex: number, x: number, z: number, item: string }
+
+function WinterLook.winterSecrets(): { Secret }
+	local list = {}
+	for zoneIndex, zone in MapLayout.Zones do
+		local spots: { { any } } = WinterLook.WINTER_SECRETS[zone.id] or {}
+		for _, spot in spots do
+			local x, z = MapLayout.toWorld(zoneIndex, spot[1], spot[2])
+			table.insert(list, { id = #list + 1, zoneIndex = zoneIndex, x = x, z = z, item = spot[3] })
+		end
+	end
+	return list
+end
+
 -- Rolling a snowball (G18j): while you carry snowballs, walking on the ground grows the one in
 -- front of your feet. The server counts the distance (capped per tick, so teleports and speed
 -- hacks do not help) and publishes the size; clients draw it. A giant ball slows you down.

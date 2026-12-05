@@ -50,6 +50,8 @@ local EXPECTED = {
 	{ "BubbleTea", "Snowflake", "HotCocoa", "Gear", "Common" },
 	{ "Shark", "Snowflake", "IceShark", "Pet", "Rare" },
 	{ "DinoEgg", "Snowflake", "FrostDragon", "Pet", "Epic" },
+	-- The secret winter recipe (G18j).
+	{ "Carrot", "Coal", "SnowBuddy", "Pet", "Epic" },
 }
 
 return T.describe("Recipes", function()
@@ -77,7 +79,7 @@ return T.describe("Recipes", function()
 	end)
 
 	T.it("matches the approved table exactly, in either order", function()
-		T.expectEqual(Recipes.getRecipeCount(), 44) -- 30 + 10 element + 4 winter
+		T.expectEqual(Recipes.getRecipeCount(), 45) -- 30 + 10 element + 4 winter + 1 secret winter
 		for _, row in EXPECTED do
 			T.expectEqual((Recipes.mix(row[1], row[2])), row[3], row[1] .. "+" .. row[2])
 			T.expectEqual((Recipes.mix(row[2], row[1])), row[3], row[2] .. "+" .. row[1])
@@ -107,7 +109,7 @@ return T.describe("Recipes", function()
 		end
 	end)
 
-	T.it("has 19 Common, 16 Rare and 9 Epic results, all unique", function()
+	T.it("has 19 Common, 16 Rare and 10 Epic results, all unique", function()
 		local counts = { Common = 0, Rare = 0, Epic = 0 }
 		local seen = {}
 		for _, key in Recipes.getRecipeKeys() do
@@ -118,7 +120,7 @@ return T.describe("Recipes", function()
 		end
 		T.expectEqual(counts.Common, 19)
 		T.expectEqual(counts.Rare, 16)
-		T.expectEqual(counts.Epic, 9)
+		T.expectEqual(counts.Epic, 10)
 		local total = 0
 		for id in Recipes.Results do
 			if id ~= Recipes.GLOOP then
@@ -126,7 +128,7 @@ return T.describe("Recipes", function()
 				T.expectTrue(seen[id], id .. " is not made by any recipe")
 			end
 		end
-		T.expectEqual(total, 44)
+		T.expectEqual(total, 45)
 	end)
 
 	T.it("every result has valid metadata and a two-shape placeholder visual", function()
@@ -187,7 +189,7 @@ return T.describe("Recipes", function()
 				["Kitten+Plushie"] = true,
 				["Kitten+Shark"] = true,
 			}),
-			6 -- 3 of 44
+			6 -- 3 of 45
 		)
 		T.expectEqual(
 			Recipes.getCompletionPercent({ ["BubbleTea+DinoEgg"] = true, Fake = true, ["Kitten+Rocket"] = false }),
@@ -198,7 +200,7 @@ return T.describe("Recipes", function()
 	T.it("returns a copy of recipe keys", function()
 		local keys = Recipes.getRecipeKeys()
 		table.clear(keys)
-		T.expectEqual(#Recipes.getRecipeKeys(), 44)
+		T.expectEqual(#Recipes.getRecipeKeys(), 45)
 	end)
 
 	T.it("every special element has at least 2 recipes and a catalyst mark, and is never sold", function()
