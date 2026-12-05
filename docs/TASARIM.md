@@ -677,6 +677,12 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
     - Yumurtası herhangi bir açık bölgeye düşebiliyor (iki malzemenin de bölgesi yok).
     - Görseli kendi şekli (`Shapes.Specials.SnowBuddy`): 3 kar topu, havuç burun, kömür gözler ve düğmeler.
     - Sunucuda ilk bulan, normal keşif akışıyla billboard'a büyük çıkıyor.
+  - **Kardan Kanka büyür (G18j):** `Shared.SnowBuddy` saf ve testli. Kayıtta `data.buddyPoints` tutuluyor, kalıcı.
+    - Kanka seni takip ederken (Follower yuvası) ve kartopun varken atma düğmesinin solunda "⛄ Ver" düğmesi çıkıyor.
+    - Her kartopu topun boyuna göre puan veriyor: küçük 1, orta 2, dev 4.
+    - Seviye eşikleri 0/3/8/16/30 puan. Boy 3,2 stud'dan 4,2'ye çıkıyor; aksesuarlarla en fazla 5 stud (testli).
+    - Seviye 2 atkı, 3 eldiven, 4 silindir şapka, 5 süpürge. 5. seviyede 10 sn'de bir dönüp zıplıyor.
+    - Sunucu `BuddyLevel` niteliğini yazıyor. Her istemci aksesuarları yerel pet modeline ekliyor (G14 hareket kuralları aynı).
   - **Kar Dede'ye hediye (G18i):** `Shared.KarDedeGift` saf ve testli. Sunucuda `GameService.onGiveKarDede`, istemcide `Client.KarDedeGiftView`.
     - **Nasıl:** Kışta Kar Dede'nin yanına gelince çantanın üstünde "Verebileceklerin" şeridi açılıyor (KarDedeHediye.png).
       - Kartlar: çantadaki malzemeler (Kar Tanesi hariç) ve koleksiyondaki yaratık/eşyalar, önce nadirler.

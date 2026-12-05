@@ -19,6 +19,9 @@ local SoundCatalog: typeof(require(game.ReplicatedStorage.Shared.SoundCatalog)) 
 local KarDedeGift: typeof(require(game.ReplicatedStorage.Shared.KarDedeGift)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.KarDedeGift)
 	else (require :: any)("../shared/KarDedeGift")
+local SnowBuddy: typeof(require(game.ReplicatedStorage.Shared.SnowBuddy)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.SnowBuddy)
+	else (require :: any)("../shared/SnowBuddy")
 local FriendBonus: typeof(require(game.ReplicatedStorage.Shared.FriendBonus)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.FriendBonus)
 	else (require :: any)("../shared/FriendBonus")
@@ -117,6 +120,7 @@ export type Data = {
 	noSnowballs: boolean, -- settings: snowballs pass through me (G18e)
 	friendBonusAt: number, -- os.time() of the last playing-with-a-friend bonus (G18g), 0 = never
 	karGifts: { day: number, count: number }, -- gifts given to Kar Dede today (G18i, Shared.KarDedeGift)
+	buddyPoints: number, -- snowballs given to the Snow Buddy, in points (G18j, Shared.SnowBuddy)
 	progress: Progress,
 }
 
@@ -159,6 +163,7 @@ function PlayerData.newTemplate(): Data
 		noSnowballs = false,
 		friendBonusAt = 0,
 		karGifts = KarDedeGift.newDaily(),
+		buddyPoints = 0,
 		progress = PlayerData.newProgress(),
 	}
 end
@@ -342,6 +347,7 @@ function PlayerData.sanitize(data: Data)
 	data.noSnowballs = data.noSnowballs == true
 	data.friendBonusAt = if isCount(data.friendBonusAt) then data.friendBonusAt else 0
 	data.karGifts = KarDedeGift.sanitize(data.karGifts)
+	data.buddyPoints = if isCount(data.buddyPoints) then math.floor(data.buddyPoints) else 0
 
 	-- A pending egg must still point at a real recipe that is not discovered yet.
 	local egg = data.pendingEgg
@@ -996,6 +1002,25 @@ function PlayerData.giveToKarDede(
 		nil
 end
 
+-- The Snow Buddy's level (G18j), 1-5.
+function PlayerData.buddyLevel(data: Data): number
+	return SnowBuddy.levelFor(data.buddyPoints)
+end
+
+-- Gives the following Snow Buddy a snowball worth `points` (G18j). Returns the new level, or
+-- nil and a notice code when no Snow Buddy follows the player.
+function PlayerData.canFeedBuddy(data: Data): boolean
+	return (data.collection[SnowBuddy.ID] or 0) > 0 and data.wearing.Follower == SnowBuddy.ID
+end
+
+function PlayerData.feedBuddy(data: Data, points: number): (number?, string?)
+	if not PlayerData.canFeedBuddy(data) then
+		return nil, "BuddyNotOut"
+	end
+	data.buddyPoints += math.max(0, math.floor(points))
+	return SnowBuddy.levelFor(data.buddyPoints), nil
+end
+
 -- Playing with a friend (G18g): records the bonus if it is due. The caller then gives the XP.
 function PlayerData.takeFriendBonus(data: Data, since: { [number]: number }, now: number): boolean
 	if not FriendBonus.isDue(since, data.friendBonusAt, now) then
@@ -1186,6 +1211,8 @@ function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 		snowflakes = data.snowflakes,
 		noSnowballs = data.noSnowballs,
 		karGiftsLeft = KarDedeGift.left(data.karGifts, DailyGift.dayOf(os.time())),
+		buddyLevel = SnowBuddy.levelFor(data.buddyPoints),
+		buddyToNext = SnowBuddy.toNext(data.buddyPoints),
 	}
 end
 

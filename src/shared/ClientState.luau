@@ -27,6 +27,8 @@ export type ClientState = {
 	snowflakes: number, -- Snowflakes ever picked up (G18e)
 	noSnowballs: boolean, -- settings: snowballs pass through me (G18e)
 	karGiftsLeft: number, -- gifts Kar Dede still takes from you today (G18i)
+	buddyLevel: number, -- Snow Buddy level 1-5 (G18j)
+	buddyToNext: number?, -- points to its next level, nil at the top
 	daily: { day: number, ready: boolean, wait: number }, -- daily gift (G18d): next row day, ready today, seconds to the next UTC day
 }
 

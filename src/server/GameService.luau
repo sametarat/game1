@@ -73,6 +73,9 @@ local NOTICE_CODES: { [string]: boolean } = {
 	GiftLimit = true,
 	GiftThanks = true,
 	EpicSnow = true,
+	BuddyNotOut = true, -- G18j: Snow Buddy feeding
+	BuddyFed = true,
+	BuddyLevelUp = true,
 }
 
 local remotes: { [string]: RemoteEvent } = {}
@@ -163,6 +166,7 @@ local function settleProgress(player: Player, data: Data, news: PlayerData.Progr
 	PlayerData.settle(data, news, math.random())
 	player:SetAttribute("MixerLevel", data.progress.level)
 	player:SetAttribute("Title", PlayerData.titleOf(data)) -- fixed title id or nil (G18f)
+	player:SetAttribute("BuddyLevel", PlayerData.buddyLevel(data)) -- Snow Buddy look (G18j)
 	for _, zone in news.zones do
 		task.spawn(Billboard.addUnlock, player, zone) -- may wait for the name filter
 	end
@@ -588,6 +592,30 @@ local function onCollectSnow(player: Player, data: Data, pileId: any)
 	remotes.SnowCollected:FireClient(player, { pileId = pile.id, cooldown = WinterLook.PILE_COOLDOWN })
 end
 
+-- A snowball for the Snow Buddy that follows you (G18j): bigger rolled balls count more.
+local function onFeedBuddy(player: Player, data: Data)
+	if not PlayerData.canFeedBuddy(data) then
+		notify(player, "BuddyNotOut")
+		return
+	end
+	local size = SnowService.useSnowball(player)
+	if size <= 0 then
+		notify(player, "NoSnowballs")
+		return
+	end
+	local before = PlayerData.buddyLevel(data)
+	local points = WinterLook.ROLL[size].points
+	local level = PlayerData.feedBuddy(data, points) :: number
+	player:SetAttribute("BuddyLevel", level)
+	sendState(player, data)
+	if level > before then
+		print(("[SnowBuddy] user %d level %d"):format(player.UserId, level))
+		notify(player, "BuddyLevelUp", { level = level })
+	else
+		notify(player, "BuddyFed", { points = points })
+	end
+end
+
 -- A hidden Carrot or Coal (G18j): into the bag; the spot refills for this player much later.
 local function onCollectWinterSecret(player: Player, data: Data, secretId: any)
 	local secret, position = SnowService.getSecret(secretId)
@@ -752,6 +780,7 @@ local function onLoaded(player: Player, data: Data)
 	PlayerData.settle(data, PlayerData.newNews(), math.random())
 	player:SetAttribute("MixerLevel", data.progress.level)
 	player:SetAttribute("Title", PlayerData.titleOf(data)) -- fixed title id or nil (G18f)
+	player:SetAttribute("BuddyLevel", PlayerData.buddyLevel(data)) -- Snow Buddy look (G18j)
 	sendState(player, data)
 	task.delay(3, notifyUnlocked, player, unlocked)
 	-- Filter the display name now (it yields once), so announcements later never wait on it.
@@ -822,6 +851,7 @@ function GameService.start()
 	bind(Config.Remotes.SetNoSnowballs, onSetNoSnowballs)
 	bind(Config.Remotes.GiveKarDede, onGiveKarDede)
 	bind(Config.Remotes.CollectWinterSecret, onCollectWinterSecret)
+	bind(Config.Remotes.FeedBuddy, onFeedBuddy)
 	Monetization.start({
 		onGranted = function(player: Player, key: string)
 			local data = DataService.getData(player)

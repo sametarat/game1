@@ -149,6 +149,7 @@ Boyut, konum ve yüzme hareketini oyun kendisi ayarlıyor; modeli büyütüp kü
 | Carrot (G18j) | a small fresh orange carrot with a leafy green top and a tiny happy face |
 | Coal (G18j) | a small shiny lump of black coal with two little white eyes, cute |
 | SnowBuddy (G18j) | a small chubby snowman made of three snowballs, carrot nose, coal eyes and coal buttons, friendly smile |
+| SnowBuddy aksesuarları (G18j, ayrı parçalar) | a red knitted scarf; a pair of blue mittens; a small black top hat; a little straw broom (each as a separate small accessory for the snowman pet) |
 
 ### Harita objeleri
 | ID | İstem |

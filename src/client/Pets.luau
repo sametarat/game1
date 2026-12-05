@@ -18,6 +18,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Models = require(ReplicatedStorage.Shared.Models)
 local PetMotion = require(ReplicatedStorage.Shared.PetMotion)
 local PetVisual = require(ReplicatedStorage.Shared.PetVisual)
+local SnowBuddy = require(ReplicatedStorage.Shared.SnowBuddy)
 local L = require(script.Parent.L)
 
 local Pets = {}
@@ -36,6 +37,7 @@ type Entry = {
 	pending: number, -- seconds not yet simulated (slow updates)
 	building: boolean,
 	token: number, -- bumps on every rebuild; an older build that finishes late is thrown away
+	level: number, -- Snow Buddy level the model was built for (G18j), 0 for other pets
 	connections: { RBXScriptConnection },
 }
 
@@ -149,6 +151,36 @@ local function buildModel(petId: string, size: number): Model?
 	return model
 end
 
+-- The owner's Snow Buddy level (G18j): 0 for any other pet.
+local function buddyLevel(owner: Player, petId: string): number
+	if petId ~= SnowBuddy.ID then
+		return 0
+	end
+	local level = owner:GetAttribute("BuddyLevel")
+	return if type(level) == "number" then math.clamp(math.floor(level), 1, SnowBuddy.MAX_LEVEL) else 1
+end
+
+-- Scarf, mittens, top hat and broom on a Snow Buddy (G18j), as parts of the local model.
+local function addAccessories(model: Model, level: number)
+	local centre = model:GetPivot()
+	for _, spec in SnowBuddy.accessories(level) do
+		local p = Instance.new("Part")
+		p.Name = spec.name
+		p.Shape = if spec.shape == "Ball"
+			then Enum.PartType.Ball
+			elseif spec.shape == "Cylinder" then Enum.PartType.Cylinder
+			else Enum.PartType.Block
+		p.Size = Vector3.new(spec.size[1], spec.size[2], spec.size[3])
+		local r = spec.rot or { 0, 0, 0 }
+		p.CFrame = centre
+			* CFrame.new(spec.pos[1], spec.pos[2], spec.pos[3])
+			* CFrame.Angles(math.rad(r[1]), math.rad(r[2]), math.rad(r[3]))
+		p.Color = Color3.fromRGB(spec.color[1], spec.color[2], spec.color[3])
+		p.Material = Enum.Material.SmoothPlastic
+		p.Parent = model
+	end
+end
+
 -- Ring, name tag and (own pet only) outline: all part of the local model.
 local function decorate(model: Model, petId: string, isOwn: boolean, size: number)
 	local main = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
@@ -210,9 +242,11 @@ end
 local function refresh(entry: Entry)
 	local petId = entry.owner:GetAttribute("PetId")
 	local id = if type(petId) == "string" and Catalog.isResult(petId) then petId else ""
-	if id == entry.petId and (entry.model or entry.building or id == "") then
+	local level = buddyLevel(entry.owner, id)
+	if id == entry.petId and level == entry.level and (entry.model or entry.building or id == "") then
 		return
 	end
+	entry.level = level
 	clearModel(entry)
 	entry.petId = id
 	entry.token += 1
@@ -222,7 +256,7 @@ local function refresh(entry: Entry)
 	end
 	local token = entry.token
 	local info = Catalog.Results[id]
-	entry.size = PetVisual.sizeFor(info.rarity, info.visual.scale)
+	entry.size = if level > 0 then SnowBuddy.sizeFor(level) else PetVisual.sizeFor(info.rarity, info.visual.scale)
 	entry.building = true
 	task.spawn(function()
 		local model = buildModel(id, entry.size)
@@ -236,6 +270,9 @@ local function refresh(entry: Entry)
 		entry.building = false
 		if not model then
 			return
+		end
+		if level > 0 then
+			addAccessories(model, level)
 		end
 		decorate(model, id, entry.owner == player, entry.size)
 		model.Name = "Pet_" .. entry.owner.UserId
@@ -256,6 +293,7 @@ local function track(owner: Player)
 		pending = 0,
 		building = false,
 		token = 0,
+		level = 0,
 		connections = {},
 	}
 	entries[owner] = entry
@@ -267,6 +305,12 @@ local function track(owner: Player)
 		entry.connections,
 		owner:GetAttributeChangedSignal("PetId"):Connect(function()
 			refresh(entry)
+		end)
+	)
+	table.insert(
+		entry.connections,
+		owner:GetAttributeChangedSignal("BuddyLevel"):Connect(function()
+			refresh(entry) -- a Snow Buddy grew (G18j)
 		end)
 	)
 	table.insert(entry.connections, owner.CharacterAdded:Connect(onCharacter))
@@ -346,7 +390,12 @@ local function update(entry: Entry, dt: number, now: number, myRoot: BasePart?)
 		then PetMotion.step(before, target, groundY, step, now)
 		else PetMotion.new(target, groundY, (entry.owner.UserId % 7) * 0.9)
 	entry.state = state
-	model:PivotTo(CFrame.new(state.x, state.renderY + entry.size / 2, state.z) * CFrame.Angles(0, state.yaw, 0))
+	-- A level-5 Snow Buddy spins and hops now and then (G18j).
+	local dance = if entry.level > 0 then SnowBuddy.danceYaw(entry.level, now) else 0
+	local hop = if dance > 0 then math.abs(math.sin(dance)) * 0.6 else 0
+	model:PivotTo(
+		CFrame.new(state.x, state.renderY + entry.size / 2 + hop, state.z) * CFrame.Angles(0, state.yaw + dance, 0)
+	)
 	if isOwn then
 		statDist = math.sqrt((target.x - state.x) ^ 2 + (target.z - state.z) ^ 2)
 		if before and not state.teleported then

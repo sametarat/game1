@@ -28,6 +28,7 @@ export type Options = {
 	collect: (pileId: number) -> (),
 	collectSecret: (secretId: number) -> (),
 	throw: (direction: Vector3) -> (),
+	feedBuddy: () -> (),
 }
 
 local SNOW = Color3.fromRGB(WinterLook.SNOW[1], WinterLook.SNOW[2], WinterLook.SNOW[3])
@@ -324,14 +325,48 @@ function SnowView.start(options: Options)
 		MaxTextSize = 16,
 		Parent = button,
 	})
+	local lastThrow = 0
+	-- "Give" to the Snow Buddy (G18j): only while it follows you.
+	local feed = Ui.make("TextButton", {
+		Size = UDim2.fromOffset(size, size),
+		BackgroundColor3 = UiKit.C.cream,
+		AutoButtonColor = true,
+		Text = "",
+		Visible = false,
+		Parent = gui,
+	})
+	UiKit.corner(feed, UiKit.RADIUS.pill)
+	UiKit.chunky(feed)
+	Ui.label({ Size = UDim2.new(1, 0, 0.6, 0), Text = "⛄", MaxTextSize = 28, Parent = feed })
+	Ui.label({
+		Size = UDim2.new(1, 0, 0.36, 0),
+		Position = UDim2.fromScale(0, 0.58),
+		Text = L.t("buddy.feed"),
+		MaxTextSize = 14,
+		Parent = feed,
+	})
+	local function showFeed()
+		feed.Visible = player:GetAttribute("PetId") == "SnowBuddy"
+	end
+	player:GetAttributeChangedSignal("PetId"):Connect(showFeed)
+	showFeed()
+	feed.Activated:Connect(function()
+		if os.clock() - lastThrow < 0.4 then
+			return
+		end
+		lastThrow = os.clock()
+		Sfx.play("ui.click")
+		options.feedBuddy()
+	end)
 	local function layout()
 		local scale = math.max(UiKit.scale, 0.01)
 		local w, h = gui.AbsoluteSize.X / scale, gui.AbsoluteSize.Y / scale
 		if w <= 0 or h <= 0 then
 			return
 		end
-		local r = UiLayout.hud(w, h, Progression.MAX_BAG).snowball
-		button.Position = UDim2.fromOffset(r.x, r.y)
+		local rects = UiLayout.hud(w, h, Progression.MAX_BAG)
+		button.Position = UDim2.fromOffset(rects.snowball.x, rects.snowball.y)
+		feed.Position = UDim2.fromOffset(rects.buddyFeed.x, rects.buddyFeed.y)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	layout()
@@ -343,7 +378,6 @@ function SnowView.start(options: Options)
 	end
 	player:GetAttributeChangedSignal("Snowballs"):Connect(showAmmo)
 	showAmmo()
-	local lastThrow = 0
 	button.Activated:Connect(function()
 		local camera = workspace.CurrentCamera
 		if not camera or os.clock() - lastThrow < 0.4 then

@@ -85,6 +85,7 @@ Config.Remotes = {
 	ThrowSnowball = "ThrowSnowball", -- (dx, dy, dz) throw one snowball that way (G18e)
 	SetNoSnowballs = "SetNoSnowballs", -- (boolean) settings: snowballs pass through me (G18e)
 	CollectWinterSecret = "CollectWinterSecret", -- (secretId) take a hidden Carrot/Coal (G18j)
+	FeedBuddy = "FeedBuddy", -- () give the following Snow Buddy your snowball (G18j)
 	GiveKarDede = "GiveKarDede", -- ("bag", slot) | ("result", id) give Kar Dede a gift (G18i)
 	-- server -> client
 	StateUpdate = "StateUpdate",
@@ -125,6 +126,7 @@ Config.RateLimits = {
 	SetNoSnowballs = { capacity = 3, refillPerSecond = 1 },
 	GiveKarDede = { capacity = 2, refillPerSecond = 0.5 }, -- one show at a time
 	CollectWinterSecret = { capacity = 3, refillPerSecond = 1 },
+	FeedBuddy = { capacity = 2, refillPerSecond = 1 },
 }
 
 return Config

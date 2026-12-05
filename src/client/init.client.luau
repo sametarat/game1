@@ -685,6 +685,9 @@ local snow = SnowView.start({ -- snow piles and snowballs (G18e)
 	throw = function(direction: Vector3)
 		remote(R.ThrowSnowball):FireServer(direction.X, direction.Y, direction.Z)
 	end,
+	feedBuddy = function()
+		remote(R.FeedBuddy):FireServer()
+	end,
 })
 remote(R.SnowCollected).OnClientEvent:Connect(snow.scatter)
 remote(R.WinterSecretTaken).OnClientEvent:Connect(snow.secretTaken)
