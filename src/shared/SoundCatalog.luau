@@ -117,7 +117,8 @@ SoundCatalog.Sounds = {
 	["music.event"] = entry("Music", 0.3, {}, false, 0, true),
 	["pet.idle"] = entry("SFX", 0.15, {}, true, 8, false),
 	["egg.fly"] = entry("SFX", 0.6, { "rbxasset://sounds/swoosh.wav" }, false, 1, false),
-	["egg.land"] = entry("SFX", 0.5, { "rbxassetid://132948338000932" }, true, 1, false),
+	-- Its first id was not a sound ("Asset type does not match", docs/SES.md); the fallback is used.
+	["egg.land"] = entry("SFX", 0.5, { "rbxassetid://17208204604" }, true, 1, false),
 	["egg.hint"] = entry("SFX", 0.45, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
 	["egg.crack"] = entry("SFX", 0.7, { "rbxasset://sounds/clickfast.wav" }, false, 0.1, false),
 	["egg.break"] = entry("SFX", 0.7, { "rbxasset://sounds/Rocket shot.wav" }, false, 0.5, false),
@@ -145,9 +146,8 @@ for _, zone in Zones.list do
 end
 
 -- Used instead of a key's ids when they fail to load (Sfx checks this once at start).
-SoundCatalog.FALLBACK = {
-	["egg.land"] = "rbxassetid://17208204604",
-} :: { [string]: string }
+-- Empty for now: egg.land's broken id was replaced by its fallback directly.
+SoundCatalog.FALLBACK = {} :: { [string]: string }
 
 function SoundCatalog.get(key: string): Entry?
 	return SoundCatalog.Sounds[key]

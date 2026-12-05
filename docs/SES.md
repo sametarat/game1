@@ -61,7 +61,7 @@ Hedef: Gözü kapalı oynayan bir çocuk bile ne olduğunu sesten anlasın ve he
 | `music.event` | Saat başı etkinlik süresince (ileride) | neşeli etkinlik müziği | döngü | Music | 0.3 | upbeat happy kids event loop | (boş, kullanıcı seçecek) |
 | `pet.idle` | Takipçi pet arada bir | çok kısık mini ses (pet'in malzemesine göre) | 0,3 sn | SFX | 0.15 | (malzeme imzaları kısık çalınır, ayrı ID gerekmez) | (bilerek boş, uyarı yok) |
 | `egg.fly` | Gizemli yumurta haritaya uçar | "vuuuş" uzaklaşan | 1,2 sn | SFX | 0.6 | magic whoosh fly away sparkle | (geçici) |
-| `egg.land` | Yumurta yere iner | yumuşak "tok" | 0,3 sn | SFX | 0.5 | soft thud cartoon land | 132948338000932 (yüklenmezse 17208204604) |
+| `egg.land` | Yumurta yere iner | yumuşak "tok" | 0,3 sn | SFX | 0.5 | soft thud cartoon land | 17208204604 (132948338000932 bir ses değil: "Asset type does not match", kaldırıldı) |
 | `egg.hint` | Sıcak-soğuk ipucu (yaklaştıkça sıklaşır) | "bip" sonar | 0,15 sn | SFX | 0.45 | sonar ping soft cute | (geçici) |
 | `egg.crack` | Yumurtaya vuruş (3 kez) | çatlama, giderek büyük | 0,3 sn | SFX | 0.7 | egg crack hit cartoon | (geçici) |
 | `egg.break` | Yumurta kırılır | patlama + konfeti | 0,8 sn | SFX | 0.7 | egg shatter magic pop | (geçici) |
@@ -94,7 +94,7 @@ Bu sesler Roblox'un açık Toolbox API'si ile bulundu. Her birinde şunlar API'd
   - Diğerleri Creator Store'da yayında olan kullanıcı sesleri.
 - **Özel davranışlar:**
   - `mix.drumroll`: 8,3 sn'lik dosya; sonuç açıldığı anda kısa bir sönmeyle durdurulur (`Sfx.stop`).
-  - `egg.land`: Kendi ID'si yüklenmezse (`ContentProvider:PreloadAsync` başarısız) yerine `17208204604` çalar (`SoundCatalog.FALLBACK`).
+  - `egg.land`: Eski ID'si (132948338000932) ses değildi ("Asset type does not match"). Yedek ID `17208204604` doğrudan ana ID oldu. `SoundCatalog.FALLBACK` şimdilik boş; mekanizma duruyor.
   - `ambience.Volcano` ile `ambience.SlimeLab` aynı lav fokurtusu döngüsünü kullanır.
 - **Bilerek boş bırakılanlar:** `ambience.Plaza`, `ambience.ToyMarket` ve `pet.idle` (`SoundCatalog.OPTIONAL`). Studio uyarısında listelenmezler.
 

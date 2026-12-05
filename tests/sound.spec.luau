@@ -231,4 +231,18 @@ return T.describe("SoundCatalog", function()
 		end
 		T.expectEqual(table.concat(bad, ", "), "")
 	end)
+	T.it("egg.land uses 17208204604; the broken 132948338000932 is gone everywhere", function()
+		T.expectEqual(SoundCatalog.Sounds["egg.land"].ids[1], "rbxassetid://17208204604")
+		local function scan(dir: string)
+			for _, name in fs.readDir(dir) do
+				local path = dir .. "/" .. name
+				if fs.isDir(path) then
+					scan(path)
+				elseif string.match(name, "%.luau$") then
+					T.expectEqual(string.find(fs.readFile(path), "132948338000932", 1, true), nil, path)
+				end
+			end
+		end
+		scan("src")
+	end)
 end)

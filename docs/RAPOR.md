@@ -718,3 +718,9 @@ Her kontrolü hem ilk giriş hem tekrar giriş durumunda yap. İlk giriş için 
   - Output'a `[PetEquip] client: <id> shows the backup look (... failed: <ID>=Failure)` yazılıyor
   Kodla kurulan pet'lerde mesh olmadığı için bu kontrol onları etkilemiyor.
 - **Testler:** `tests/petvisual.spec.luau`, 6 test: takip bandı, fizik sorunları, yedek görünüm kararı, ID listesi, seri işareti, pet fiziğinin korunması.
+
+### 3. egg.land: bozuk ID kaldırıldı
+- **Sorun:** `132948338000932` bir ses değil; Studio "Asset type does not match" veriyordu.
+- **Yapılan:** `egg.land` artık doğrudan `17208204604` kullanıyor. Eski ID `src` altında hiçbir yerde yok; bunu bir test kontrol ediyor.
+- **Yedek mekanizması:** `SoundCatalog.FALLBACK` şimdilik boş ama mekanizma duruyor.
+- **Belge:** `docs/SES.md` güncellendi.
