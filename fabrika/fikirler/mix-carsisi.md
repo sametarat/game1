@@ -10,11 +10,12 @@
 ## Döngü
 1. **Keşfet (var):** Malzeme topla, kazanda karıştır, yeni yaratık ve eşya bul.
 2. **Tezgâhını aç:** Adaya yeni bir bölge gelir: **Mix Çarşısı**, yan yana dizili tezgâhlardan oluşan renkli bir sokak. Oyuncu girince boş bir tezgâh onundur (oturum boyunca; kira yok, coin masrafı yok). Bulduğu yaratıklar vitrinde sergilenir; tezgâh aynı zamanda koleksiyonunun vitrinidir.
-3. **Bulmaca siparişler (oyunun kalbi):** Sokakta NPC çocuk müşteriler dolaşır. Baloncukta tarif değil **ipucu** yazar:
-   - "Uçabilen sevimli bir şey!" → Astro Kitty, Jet Shark…
-   - "Hem tatlı hem parlak" → Glitter Boba, Rainbow Boba…
-   - "Henüz kimsenin görmediği bir şey!" → bulunmamış bir tarif.
-   Oyuncu tezgâhındaki küçük kazanda karıştırıp siparişi verir: coin, bahşiş ve yıldız kazanır. İpuçları bulunmamış tarifleri işaret ettiği için sipariş çözmek yeni keşiflere götürür; merak döngüsü dükkânla birleşir.
+3. **Resimli siparişler (oyunun kalbi, yazı okumak gerekmez):** Müşterinin baloncuğunda yazı yok, **resim** var. Üç seviye:
+   - **Kolay (çoğunluk):** Baloncukta istenen şeyin kendisi görünür (ör. Plush Dino). Bildiğin tarifi yap, ver. Hızlı ve tatmin edici.
+   - **Orta:** Malzemelerden biri görünür, diğeri "?" (🦈 + ❓). Hangi ikinciyle neyin çıkacağını dene.
+   - **Zor (nadir, altın çerçeveli müşteri):** Sadece **siyah siluet** görünür, oyundaki keşif açılışındaki gibi. Henüz bulmadığın bir tarif olabilir. Büyük ödül, ve doğru tahmin edersen siparişle birlikte yeni keşif de açılır.
+   - **Komik tepkiler:** Doğru sipariş: müşteri dans eder, kalpler ve yıldız fırlar. Yanlış ya da Gloop: müşteri yeşile döner, "bleh" yapar, şapkası uçar. Çocuklar yanlışı bile eğlenceli bulur ve arkadaşına gösterir.
+   - **Yoğun saat:** Birkaç dakikada bir müşteri akını gelir, kazanın sesi hızlanır, kombo sayacı artar ("x5!"). Süre baskısı yumuşak: sabır göstergesi var ama müşteri kızıp gitmez, sadece bahşiş azalır.
 4. **Gerçek oyuncular müşteri:** Başka oyuncular tezgâhına gelip sergilenen bir yaratığın **kopyasını coin ile sipariş edebilir**; sen hazırlarsın, onlar alır, sen coin kazanırsın. Fiyatlar sistem tarafından belirlenir (nadirliğe göre sabit), oyuncular arası pazarlık, takas ve Robux yoktur.
 5. **Büyüt:**
    - Coin ile tezgâh dekoru: tente, tabela, ışıklar, masa, vitrin ayakları.
@@ -23,7 +24,7 @@
 6. **Şöhret:** Yıldızlar birikir. Billboard'da "Sokağın En İyi Dükkânı" sayfası, haftanın tezgâhı ve en çok sipariş çözen oyuncu görünür.
 
 ## Geri dönüş kancaları
-- **Günün özel siparişi:** Her gün değişen, ödülü yüksek bir bulmaca.
+- **Günün özel siparişi:** Her gün değişen, ödülü yüksek bir siluet siparişi.
 - **Düzenli müşteriler:** Aynı NPC'ler geri gelir, isimleri ve sevdiği şeyler vardır ("Mia yine pembe bir şey istiyor").
 - **Haftalık çarşı teması:** Uzay haftası, okyanus haftası. Temaya uyan siparişler iki kat yıldız verir.
 - Çırak sayesinde oyuncu ayrılıp dönünce bir şey birikmiş olur.
