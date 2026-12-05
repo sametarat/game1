@@ -86,4 +86,19 @@ return T.describe("Loading screen and tour start (7a, 7b)", function()
 		local builder = fs.readFile("src/server/MapBuilder.luau")
 		T.expectTrue(string.find(builder, "ModelStreamingMode.Persistent", 1, true) ~= nil)
 	end)
+	T.it("nothing blocks the tour's first frame after the screen closes", function()
+		local view = fs.readFile("src/client/IntroTourView.luau")
+		local playStart = string.find(view, "function IntroTourView.play", 1, true) :: number
+		local runStart = string.find(view, "local function wait(seconds", 1, true) :: number
+		local head = string.sub(view, playStart, runStart)
+		-- No polling loops and no waiting for the PlayerModule or streaming before the first frame.
+		T.expectEqual(string.find(head, "task.wait(", 1, true), nil, "task.wait before the first frame")
+		T.expectEqual(string.find(head, "local playerControls = controls()", 1, true), nil, "controls block")
+		T.expectTrue(string.find(head, "local found = controls()", 1, true) ~= nil, "controls in background")
+		T.expectEqual(string.find(head, "streamed[1]", 1, true), nil, "waiting for streaming")
+		T.expectTrue(string.find(head, 'GetAttributeChangedSignal("LoadingDone")', 1, true) ~= nil)
+		-- The only yields left: the LoadingDone signal and the character, which the screen already had.
+		local _, waits = string.gsub(head, ":Wait%(%)", "")
+		T.expectEqual(waits, 2)
+	end)
 end)

@@ -680,3 +680,22 @@ Her kontrolü hem ilk giriş hem tekrar giriş durumunda yap. İlk giriş için 
 
 **E. Telefon emülatörü**
 - [ ] 18. Telefon görünümünde dokunmatik joystick çalışıyor, Atla butonu ve prompt'lar dokunmayla çalışıyor.
+
+## Studio sonuçlarından sonra (2026-12-05)
+
+### 1. Tur gecikmesi: screenClosed 2,16 sn → tourFirstFrame 7,27 sn
+- **Neden:** Tur ilk kareden önce oyuncu kontrollerini almak için `PlayerScripts:WaitForChild("PlayerModule", 5)` çağırıyordu. Arada geçen ~5,1 sn bu 5 sn'lik zaman aşımıyla birebir örtüşüyor. Modül zamanında bulunamamış ve kod sonuna kadar beklemiş.
+  - Veri beklemesi neden olamaz: Studio'da mock DataStore kullanılıyor ve oyuncu verisi zaten yükleme sırasında geliyor.
+- **Kaldırılan beklemeler:**
+  - **Kontroller:** Artık arka planda aranıyor. Bulunduğunda tur hâlâ sürüyorsa kapatılıyor, tur bitmişse dokunulmuyor. Restore, bulunduysa yine açıyor.
+  - **`LoadingDone`:** 0,1 sn aralıkla sorgulanmıyor; özellik değişince gelen sinyalle anında başlıyor.
+  - **Streaming:** İlk durak için 1 sn bekleme kaldırıldı. `RequestStreamAroundAsync` sadece arka planda çalışıyor (harita zaten Persistent).
+  - **PlayerGui:** `WaitForChild` yerine önce `FindFirstChildOfClass` deneniyor.
+- **Şimdi:** İlk kareden önce kalan tek beklemeler `LoadingDone` sinyali ve karakter. Karakteri yükleme ekranı zaten beklediği için ikisi de anında dönüyor.
+  - Hedef: `screenClosed` ile `tourFirstFrame` arası ≤ 0,3 sn.
+  - Yeni ölçüm satırı: `[LoadTiming] tourRequested`. Arada hâlâ boşluk kalırsa nerede kaldığı görülsün diye eklendi.
+- **Test:** `tests/loading.spec.luau`. `play()` içinde ilk kareden önce şunlar olamaz:
+  - `task.wait`
+  - kontrolleri bekleyen çağrı
+  - streaming beklemesi
+  Ayrıca bekleme noktası sayısının tam 2 olduğu kontrol ediliyor.

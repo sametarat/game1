@@ -40,10 +40,12 @@ local function vec(t: { number }): Vector3
 	return Vector3.new(t[1], t[2], t[3])
 end
 
--- The character's movement controls (Roblox PlayerModule); nil if they cannot be reached.
+-- The character's movement controls (Roblox PlayerModule), or nil. Never blocks the tour: it
+-- is looked up in the background (it used to WaitForChild up to 5 s before the first frame).
 local function controls(): any
 	local ok, result = pcall(function()
-		local module = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 5)
+		local scripts = Players.LocalPlayer:WaitForChild("PlayerScripts", 5)
+		local module = scripts and scripts:WaitForChild("PlayerModule", 5)
 		return if module then (require :: any)(module):GetControls() else nil
 	end)
 	return if ok then result else nil
@@ -55,27 +57,35 @@ function IntroTourView.play(options: Options)
 	end
 	local player = Players.LocalPlayer
 	playing = true
-	-- 7b: first the loading screen must be gone (ReplicatedFirst sets "LoadingDone").
-	local waitUntil = os.clock() + IntroTour.WAIT_FOR_LOADING_SECONDS
-	while not player:GetAttribute("LoadingDone") and os.clock() < waitUntil do
-		task.wait(0.1)
+	loadTiming("tourRequested")
+	-- First the loading screen must be gone (ReplicatedFirst sets "LoadingDone"); this is a
+	-- signal, not a poll, so the tour starts the moment the screen closes.
+	if not player:GetAttribute("LoadingDone") then
+		local signal = Instance.new("BindableEvent")
+		local conn = player:GetAttributeChangedSignal("LoadingDone"):Connect(function()
+			signal:Fire()
+		end)
+		task.delay(IntroTour.WAIT_FOR_LOADING_SECONDS, function()
+			signal:Fire()
+		end)
+		if not player:GetAttribute("LoadingDone") then
+			signal.Event:Wait()
+		end
+		conn:Disconnect()
+		signal:Destroy()
 	end
-	-- With StreamingEnabled, ask for every stop's surroundings before the camera gets there.
-	local streamed: { [number]: boolean } = {}
+	-- With StreamingEnabled, ask for the stops' surroundings in the background (the map itself is
+	-- Persistent, so the first frame never waits for this).
 	if workspace.StreamingEnabled then
 		task.spawn(function()
-			for i, p in IntroTour.streamPoints() do
+			for _, p in IntroTour.streamPoints() do
 				pcall(function()
 					player:RequestStreamAroundAsync(vec(p), 2)
 				end)
-				streamed[i] = true
 			end
 		end)
-	else
-		for i in IntroTour.streamPoints() do
-			streamed[i] = true
-		end
 	end
+	-- The loading screen already waited for the character, so these return at once.
 	local character = player.Character or player.CharacterAdded:Wait()
 	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 	local humanoid = character:WaitForChild("Humanoid", 10)
@@ -93,18 +103,12 @@ function IntroTourView.play(options: Options)
 		options.onDone()
 		return
 	end
-	-- Up to a second for the first stops to stream in (the rest keep loading during the tour).
-	local streamWait = os.clock() + 1
-	while not streamed[1] and os.clock() < streamWait do
-		task.wait()
-	end
-
 	local gui = Ui.make("ScreenGui", {
 		Name = "IntroTour",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
 		DisplayOrder = 20,
-		Parent = player:WaitForChild("PlayerGui"),
+		Parent = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui"),
 	})
 	Ui.bindScale(Ui.make("UIScale", { Parent = gui }))
 	local caption = Ui.label({
@@ -126,7 +130,7 @@ function IntroTourView.play(options: Options)
 		Parent = gui,
 	})
 
-	local playerControls = controls()
+	local playerControls: any = nil
 	local finished = false
 	local connections: { RBXScriptConnection } = {}
 	local currentTween: Tween? = nil
@@ -168,10 +172,18 @@ function IntroTourView.play(options: Options)
 		pcall(options.onDone)
 	end
 
-	local okStart = pcall(function()
-		if playerControls then
-			playerControls:Disable()
+	-- Controls are switched off as soon as they are found, in the background; if the tour has
+	-- already ended by then they are left on.
+	task.spawn(function()
+		local found = controls()
+		if found and not finished then
+			playerControls = found
+			pcall(function()
+				found:Disable()
+			end)
 		end
+	end)
+	local okStart = pcall(function()
 		options.setHudVisible(false)
 		camera.CameraType = Enum.CameraType.Scriptable
 	end)
