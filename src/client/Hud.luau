@@ -34,11 +34,7 @@ local SLOT_GAP = 6
 local BAG_COLUMNS = 5
 local SELL_CONFIRM_SECONDS = 3
 
-local RARITY_COLORS: { [string]: Color3 } = {
-	Common = Color3.fromRGB(170, 170, 180),
-	Rare = Color3.fromRGB(70, 150, 255),
-	Epic = Color3.fromRGB(180, 90, 255),
-}
+local RARITY_COLORS = Ui.RarityColors
 local GOLD = Color3.fromRGB(255, 200, 40)
 
 function Hud.create(callbacks: Callbacks)

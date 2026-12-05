@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local BillboardView = require(script.BillboardView)
 local Effects = require(script.Effects)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
@@ -26,6 +27,7 @@ local R = Config.Remotes
 
 local world = workspace:WaitForChild("MixWorld")
 L.bindWorld(world)
+BillboardView.start(world:WaitForChild("DiscoveryBillboard") :: BasePart)
 local cauldron = world:WaitForChild("Cauldron") :: BasePart
 local liquid = world:WaitForChild("CauldronLiquid") :: BasePart
 Effects.setupCauldron(cauldron, liquid)

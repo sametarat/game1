@@ -24,6 +24,13 @@ Ui.Colors = {
 }
 
 -- Generic creator: Ui.make("Frame", { Size = ..., Parent = ... }).
+-- Rarity colours, shared by the HUD, the billboard and the reveal.
+Ui.RarityColors = {
+	Common = Color3.fromRGB(170, 170, 180),
+	Rare = Color3.fromRGB(70, 150, 255),
+	Epic = Color3.fromRGB(180, 90, 255),
+} :: { [string]: Color3 }
+
 function Ui.make(className: string, props: { [string]: any }): any
 	local inst = Instance.new(className)
 	local parent = props.Parent

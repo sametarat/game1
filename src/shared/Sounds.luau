@@ -13,6 +13,7 @@ local Sounds = {
 	discovery = "rbxasset://sounds/victory.wav",
 	coin = "rbxasset://sounds/electronicpingshort.wav",
 	gloop = "rbxasset://sounds/collide.wav",
+	billboard = "rbxasset://sounds/electronicpingshort.wav",
 }
 
 return Sounds

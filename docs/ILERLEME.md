@@ -340,3 +340,36 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 2. Adanın kenarında çit olmalı; çite yürüyünce düşmemelisin. Uzakta küçük adalar ve 4 şelale görünmeli.
 3. Studio'nun dilini Türkçe yap (File → Studio Settings → Language, ya da Play'den önce Test → Player Emulator → Locale "tr-tr"). Arayüz, tabelalar, malzeme adları ve bildirimler Türkçe olmalı. Başka bir dil seçilince İngilizce olmalı.
 4. Store adı değiştiği için eski kayıt görünmez. İlk girişte 20 coin ile başlamalısın.
+
+## G10b – Dev Keşif Billboard'u (2026-12-05)
+
+**Yapılanlar**
+- **Konum ve yapı:** Kuzey yolunun üstünde, iki ayak üzerinde 26×14 stud'luk bir ekran duruyor. Alt kenarı 12 stud yükseklikte. Ekran doğma noktasına (64 stud) ve kazana (32 stud) bakıyor. Eski keşif panosu kaldırıldı.
+- **Görüş hattı:** Kazan etiketi alçaltıldı ve artık AlwaysOnTop değil, böylece billboard'u örtmüyor. Görüş hattı `tests/map.spec.luau` içinde test ediliyor.
+- **Veri:**
+  - Saf ve testli `Shared.DiscoveryFeed` modülü: son 5 kayıt, oturumun en çok keşif yapan ilk 3 oyuncusu ve sıra numaraları.
+  - Sunucudaki `Billboard` modülü bu veriyi ekran parçasının `Feed` niteliğine JSON olarak yazıyor. Sonradan giren oyuncular veriyi otomatik alıyor.
+  - Gösterilen isimler Roblox görünen adları; serbest metin yok.
+- **Çizim:** İstemcideki `BillboardView`, ekranı SurfaceGui ile oyuncunun kendi dilinde çiziyor.
+  - **Üst bölüm:** HeadShot avatar, ad, sonuç ve nadirlik rengi.
+  - **Alt bölüm:** Son 5 keşif ve en çok keşif yapan ilk 3 oyuncu.
+  - **Yeni keşif animasyonu:** Kısa renk geçişi, zıplama, konfeti emojileri ve ses. Neon ya da ışık kullanılmıyor.
+  - **Aynı anda birden fazla keşif:** Her biri en az 3 sn olmak üzere sırayla gösteriliyor.
+- **Yumurta avı için hazır:** "hunt" kayıt türü şimdiden var (G10k). Ekranda "??? keşfedildi… [oyuncu] arıyor!" yazar.
+- **Alt ajan:** harita-testci kontrol listesine billboard okunabilirlik maddesi eklendi.
+- **Testler:** 98 test geçiyor.
+
+### Sonraki adım planı: "World First" (tüm sunucularda ilk bulan) – KOD YOK
+1. **Kalıcı kayıt:** Her sonuç için `WorldFirst_v1` adlı bir DataStore kullanılır; anahtar sonuç ID'si. Yeni keşifte sunucu `UpdateAsync` ile anahtarı sadece boşsa `{userId, name, time}` olarak yazar. UpdateAsync atomik olduğu için iki sunucu aynı anda yazsa bile tek kazanan olur. Çağrı pcall ile sarılır ve 3 kez denenir.
+2. **Duyuru:** Yazan sunucu `MessagingService:PublishAsync("WorldFirst", {resultId, userId, name})` gönderir. Tüm sunucular abone olur ve billboard'a altın çerçeveli "🌍 WORLD FIRST" kaydı ekler. Mesajlar en fazla 1 KB ve dakika başına sınırlı; 30 sonuç için yeterli.
+3. **Önbellek:** Sunucu açılışında 30 anahtar bir kez okunur. "Henüz kimse bulmadı" listesi bellekte tutulur; zaten bulunmuş sonuçlar için DataStore'a yazılmaz.
+4. **Test:**
+   - Saf bir "kazanan seçimi" fonksiyonu (boşsa yaz, doluysa dokunma) Lune ile test edilir.
+   - Studio'da iki sunuculu test için Test → Clients and Servers kullanılır. MessagingService, Studio'da sadece aynı oturum içinde çalışır.
+5. **Güvenlik:** Sadece sunucu yazar. İsim olarak DisplayName gösterilir; serbest metin yok.
+
+**Studio'da elle test**
+1. Doğma noktasında kazana bakınca kazanın arkasında, yolun üstünde dev ekran görünmeli ve "Be the first to discover something!" yazmalı.
+2. Yeni bir tarif bul. Ekranda avatarın, adın ve sonucun nadirlik rengiyle belirmeli; ekran kısa bir parlayıp zıplamalı, konfeti çıkmalı. Alt listede satır eklenmeli ve "Top discoverers" listesinde adın olmalı.
+3. Test → Clients and Servers ile 2 oyuncu aç. İkisi aynı anda keşif yaparsa ekran ikisini sırayla göstermeli.
+4. Telefon emülatöründe doğma noktasından yazılar okunabilmeli.

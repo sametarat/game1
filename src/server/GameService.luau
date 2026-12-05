@@ -13,6 +13,7 @@ local RateLimiter = require(ReplicatedStorage.Shared.RateLimiter)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 
 local Analytics = require(script.Parent.Analytics)
+local Billboard = require(script.Parent.Billboard)
 local DataService = require(script.Parent.DataService)
 local EquipVisuals = require(script.Parent.EquipVisuals)
 local MovementCheck = require(script.Parent.MovementCheck)
@@ -215,7 +216,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 			player = player.DisplayName,
 			resultId = outcome.resultId,
 		})
-		World.addDiscovery(player.DisplayName, outcome.resultId)
+		Billboard.addDiscovery(player, outcome.resultId)
 	end
 	sendState(player, data)
 end
@@ -297,6 +298,7 @@ function GameService.start()
 
 	DataService.onLoaded(onLoaded)
 	Analytics.start(World.getCauldronPosition)
+	Billboard.start(World.getBillboardScreen())
 
 	Players.PlayerRemoving:Connect(function(player)
 		activeBrews[player] = nil

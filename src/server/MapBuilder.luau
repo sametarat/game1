@@ -17,7 +17,7 @@ export type BuiltMap = {
 	cauldronPosition: Vector3,
 	shopPosition: Vector3,
 	spawnFolder: Folder,
-	setRecentDiscoveries: ({ string }) -> (),
+	billboardScreen: Part,
 }
 
 local CAULDRON_HEIGHT = 6
@@ -471,10 +471,9 @@ local function buildPlaza(root: Folder): (Part, Vector3)
 	if Models.place("Cauldron", CFrame.new(position.X, top, position.Z), CAULDRON_DIAMETER + 2, root, true) then
 		body.Transparency = 1
 	end
-	local sign = billboard(body, "world.cauldron", UDim2.fromScale(16, 4), 7.5, 1000)
+	-- Low enough not to cover the giant billboard behind it (seen from the spawn).
+	local sign = billboard(body, "world.cauldron", UDim2.fromScale(14, 3.5), 5, 300)
 	sign.TextColor3 = Color3.fromRGB(150, 255, 150)
-	local signGui = sign.Parent :: BillboardGui
-	signGui.AlwaysOnTop = true -- visible from anywhere on the island
 	return body, position
 end
 
@@ -552,62 +551,44 @@ local function buildShop(root: Folder): Vector3
 	return counter.Position
 end
 
--- Discovery board: a big open spell book on a pedestal showing this server's latest discoveries.
-local function buildBoard(root: Folder): ({ string }) -> ()
-	-- Temporary spot until the giant billboard (G10b) replaces the board.
-	local x, z = MapLayout.COMPUTER[1] - 14, MapLayout.COMPUTER[2] - 26
-	local top = MapLayout.PLAZA_HEIGHT
-	local facing = CFrame.lookAt(Vector3.new(x, top, z), Vector3.new(0, top, 0))
-	local page = part(root, {
-		Name = "DiscoveryBoard",
-		Size = Vector3.new(9, 6, 0.4),
-		CFrame = facing * CFrame.new(0, 5.5, 0) * CFrame.Angles(math.rad(-15), 0, 0),
-		Color = Color3.fromRGB(225, 212, 185),
-		Material = Enum.Material.SmoothPlastic,
-	})
-	local textParent: Instance = page
-	local textFace = Enum.NormalId.Front
-	if Models.place("BookStatue", facing, 10, root, true) then
-		page.Transparency = 1
-	else
+-- Giant discovery billboard: a screen on two legs over the north path, facing the spawn and the
+-- cauldron. Only the physical parts are built here; each client draws the screen contents
+-- (Client.BillboardView) from the "Feed" attribute the server keeps up to date.
+local function buildBillboard(root: Folder): Part
+	local bx, bz = MapLayout.BILLBOARD[1], MapLayout.BILLBOARD[2]
+	local width, height = MapLayout.BILLBOARD_SIZE[1], MapLayout.BILLBOARD_SIZE[2]
+	local bottom = MapLayout.BILLBOARD_BOTTOM
+	local centerY = bottom + height / 2
+	local frameColor = Color3.fromRGB(70, 50, 105)
+	for _, side in { -1, 1 } do
+		local x = bx + side * MapLayout.BILLBOARD_LEG_OFFSET
 		part(root, {
-			Name = "BoardPedestal",
-			Size = Vector3.new(4, 3, 3),
-			CFrame = facing * CFrame.new(0, 1.5, 0.5),
-			Color = Color3.fromRGB(200, 190, 170),
-			Material = Enum.Material.Slate,
+			Name = "BillboardLeg",
+			Size = Vector3.new(1.6, centerY, 1.6),
+			CFrame = CFrame.new(x, centerY / 2, bz),
+			Color = frameColor,
+			Material = Enum.Material.Metal,
 		})
 	end
-
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = textFace
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.LightInfluence = 0
-	gui.Parent = textParent
-	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, 0, 0.2, 0)
-	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.FredokaOne
-	title.TextScaled = true
-	title.TextColor3 = Color3.fromRGB(110, 60, 170)
-	title.Text = "📖 Latest Discoveries"
-	title.Parent = gui
-	local list = Instance.new("TextLabel")
-	list.Size = UDim2.new(0.92, 0, 0.75, 0)
-	list.Position = UDim2.fromScale(0.04, 0.22)
-	list.BackgroundTransparency = 1
-	list.Font = Enum.Font.FredokaOne
-	list.TextScaled = true
-	list.TextColor3 = Color3.fromRGB(60, 40, 80)
-	list.TextXAlignment = Enum.TextXAlignment.Left
-	list.TextYAlignment = Enum.TextYAlignment.Top
-	list.Text = "Be the first to discover something!"
-	list.Parent = gui
-
-	return function(lines: { string })
-		list.Text = if #lines > 0 then table.concat(lines, "\n") else "Be the first to discover something!"
-	end
+	-- Frame behind the screen, slightly larger, so it reads as a TV from far away.
+	part(root, {
+		Name = "BillboardFrame",
+		Size = Vector3.new(width + 1.6, height + 1.6, 1),
+		CFrame = CFrame.new(bx, centerY, bz - 0.6),
+		Color = frameColor,
+		Material = Enum.Material.SmoothPlastic,
+	})
+	local screen = part(root, {
+		Name = "DiscoveryBillboard",
+		Size = Vector3.new(width, height, 0.4),
+		-- Front face looks south (+Z), towards the cauldron and the spawn.
+		CFrame = CFrame.lookAt(Vector3.new(bx, centerY, bz), Vector3.new(bx, centerY, bz + 1)),
+		Color = Color3.fromRGB(28, 22, 42),
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+	})
+	screen:SetAttribute("Feed", "")
+	return screen
 end
 
 local function buildPlayerSpawn(root: Folder, cauldronPosition: Vector3)
@@ -641,7 +622,7 @@ function MapBuilder.build(): BuiltMap
 	buildZonesAndPaths(root)
 	buildDecor(root)
 	local shopPosition = buildShop(root)
-	local setRecentDiscoveries = buildBoard(root)
+	local billboardScreen = buildBillboard(root)
 	buildPlayerSpawn(root, cauldronPosition)
 
 	local spawnFolder = Instance.new("Folder")
@@ -655,7 +636,7 @@ function MapBuilder.build(): BuiltMap
 		cauldronPosition = cauldronPosition,
 		shopPosition = shopPosition,
 		spawnFolder = spawnFolder,
-		setRecentDiscoveries = setRecentDiscoveries,
+		billboardScreen = billboardScreen,
 	}
 end
 

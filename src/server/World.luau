@@ -11,7 +11,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local Models = require(ReplicatedStorage.Shared.Models)
 local Spawns = require(ReplicatedStorage.Shared.Spawns)
-local Strings = require(ReplicatedStorage.Shared.Strings)
 
 local MapBuilder = require(script.Parent.MapBuilder)
 
@@ -19,7 +18,6 @@ local World = {}
 
 local SPAWN_HEIGHT = MapLayout.ZONE_FLOOR_TOP + 1.5
 local INGREDIENT_MODEL_SIZE = 3
-local MAX_BOARD_LINES = 6
 
 type SpawnPoint = {
 	id: number,
@@ -33,7 +31,6 @@ local rng = Random.new()
 local map: MapBuilder.BuiltMap
 local spawnPoints: { [number]: SpawnPoint } = {}
 local spawnCount = 0
-local recentDiscoveries: { string } = {}
 
 local function rgb(color: { number }): Color3
 	return Color3.fromRGB(color[1], color[2], color[3])
@@ -189,21 +186,9 @@ function World.setCauldronActive(active: boolean)
 	map.cauldronBody:SetAttribute("Active", active)
 end
 
--- Adds a line to the discovery board on the plaza (this server's latest discoveries).
-function World.addDiscovery(playerName: string, resultId: string)
-	local info = Catalog.Results[resultId]
-	if not info then
-		return
-	end
-	table.insert(
-		recentDiscoveries,
-		1,
-		string.format("⭐ %s: %s", playerName, Strings.get("en", "result." .. resultId))
-	)
-	while #recentDiscoveries > MAX_BOARD_LINES do
-		table.remove(recentDiscoveries)
-	end
-	map.setRecentDiscoveries(recentDiscoveries)
+-- The giant billboard screen part (its "Feed" attribute is written by the Billboard module).
+function World.getBillboardScreen(): Part
+	return map.billboardScreen
 end
 
 function World.start()

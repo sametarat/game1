@@ -18,5 +18,6 @@ Her çalıştırmada:
    - Parlaklık: Neon materyal sadece küçük vurgularda; Bloom Intensity ≤ 0.4 ve Threshold ≥ 2; PointLight Brightness ≤ 2; beyaz/sarı büyük yüzeylerde parlama riski.
    - Performans: Haritadaki toplam parça sayısı (hedef < 800), parçacık yayıcı sayısı, şeffaf parça sayısı.
    - Okunabilirlik: Her bölge rengi ve silueti ile diğerlerinden ayrılıyor mu?
+   - Dev Keşif Billboard'u doğma noktasından ve kazandan okunabiliyor mu? (ekran boyutu, yazı yüksekliği/mesafe, önünü kapatan obje)
 4. Raporu `docs/HARITA_RAPORU.md` dosyasına tarih ile yaz: özet, bulunan sorunlar (önem sırasına göre), önerilen düzeltmeler (dosya ve değer bazında).
 5. Ana ajana kısa bir özet döndür.
