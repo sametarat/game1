@@ -385,3 +385,11 @@ Her madde ayrı commit'te. Push yapılmadı.
   - Gösteriden sonra panel kendiliğinden açılmıyor. Oyuncu "Karıştır" prompt'una basınca ya da uzaklaşıp yeniden gelince açılıyor.
   - Gösteri sırasında prompt'a basmak paneli açmıyor.
 - **Testler:** 5 yeni test (`tests/panelgate.spec.luau`).
+
+### 2. Bubble Tea ikonu boştu
+- **Sebep:** 🧋 emojisi Unicode Emoji 13 sürümüyle gelmiş; Roblox'un emoji fontu bunu çizmiyor, boş kutu çıkıyor.
+- **Çözüm:** 🥤 yaptım.
+- **Yeni test (`tests/icons.spec.luau`):**
+  - Tüm malzemelerin, özel elementlerin ve 40 sonucun (çanta, panel ve uçuşta temel malzemenin ikonunu kullanıyorlar) ikonu var mı?
+  - İkonlarda Emoji 13 ve sonrası bir karakter var mı? Varsa test kırmızı yanıyor.
+- **Not:** Slime'ın 🟢 ve İnci'nin 🦪 ikonları Emoji 12. 🟢 sorunsuz göründüğü için Emoji 12'yi destekli saydım. Studio'da 🦪 boş görünürse 🐚 yapılır.

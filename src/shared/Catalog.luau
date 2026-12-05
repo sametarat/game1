@@ -44,7 +44,7 @@ Catalog.Ingredients = {
 -- Prices keep the old tiers: 5, 8, 8, 8, 10, 10, 15, 15, 20, 20.
 Catalog.IngredientInfo = {
 	Kitten = { icon = "🐱", price = 5, color = { 255, 170, 90 } },
-	BubbleTea = { icon = "🧋", price = 8, color = { 205, 160, 120 } },
+	BubbleTea = { icon = "🥤", price = 8, color = { 205, 160, 120 } },
 	Slime = { icon = "🟢", price = 8, color = { 110, 220, 90 } },
 	Squishy = { icon = "🍡", price = 8, color = { 255, 160, 200 } },
 	Plushie = { icon = "🧸", price = 10, color = { 190, 130, 85 } },
