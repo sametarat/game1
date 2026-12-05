@@ -28,6 +28,34 @@ Her istemin sonuna şu stil eki eklenir:
 
 Modeller `ReplicatedStorage.Assets.Models` klasörüne, aşağıdaki **kimlik (ID)** adıyla kaydedilir. Beğenilmeyen bir model 2–3 kez yeniden üretilir, en iyisi seçilir.
 
+### Gerçekçi stil v2 (kullanıcı: "emoji kafasından çık, gerçek boyutlarda ve gerçeğe yakın") – ÖNCE BUNU KULLAN
+Stil: **stilize gerçekçi.** Gerçek oranlar, gerçek malzemeler (kürk, kumaş, cam, plastik, pul), ama sevimli ve dost canlısı. Fotogerçekçi değil, çünkü Roblox avatarlarının yanında fotoğraf gibi bir nesne yabancı duruyor. Emojiden türeme kavramlar yok: gökkuşağı "kavanozda minik gökkuşağı", simli "cam kavanozda sim" olur.
+
+**Studio'da:** `/generate_mesh` + aşağıdaki satır. Parça planını olduğu gibi kabul et, üçgen sayısını yaklaşık 6000 yap. Modelin adı ID ile birebir aynı olsun, `ReplicatedStorage → Assets → Models` içine koy. Her modeli 2–3 kez üret, yüzü bozuk çıkanı kullanma.
+
+Boy (stud, en uzun kenar): gerçek boyutun Roblox ölçeğine çevrilmiş hâli (1 stud ≈ 28 cm), en küçük 1,2 stud (telefonda görünsün diye). Boyu oyun ayarlıyor; G16e.
+
+| # | ID | Boy | Yapıştırılacak satır |
+|---|---|---|---|
+| 1 | Kitten | 1.3 | `a real orange tabby kitten sitting, soft fluffy fur, natural big eyes, friendly expression, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 2 | Plushie | 1.3 | `a real brown teddy bear plush toy, soft fabric texture with visible stitching, button eyes, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 3 | BubbleTea | 1.2 | `a real plastic cup of brown sugar milk bubble tea with a wide straw and tapioca pearls at the bottom, sealed lid, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 4 | Slime | 1.2 | `a glossy translucent green toy slime blob, slightly melting, wet shiny surface, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 5 | Squishy | 1.2 | `a soft pink foam squishy toy shaped like a dumpling with a small printed smile, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 6 | Glitter | 1.2 | `a small glass jar with a cork lid filled with sparkling purple and pink glitter, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 7 | Shark | 4.3 | `a young blue shark, realistic body and fins, friendly gentle expression, mouth closed, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 8 | Rainbow | 1.2 | `a small glass jar with a cork lid holding a tiny glowing rainbow and a little cloud inside, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 9 | DinoEgg | 1.2 | `a large speckled green dinosaur egg with a thin crack, stone-like matte shell, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 10 | Rocket | 2.2 | `a red and white model rocket toy with fins and a pointed nose cone, painted metal, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 11 | CrystalDragon | 3.0 | `a small dragon made of glowing purple crystal, faceted translucent body, friendly face, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 12 | Unicorn | 3.0 | `a white pony unicorn with a pastel rainbow mane and a pearly horn, friendly eyes, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 13 | JetShark | 3.5 | `a young blue shark wearing a small jet pack and flight goggles, realistic body, friendly, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 14 | RocketRex | 3.5 | `a young T-rex dinosaur riding a red model rocket, scaly skin, friendly expression, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 15 | RainbowRaptor | 3.0 | `a small raptor dinosaur with soft rainbow-colored feathers, friendly expression, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+| 16 | Megalodon | 4.0 | `a giant prehistoric megalodon shark, realistic body, friendly gentle expression, mouth closed, stylized realistic 3D model, realistic proportions and materials, appealing and friendly, high quality game asset, single object, no base, no text` |
+
+Aşağıdaki eski "İlk yayın sırası" (tıknaz çizgi film stili) artık kullanılmıyor; sadece kayıt için duruyor.
+
 ### İlk yayın sırası (16 model, kopyala-yapıştır)
 İlk yayın için sadece bunlar yeter: 10 malzeme (her oyuncu her an görüyor) ve 6 Epic (oyunun en büyük "vay" anları). Kalan 25 sonuç ileride.
 

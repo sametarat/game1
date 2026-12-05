@@ -522,6 +522,15 @@ Kullanıcı oyunu Studio'da açtı, iki ekran görüntüsü gönderdi. Görülen
 - Bunların hepsi G17a'daki yeni tasarımda da kabul ölçütü. 1, 2, 3, 7, 9, 10 ve 12'yi şimdi düzelt; diğerleri G17a'da kitle birlikte yapılabilir, ama G17a bitince hiçbiri kalmamalı.
 - Her düzeltmeden sonra aynı ekranların görüntüsünü al: telefon 844×390, tablet 1180×820, masaüstü 1920×1080 (Studio Device Emulator). Önce/sonra görüntüleri `docs/ekran/` altına koy.
 
+## G16e – Gerçek boyutlu modeller (kullanıcı: "emoji kafasından çıkıp objeleri gerçek boyutlarında ve gerçeğe yakın modelleyelim")
+- Modeller artık **stilize gerçekçi** stilde ve gerçek boyutlarda (`docs/GORSEL.md` → "Gerçekçi stil v2"). `Models.SIZE` (tür başına tek boy) yerine **ID başına boy tablosu** gelsin: saf modül `Shared/RealSize.luau`, değerler GORSEL.md tablosundaki "Boy" sütunu. Tabloda olmayan sonuçlar için kural: iki malzemesinin boylarının büyüğü × 1,2. Sınırlar:
+  - **Malzemeler:** en az 1,2 stud; yerde süzülürken altında yumuşak bir parıltı halkası ve yakından ince bir dış çizgi (Highlight) olsun, küçük nesneler telefonda kaybolmasın. Toplama mesafesi boydan bağımsız aynı kalır.
+  - **Petler:** gerçek boyuna yakın, ama `PetVisual` sınırları geçerli (Epic ≤ 4 stud). Kedicik 1,3 stud, dino petler 3 stud civarı, Megalodon sınırda 4 stud.
+  - Kazana atılınca ve sonuç gösterisinde nesneler kendi gerçek boylarıyla görünür; gösteri kamerası boya göre uzaklaşsın (Megalodon kadrajdan taşmasın).
+  - Testler: her ID için boy tablodaki değer, alt ve üst sınırlar.
+- Yer tutucular (Shapes) da bu boyları kullansın; model gelene kadar oranlar doğru dursun.
+- Kullanıcı modelleri ürettikçe harita-testci ile kontrol et: her modelin parça sayısı, üçgen sayısı ≤ 8000, pivotu tabanında ve ön yüzü −Z'ye bakıyor. Yanlış dönük olanı kodda ID başına bir döndürme tablosuyla düzelt.
+
 ## G16b – İnceleme
 - kidemli-inceleyici G16 commit'lerine baksın: kilitlerin sunucuda zorlanması (istemci kapıyı silse bile kilitli bölgeden toplayamaz), veri göçü, XP/coin sömürüsü (aynı eylemi tekrar ederek sınırsız XP), mobil arayüz. KRİTİK'leri düzelt.
 
