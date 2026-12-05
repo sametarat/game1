@@ -170,6 +170,49 @@ Kullanıcı isteği: Dört bölgenin her biri gökyüzüyle birlikte ortak bir t
 - Sinematik kamera (G10f) sırasında meydan teması kullanılır.
 - harita-testci her temada okunabilirliği ve parlaklığı kontrol etsin.
 
+## G10j – Ses tasarımı: oyunun en önemli işi (G11'den önce yap)
+Kullanıcı kararı: Sesler bu oyunun en önemli parçası. Hedef: Gözü kapalı oynayan bir çocuk bile ne olduğunu sesten anlasın ve heyecanlansın.
+
+**1. Ses haritası – `docs/SES.md`:** Oyundaki her an için tek bir tablo yaz. Sütunlar: anahtar, an, istenen his, süre, ses grubu, ses seviyesi, Creator Store'da aranacak İngilizce kelimeler, asset ID (kullanıcı dolduracak). Asgari içerik:
+- **Malzeme imzaları (en önemlisi):** Her malzemenin kendi kısa sesi var. Toplarken ve kazana atarken çalar:
+  - Kitten: miyav
+  - Shark: ısırık "çomp"
+  - Slime: vıcık "squish"
+  - BubbleTea: pipet "slurp"
+  - Rocket: "fşşşuu"
+  - DinoEgg: yumurta çatlaması
+  - Glitter: parıltı
+  - Rainbow: tatlı arp
+  - Plushie: oyuncak "squeak"
+  - Squishy: sıkma
+- **Mix anı (G10f ile senkron):**
+  - Bilgisayar bipleri, ardından boru/fokurtu.
+  - Sinematik süre boyunca yükselen gerilim (riser) ve siluet sırasında davul trampeti/tik-tak.
+  - Açılış: iki malzemenin imza sesleri üst üste ve ardından nadirlik vuruşu.
+  - Nadirlik vuruşları kademeli olsun ki çocuk sesten tanısın: Common kısa çan, Rare parıltılı arpej, Epic büyük fanfar + kalabalık "vaaay".
+  - Gloop komik olsun, ceza gibi değil: "blorp" + boing.
+- **Ödül ve ekonomi:** coin şıngırtısı (miktar büyükse daha dolu), satın alma "ka-ching", ilk keşif ödülü, billboard'a isim düşmesi.
+- **Arayüz:** tık, panel açılma/kapanma, sürükle-bırak yuvaya oturma "pop", yanlış yuva yumuşak "boop" (asla sert hata sesi yok).
+- **Bölge ambiyansı (G10i gökyüzüyle birlikte yumuşak geçiş):**
+  - Volkan: derin uğultu, çıtırtı
+  - Okyanus: dalga, martı
+  - Slime Lab: fokurtu, laboratuvar uğultusu
+  - Oyuncak Pazarı: müzik kutusu, hafif kalabalık
+  - Meydan: kazan fokurtusu
+- **Müzik:** Meydan için sakin, neşeli bir döngü. Sinematik açılış sırasında müzik kısılır (ducking), sonra geri gelir.
+- **Pet sesleri:** Takipçi pet arada bir, çok kısık, kendi sesini çıkarır.
+
+**2. Ses sistemi (kod):**
+- `src/shared/SoundCatalog.luau` saf veri olsun: anahtar → asset ID listesi (varyasyonlar), grup, ses seviyesi, perde aralığı, 3D mi değil mi, bekleme süresi. ID boşsa ses sessizce atlanır (oyun bozulmaz) ve Studio'da bir kez uyarı yazılır.
+- Gruplar: Music, SFX, UI, Ambience. Her grubun ses seviyesi ayarlar panelinden ayrı ayrı değiştirilebilir ve oyuncu verisinde saklanır. Ana grupta sert ses patlamalarına karşı compressor bulunur.
+- Tekrar yorgunluğu olmasın: her çalışta perde ±%5 rastgele; mümkünse 2–3 varyasyon; aynı sesin üst üste spam'i bekleme süresiyle sınırlı.
+- 3D: Başka oyuncuların mix sesleri uzaktan kısık duyulsun. Birinin Epic fanfarı haritanın her yerinden hafifçe duyulsun ki merak edip kazana koşsunlar.
+- Mobilde Epic ve Rare açılışında kısa titreşim (HapticService, destekleniyorsa).
+- Saf seçim mantığı (varyasyon seçimi, perde, bekleme süresi, ID boşsa atla) Lune ile testli olsun. Test ayrıca SES.md'deki her anahtarın katalogda bulunduğunu ve koddaki her `play("...")` çağrısının katalogda karşılığı olduğunu doğrulasın.
+- Mevcut ses kodu (Sounds.luau vb.) bu sisteme taşınsın; dağınık `rbxassetid` kalmasın.
+
+**3. Kaynak kuralı:** Sesler Roblox Creator Store'daki ücretsiz lisanslı kütüphaneden seçilecek. Ajan sesleri dinleyemediği için ID seçimini kullanıcı yapar; ajan sadece SES.md'deki arama kelimelerini olabildiğince isabetli yazar. Telifli müzik veya izni belirsiz ses kullanılmaz.
+
 ## G11 → DUR
 - ILERLEME.md'ye G8–G10 özeti ve harita raporunun kısa özetini yaz. DUR ve kullanıcıya özet ver.
 - Not: Malzeme temalarının yenilenmesi (trend öğeler) ve para kazanma kararları kullanıcıdan gelecek; şimdilik dokunma.
