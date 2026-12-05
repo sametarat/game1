@@ -67,6 +67,18 @@ local MARKET_SPAWN_SLOTS = { { -13, -10 }, { 13, -10 }, { -21, 4 }, { 21, 4 }, {
 local ZONE_DECOR_SPOTS = { { 0, 0 }, { -24, -10 }, { 24, -10 }, { 0, 22 } }
 local MARKET_DECOR_SPOTS = { { -24, -10 }, { 24, -10 } }
 
+-- Mystery Egg hide spots (G10k), zone-local: on the zone floor, clear of spawn slots, decor
+-- and the shop, at least 10 studs apart (tested in map.spec).
+local EGG_SPOTS = { { -18, -18 }, { 18, -18 }, { -22, 12 }, { 22, 12 }, { 0, -14 } }
+MapLayout.EGG_SPOT_COUNT = #EGG_SPOTS
+
+-- World (x, z) of hide spot `spotIndex` in zone `zoneIndex`.
+function MapLayout.getEggSpot(zoneIndex: number, spotIndex: number): (number, number)
+	local spot = EGG_SPOTS[spotIndex]
+	assert(spot, "no egg spot " .. tostring(spotIndex))
+	return MapLayout.toWorld(zoneIndex, spot[1], spot[2])
+end
+
 -- Shop building in the market (zone-local), door facing the plaza.
 MapLayout.SHOP_LOCAL = { 0, 24 }
 MapLayout.SHOP_SIZE = { 18, 12 } -- width, depth

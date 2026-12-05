@@ -8,8 +8,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local BillboardView = require(script.BillboardView)
 local Cinematic = require(script.Cinematic)
+local EggHunt = require(script.EggHunt)
 local Effects = require(script.Effects)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
@@ -17,6 +19,7 @@ local IngredientBob = require(script.IngredientBob)
 local L = require(script.L)
 local Prompts = require(script.Prompts)
 local Sfx = require(script.Sfx)
+local Ui = require(script.Ui)
 local SkyController = require(script.SkyController)
 
 local player = Players.LocalPlayer
@@ -120,7 +123,35 @@ remote(R.BrewStarted).OnClientEvent:Connect(function(info: any)
 end)
 
 -- 4) Explosion, reveal, camera zoom and the result card.
+-- Mystery Egg (first-time Rare/Epic): explosion, then the egg flies off to its hide spot.
+local function eggFlies(egg: any)
+	local rarity = if egg.rarity == "Epic" then "Epic" else "Rare"
+	local color = Ui.RarityColors[rarity]
+	Sfx.play("mix.explode")
+	Sfx.play("rarity." .. rarity, { volume = 0.6 })
+	Effects.reveal("", nil) -- resets the cauldron and pops the confetti
+	Effects.eggFlight(egg.position, color, 1.6)
+	task.delay(0.2, Sfx.play, "egg.fly")
+	task.delay(1.6, Sfx.play, "egg.land", { at = egg.position })
+	-- Which zone did it fly to? The nearest zone centre to the landing spot.
+	local best, bestDistance = nil, math.huge
+	for i, zone in MapLayout.Zones do
+		local x, z = MapLayout.getZoneCenter(i)
+		local d = (Vector3.new(x, 0, z) - Vector3.new(egg.position.X, 0, egg.position.Z)).Magnitude
+		if d < bestDistance then
+			best, bestDistance = zone.id, d
+		end
+	end
+	hud.holdCoins(false)
+	hud.notice(L.t("egg.flew", { zone = L.t("zone." .. tostring(best)) }))
+end
+
 remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
+	if type(outcome) == "table" and type(outcome.egg) == "table" and typeof(outcome.egg.position) == "Vector3" then
+		showId += 1
+		eggFlies(outcome.egg)
+		return
+	end
 	if type(outcome) ~= "table" or type(outcome.resultId) ~= "string" then
 		hud.holdCoins(false)
 		return
@@ -163,6 +194,33 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 		end
 		hud.showResult(outcome)
 	end)
+end)
+
+-- The egg broke (or opened by itself on rejoin): reveal at the egg, result card with "Wear it now!".
+remote(R.EggBroken).OnClientEvent:Connect(function(outcome: any)
+	if type(outcome) ~= "table" or not Catalog.isResult(outcome.resultId) then
+		return
+	end
+	local info = Catalog.Results[outcome.resultId]
+	local at = if typeof(outcome.position) == "Vector3" then outcome.position else nil
+	Sfx.play("egg.break")
+	if not at then
+		hud.notice(L.t("egg.opened"))
+	end
+	hud.holdCoins(true)
+	Effects.reveal(outcome.resultId, function()
+		Sfx.play("ingredient." .. info.visual.base)
+		Sfx.play("rarity." .. info.rarity)
+		if info.rarity == "Epic" then
+			Sfx.play("crowd.wow")
+			Sfx.haptic(1, 0.35)
+		else
+			Sfx.haptic(0.5, 0.2)
+		end
+		task.delay(0.9, Sfx.play, "discovery.reward")
+		outcome.equipNow = true
+		hud.showResult(outcome)
+	end, at)
 end)
 
 ------------------------------------------------------------------ other remotes
@@ -237,6 +295,9 @@ Prompts.start({
 
 IngredientBob.start(world:WaitForChild("IngredientSpawns"))
 SkyController.start(Cinematic.isPlaying, Sfx.setAmbience)
+EggHunt.start(world, function()
+	remote(R.BreakEgg):FireServer()
+end)
 
 -- The equipped pet makes its own tiny sound now and then (its main ingredient, very quiet).
 task.spawn(function()

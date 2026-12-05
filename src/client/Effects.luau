@@ -183,6 +183,51 @@ function Effects.flyIngredient(ingredientId: string, delaySeconds: number)
 	end)
 end
 
+-- A Mystery Egg shoots out of the cauldron and arcs to its hide spot with a coloured trail.
+function Effects.eggFlight(to: Vector3, color: Color3, seconds: number)
+	if not liquid then
+		return
+	end
+	local from = liquid.Position + Vector3.new(0, 2, 0)
+	local egg = Instance.new("Part")
+	egg.Name = "FlyingEgg"
+	egg.Shape = Enum.PartType.Ball
+	egg.Size = Vector3.new(2.4, 3, 2.4)
+	egg.Color = color
+	egg.Anchored = true
+	egg.CanCollide = false
+	egg.CanQuery = false
+	egg.CanTouch = false
+	egg.CFrame = CFrame.new(from)
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 0.8, 0)
+	a0.Parent = egg
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -0.8, 0)
+	a1.Parent = egg
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = a0
+	trail.Attachment1 = a1
+	trail.Color = ColorSequence.new(color)
+	trail.LightEmission = 0.4 -- G8: <= 0.5
+	trail.Lifetime = 0.6
+	trail.Transparency = NumberSequence.new(0.2, 1)
+	trail.Parent = egg
+	egg.Parent = workspace
+	local height = math.max(40, (to - from).Magnitude * 0.4)
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local t = math.clamp((os.clock() - t0) / seconds, 0, 1)
+		local position = from:Lerp(to, t) + Vector3.new(0, math.sin(t * math.pi) * height, 0)
+		egg.CFrame = CFrame.new(position) * CFrame.Angles(t * 12, 0, t * 6)
+		if t >= 1 then
+			conn:Disconnect()
+			egg:Destroy()
+		end
+	end)
+end
+
 -- The Mix Computer's screen blinks, then the ingredient travels through a pipe from the computer
 -- into the cauldron. `pipeIndex` is 1 or 2 (one pipe per ingredient).
 function Effects.pipeFlow(computerRoot: Instance, ingredientId: string, pipeIndex: number, delaySeconds: number)
@@ -336,7 +381,8 @@ end
 -- Explosion, then the result appears on a plinth above the cauldron: first a black silhouette
 -- with a big "?" and a faint rarity halo, then it "opens" into colour with a scale pop, spins
 -- for a few seconds and flies to the player. `onOpen` fires at the moment of the colour reveal.
-function Effects.reveal(resultId: string, onOpen: (() -> ())?)
+-- `at` shows it somewhere else (a broken Mystery Egg) instead of above the cauldron.
+function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?)
 	localBrewing = false
 	if not body then
 		return
@@ -362,7 +408,7 @@ function Effects.reveal(resultId: string, onOpen: (() -> ())?)
 	local rarityColor = RARITY_COLORS[info.rarity] or Color3.new(1, 1, 1)
 	local isGloop = resultId == Catalog.GLOOP
 
-	local plinthAt = liquid.Position + Vector3.new(0, 6, 0)
+	local plinthAt = if at then at + Vector3.new(0, 1.5, 0) else liquid.Position + Vector3.new(0, 6, 0)
 	local plinth = makePlinth(plinthAt)
 	local showAt = plinthAt + Vector3.new(0, 2.6, 0)
 	local size = Models.sizeFor(resultId) * 1.6

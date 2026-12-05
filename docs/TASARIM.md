@@ -170,6 +170,29 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
   - Slime Lab: dalgalanan yeşil-mor aurora şeritleri.
   - Oyuncak Pazarı: inip çıkan çizgili sıcak hava balonu.
 
+## Gizemli Yumurta avı (G10k)
+- **Kapsam:** Sadece ilk kez keşfedilen Rare ve Epic sonuçlar, oyuncunun ilk karıştırması hariç (öğretici akış bozulmasın).
+- **Uçuş:** Patlamadan sonra yumurta, nadirlik renginde (Rare mavi, Epic mor) ışık iziyle uçar. Malzemelerinden birinin bölgesindeki 5 saklanma noktasından birine iner.
+  - Billboard'da "??? keşfedildi… [oyuncu] arıyor!" yazar.
+  - Ekranda "Yumurtan X bölgesine uçtu!" yazar.
+- **İpuçları (sadece sahibine):**
+  - Uzaktan görünen yarı saydam ışık sütunu.
+  - Yaklaştıkça sıklaşan ve tizleşen "bip" sesi; çok yakında hafif titreşim.
+  - Yumurta ekran dışındayken ekran kenarında ok.
+  - 60 sn sonra daha belirgin bir sütun ve oyuncudan yumurtaya bir iz.
+- **Kırma:**
+  - "Kır!" istemi (E veya dokunma); 3 vuruşta kırılır. Her vuruşta çatlak büyür, yumurta sallanır ve ses çıkar.
+  - Kırılınca açılış yumurtanın yerinde olur: siluet, renk, isim. Ardından billboard, duyuru ve "Hemen giy!" butonlu sonuç kartı gelir.
+- **Başka oyuncular:** Yumurtayı "[isim] adlı oyuncunun Epic yumurtası" etiketiyle görür ama kıramaz.
+- **Sunucu otoritesi:**
+  - Konumu ve içeriği sunucu belirler; istemci sadece konumu ve nadirliği alır, içerik kırılınca gönderilir.
+  - Kırma isteğinde sahiplik, mesafe ve hız sınırı (BreakEgg 3/sn) kontrol edilir.
+- **Kalıcılık:**
+  - Bekleyen yumurta (sonuç, tarif, bölge, nokta, zaman) profilde saklanır.
+  - Tekrar girişte yumurta yeniden düşer; 10 dakikadan eskiyse kendiliğinden açılır.
+  - Ödül ve keşif sadece kırılınca verilir (çift ödül yok, testli).
+- **Sınır:** Aynı anda en fazla 1 yumurta olur; o sırada karıştırma paneli "Önce yumurtanı kır!" der.
+
 ## Veri (ProfileStore)
 - **Alanlar:** coins, inventory (malzeme listesi), collection (sonuç → adet), equipped, discovered (tarif anahtarı → true), stats (totalMixes, discoveries, gloops, coinsEarned), pendingBrew.
 - **Pişirme kaybolmaz:** Pişirme başlarken malzemeler düşülür ve `pendingBrew` kaydedilir; ikisi aynı adımda olur. Oyuncu pişirme sırasında çıkarsa ya da sunucu kapanırsa, sonuç son kayıttan hemen önce (`OnLastSave`) anında verilir ve kaydedilir. Sunucu çökerse yarım pişirme bir sonraki girişte tamamlanır.

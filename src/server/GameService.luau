@@ -14,6 +14,8 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 
 local Analytics = require(script.Parent.Analytics)
 local Billboard = require(script.Parent.Billboard)
+local EggHunt = require(script.Parent.EggHunt)
+local EggService = require(script.Parent.EggService)
 local DataService = require(script.Parent.DataService)
 local EquipVisuals = require(script.Parent.EquipVisuals)
 local MovementCheck = require(script.Parent.MovementCheck)
@@ -28,6 +30,7 @@ local RATE_WARN_INTERVAL = 10 -- seconds between rate-limit warnings per player
 
 -- Notice codes the client shows (text in Shared.Strings as "notice.<code>").
 local NOTICE_CODES: { [string]: boolean } = {
+	EggPending = true,
 	InventoryFull = true,
 	NotEnoughCoins = true,
 	TooFar = true,
@@ -54,6 +57,8 @@ local function createRemotes()
 	end
 	folder.Parent = ReplicatedStorage
 end
+
+local EGG_FLIGHT_SECONDS = 1.6 -- the egg lands after the client's flight animation
 
 local function isNear(player: Player, position: Vector3): boolean
 	local character = player.Character
@@ -205,7 +210,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 	if not pending or pending.id ~= brewId then
 		return
 	end
-	local outcome = PlayerData.finishBrew(data)
+	local outcome = PlayerData.finishBrew(data, os.time(), { math.random(), math.random() })
 	if not outcome then
 		sendState(player, data)
 		return
@@ -213,7 +218,22 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 	Analytics.mix(player, outcome.resultId, outcome.isNewDiscovery, outcome.reward, data.stats.totalMixes)
 	-- Other players hear the reveal from the cauldron (an Epic one faintly, everywhere).
 	local info = Catalog.Results[outcome.resultId]
-	tellOthers(player, { phase = "result", rarity = if info then info.rarity else "Common" })
+	local rarity = if info then info.rarity else "Common"
+	tellOthers(player, { phase = "result", rarity = rarity })
+	local egg = outcome.egg
+	if egg then
+		-- Mystery Egg: the client only learns the rarity and where it lands, not what is inside.
+		local landing = EggService.positionOf(egg)
+		remotes.BrewResult:FireClient(player, { egg = { rarity = rarity, position = landing } })
+		Billboard.addHunt(player, rarity)
+		task.delay(EGG_FLIGHT_SECONDS, function()
+			if DataService.getData(player) == data and data.pendingEgg == egg then
+				EggService.place(player, egg, rarity)
+			end
+		end)
+		sendState(player, data)
+		return
+	end
 	remotes.BrewResult:FireClient(player, {
 		resultId = outcome.resultId,
 		recipeKey = outcome.recipeKey,
@@ -259,6 +279,45 @@ local function onBrew(player: Player, data: Data, slotA: any, slotB: any)
 	task.delay(duration, finishTimedBrew, player, data, pending.id)
 end
 
+-- Grants a broken (or expired) egg: result card, billboard name and announcement.
+local function grantEgg(player: Player, data: Data, position: Vector3?)
+	local outcome = PlayerData.breakEgg(data)
+	EggService.remove(player)
+	if not outcome then
+		return
+	end
+	remotes.EggBroken:FireClient(player, {
+		resultId = outcome.resultId,
+		recipeKey = outcome.recipeKey,
+		isNewDiscovery = outcome.isNewDiscovery,
+		reward = outcome.reward,
+		position = position,
+	})
+	if outcome.isNewDiscovery then
+		remotes.Announcement:FireAllClients({
+			kind = "discovery",
+			player = player.DisplayName,
+			resultId = outcome.resultId,
+		})
+		Billboard.addDiscovery(player, outcome.resultId)
+	end
+	sendState(player, data)
+end
+
+local function onBreakEgg(player: Player, data: Data)
+	local egg = EggService.get(player)
+	if not data.pendingEgg or not egg then
+		return
+	end
+	if not isNear(player, egg.Position) then
+		notify(player, "TooFar")
+		return
+	end
+	if EggService.hit(player) then
+		grantEgg(player, data, egg.Position)
+	end
+end
+
 local function onSetVolume(player: Player, data: Data, group: any, value: any)
 	-- Saved with the profile; nothing to send back (the client already shows the new value).
 	PlayerData.setVolume(data, group, value)
@@ -294,6 +353,20 @@ local function onLoaded(player: Player, data: Data)
 	-- A player who has never brewed is new: only they go through the onboarding funnel.
 	Analytics.playerJoined(player, data.stats.totalMixes == 0)
 	sendState(player, data)
+	-- A Mystery Egg from last time lands again, or opens right away if it is old.
+	local egg = data.pendingEgg
+	if egg then
+		if EggHunt.isExpired(egg, os.time()) then
+			task.delay(4, function()
+				if DataService.getData(player) == data and data.pendingEgg == egg then
+					grantEgg(player, data, nil)
+				end
+			end)
+		else
+			local info = Catalog.Results[egg.resultId]
+			EggService.place(player, egg, if info then info.rarity else "Rare")
+		end
+	end
 	local function onCharacter(character: Model)
 		character:WaitForChild("HumanoidRootPart", 10)
 		if DataService.getData(player) == data then
@@ -315,6 +388,8 @@ function GameService.start()
 	bind(Config.Remotes.Equip, onEquip)
 	bind(Config.Remotes.RequestState, onRequestState)
 	bind(Config.Remotes.SetVolume, onSetVolume)
+	bind(Config.Remotes.BreakEgg, onBreakEgg)
+	Players.PlayerRemoving:Connect(EggService.remove)
 
 	DataService.onLoaded(onLoaded)
 	Analytics.start(World.getComputerPosition)

@@ -254,6 +254,18 @@ function Hud.create(callbacks: Callbacks)
 		Parent = resultFrame,
 	})
 	Ui.make("UIStroke", { Thickness = 2, Color = Color3.fromRGB(90, 60, 0), Parent = resultSub })
+	-- "Wear it now!" under the card (Mystery Egg results).
+	local equipNowButton = Ui.button({
+		Size = UDim2.new(0.6, 0, 0, 44),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, 8),
+		Text = L.t("result.equipNow"),
+		BackgroundColor3 = Ui.Colors.good,
+		Visible = false,
+		ZIndex = 8,
+		Parent = resultFrame,
+	})
+	local equipNowId: string? = nil
 
 	-- Big 3-2-1 countdown in the middle of the screen.
 	local countdownLabel = Ui.label({
@@ -551,10 +563,12 @@ function Hud.create(callbacks: Callbacks)
 				then Ui.rgb(info.color):Lerp(Color3.new(0, 0, 0), 0.35)
 				else Ui.Colors.slotEmpty
 		end
-		local ready = #selected == 2
+		local hasEgg = state ~= nil and state.hasEgg == true
+		local ready = #selected == 2 and not hasEgg
 		mixButton.BackgroundColor3 = if ready then Ui.Colors.good else Ui.Colors.slotEmpty
-		mixButton.Text = if ready
-			then L.t("mix.button")
+		mixButton.Text = if hasEgg
+			then L.t("notice.EggPending")
+			elseif ready then L.t("mix.button")
 			elseif #inventory < 2 then L.t("mix.needTwo")
 			else L.t("mix.tapTwo")
 	end
@@ -856,6 +870,11 @@ function Hud.create(callbacks: Callbacks)
 			hud.notice(L.t("notice.AlreadyBrewing"))
 			return
 		end
+		if state.hasEgg then
+			Sfx.play("ui.boop")
+			hud.notice(L.t("notice.EggPending"))
+			return
+		end
 		if #selected < 2 then
 			Sfx.play("ui.boop")
 			hud.notice(L.t("notice.selectTwo"))
@@ -867,6 +886,13 @@ function Hud.create(callbacks: Callbacks)
 	end
 
 	mixButton.Activated:Connect(hud.tryMix)
+	equipNowButton.Activated:Connect(function()
+		if equipNowId then
+			Sfx.play("ui.click")
+			callbacks.onEquip(equipNowId)
+			resultFrame.Visible = false
+		end
+	end)
 	for index, box in { boxA, boxB } do
 		box.Activated:Connect(function()
 			if selected[index] then
@@ -1047,9 +1073,13 @@ function Hud.create(callbacks: Callbacks)
 		end)
 	end
 
-	function hud.showResult(
-		outcome: { resultId: string, isNewDiscovery: boolean, reward: number, beginnersLuck: boolean? }
-	)
+	function hud.showResult(outcome: {
+		resultId: string,
+		isNewDiscovery: boolean,
+		reward: number,
+		beginnersLuck: boolean?,
+		equipNow: boolean?,
+	})
 		local info = Catalog.Results[outcome.resultId]
 		if not info then
 			hud.holdCoins(false)
@@ -1092,6 +1122,9 @@ function Hud.create(callbacks: Callbacks)
 		end)
 		resultTitle.Text = ""
 
+		equipNowId = if outcome.equipNow then outcome.resultId else nil
+		equipNowButton.Visible = outcome.equipNow == true
+
 		resultScale.Scale = 0.3
 		resultFrame.Visible = true
 		TweenService:Create(resultScale, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Scale = 1 }):Play()
@@ -1103,7 +1136,7 @@ function Hud.create(callbacks: Callbacks)
 		end
 
 		local shown = fullTitle
-		task.delay(3.5, function()
+		task.delay(if outcome.equipNow then 7 else 3.5, function()
 			if resultTitle.Text == shown then
 				resultFrame.Visible = false
 			end

@@ -507,3 +507,30 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 2. **Mix sesleri:** Malzeme topla, tık sesi gelmeli. Karıştırınca bip, boru, fokurtu, tik-tak ve patlama sırayla duyulmalı; açılışta çan veya fanfar gelmeli.
 3. **Ayarlar:** ⚙️ panelinde Müzik'i 0'a indir, oyundan çık ve yeniden gir; ayar kalıcı olmalı.
 4. **3D sesler:** İki oyunculu testte (Test → Players 2) birinin karıştırması diğerinde kazandan duyulmalı.
+
+## G10k – Gizemli Yumurta avı (2026-12-05)
+
+**Yapılanlar** (ayrıntılar `docs/TASARIM.md` → "Gizemli Yumurta avı")
+- **Saf mantık:** `src/server/EggHunt.luau` uygunluk, bölge ve nokta seçimi, süre aşımı ve doğrulama içeriyor. `PlayerData` şu durum geçişlerini yönetiyor:
+  - `finishBrew` yumurta oluşturuyor ve hiçbir şey vermiyor.
+  - `breakEgg` ödülü bir kez veriyor.
+  - Yumurta beklerken `startBrew` "EggPending" ile reddediliyor.
+  - `sanitize` bozuk ya da zaten keşfedilmiş yumurtayı siliyor.
+- **Harita:** Her bölgede 5 saklanma noktası var (`MapLayout.getEggSpot`).
+- **Sunucu:** `EggService` yumurtayı haritaya koyuyor ve vuruşları sayıyor. `GameService` vuruşu sahiplik, mesafe ve hız sınırıyla doğruluyor; tekrar girişte yumurtayı geri koyuyor veya açıyor.
+- **İstemci:**
+  - `EggHunt.luau`: etiketler, ışık sütunu, sıcak-soğuk ses ve titreşim, ekran kenarı oku, 60 sn sonra iz, "Kır!" istemi, çatlak ve sallanma.
+  - Uçuş efekti ve yumurta yerinde açılış.
+  - Sonuç kartında "Hemen giy!" butonu.
+- **Testler:** 128 test geçiyor (8 yeni yumurta testi), lint hatasız.
+  - Her Rare/Epic tarifin bölgesi kendi malzemelerinden birinin bölgesi.
+  - Saklanma noktaları zeminde, objelerden ve doğma noktalarından uzak, birbirinden ≥ 10 stud uzak.
+  - Durum geçişlerinde çift ödül yok.
+
+**Studio'da elle test**
+1. **Yumurta uçuşu:** Daha önce karıştırmış bir oyuncuyla yeni bir Rare tarif dene, ör. Kitten + Rocket. Yumurta mavi izle uçmalı; billboard'da "??? ... arıyor!" görünmeli.
+2. **İpuçları:** Işık sütunu ve ekran kenarındaki ok yumurtayı göstermeli. Yaklaştıkça bip sıklaşmalı; 1 dk bekleyince iz çıkmalı.
+3. **Bekleyen yumurta:** Yumurta beklerken MIX butonu "Önce yumurtanı kır!" demeli.
+4. **Kırma:** Yumurtada "Kır!" ile 3 vuruş yap. Çatlaklar büyümeli; sonunda sonuç yumurtanın yerinde açılmalı ve "Hemen giy!" butonu çalışmalı. Coin ödülü gelmeli.
+5. **Kalıcılık:** Yumurtayı kırmadan çık ve gir; yumurta aynı yerde olmalı. 10 dk sonra girersen kendiliğinden açılmalı.
+6. **İki oyuncu:** İkinci oyuncu yumurtayı etiketiyle görmeli ama "Kır!" istemi çıkmamalı.

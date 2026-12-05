@@ -17,10 +17,21 @@ local SoundCatalog: typeof(require(game.ReplicatedStorage.Shared.SoundCatalog)) 
 	then require(game:GetService("ReplicatedStorage").Shared.SoundCatalog)
 	else (require :: any)("../shared/SoundCatalog")
 local RecipeBook = if script then require(script.Parent.RecipeBook) else require("./RecipeBook")
+local EggHunt = if script then require(script.Parent.EggHunt) else require("./EggHunt")
 
 local PlayerData = {}
 
 export type PendingBrew = { id: number, a: string, b: string }
+
+-- Same shape as EggHunt.PendingEgg (repeated here: luau-lsp cannot follow types through the
+-- script/Lune conditional require).
+export type PendingEgg = {
+	resultId: string,
+	recipeKey: string,
+	zone: number,
+	spot: number,
+	createdAt: number,
+}
 
 export type Stats = {
 	totalMixes: number,
@@ -39,6 +50,7 @@ export type Data = {
 	pendingBrew: PendingBrew?, -- set while brewing; ingredients are already removed
 	nextBrewId: number,
 	volumes: { [string]: number }, -- sound group -> 0-1 (settings panel)
+	pendingEgg: PendingEgg?, -- a Rare/Epic discovery waiting to be found and broken
 }
 
 export type BrewOutcome = {
@@ -47,6 +59,7 @@ export type BrewOutcome = {
 	isNewDiscovery: boolean,
 	reward: number,
 	beginnersLuck: boolean, -- first ever brew was upgraded from Gloop to a real recipe
+	egg: PendingEgg?, -- set when the result became a Mystery Egg (nothing granted yet)
 }
 
 function PlayerData.newTemplate(): Data
@@ -121,6 +134,18 @@ function PlayerData.sanitize(data: Data)
 		data.nextBrewId = 1
 	end
 	data.volumes = SoundCatalog.sanitizeVolumes(data.volumes)
+
+	-- A pending egg must still point at a real recipe that is not discovered yet.
+	local egg = data.pendingEgg
+	if egg ~= nil then
+		if
+			not EggHunt.isValid(egg)
+			or RecipeBook.getResultForKey(egg.recipeKey) ~= egg.resultId
+			or data.discovered[egg.recipeKey]
+		then
+			data.pendingEgg = nil
+		end
+	end
 end
 
 -- Changes one sound group's volume from the settings panel (client input, validated here).
@@ -184,6 +209,9 @@ function PlayerData.startBrew(data: Data, slotA: unknown, slotB: unknown): (Pend
 	if data.pendingBrew then
 		return nil, "AlreadyBrewing"
 	end
+	if data.pendingEgg then
+		return nil, "EggPending" -- at most one egg: break it first
+	end
 	local a, b = Inventory.takePair(data.inventory, slotA, slotB)
 	if not a or not b then
 		return nil, "InvalidSlot"
@@ -196,7 +224,9 @@ end
 
 -- Finishes the pending brew (if any): adds the result, records discoveries and pays the first-discovery reward.
 -- Safe to call at any time: on timer, on leave, on shutdown, or on load after a crash.
-function PlayerData.finishBrew(data: Data): BrewOutcome?
+-- `now` (os.time) and `rolls` (two numbers in [0, 1)) are only used when the result becomes a
+-- Mystery Egg; they default to 0 and fixed rolls so tests stay deterministic.
+function PlayerData.finishBrew(data: Data, now: number?, rolls: { number }?): BrewOutcome?
 	local pending = data.pendingBrew
 	if not pending then
 		return nil
@@ -222,6 +252,35 @@ function PlayerData.finishBrew(data: Data): BrewOutcome?
 		end
 	end
 
+	-- A first-time Rare/Epic discovery becomes a Mystery Egg: nothing is granted until it breaks.
+	local mixesBefore = data.stats.totalMixes
+	if
+		recipeKey
+		and not data.discovered[recipeKey]
+		and not data.pendingEgg
+		and EggHunt.isEligible(resultId, true, mixesBefore)
+	then
+		local r = rolls or { 0.5, 0.5 }
+		local zone, spot = EggHunt.pickSpot(recipeKey, r[1], r[2])
+		local egg: PendingEgg = {
+			resultId = resultId,
+			recipeKey = recipeKey,
+			zone = zone,
+			spot = spot,
+			createdAt = now or 0,
+		}
+		data.pendingEgg = egg
+		data.stats.totalMixes += 1
+		return {
+			resultId = resultId,
+			recipeKey = recipeKey,
+			isNewDiscovery = true,
+			reward = 0,
+			beginnersLuck = false,
+			egg = egg,
+		}
+	end
+
 	data.collection[resultId] = (data.collection[resultId] or 0) + 1
 	data.stats.totalMixes += 1
 
@@ -245,6 +304,32 @@ function PlayerData.finishBrew(data: Data): BrewOutcome?
 		isNewDiscovery = isNew,
 		reward = reward,
 		beginnersLuck = beginnersLuck,
+	}
+end
+
+-- Breaks the pending Mystery Egg: grants the result, the discovery and its reward, exactly once.
+function PlayerData.breakEgg(data: Data): BrewOutcome?
+	local egg = data.pendingEgg
+	if not egg then
+		return nil
+	end
+	data.pendingEgg = nil
+	local resultId = egg.resultId
+	data.collection[resultId] = (data.collection[resultId] or 0) + 1
+	local reward = 0
+	local isNew = not data.discovered[egg.recipeKey]
+	if isNew then
+		data.discovered[egg.recipeKey] = true
+		data.stats.discoveries += 1
+		reward = Catalog.getDiscoveryReward(resultId)
+		addCoins(data, reward)
+	end
+	return {
+		resultId = resultId,
+		recipeKey = egg.recipeKey,
+		isNewDiscovery = isNew,
+		reward = reward,
+		beginnersLuck = false,
 	}
 end
 
@@ -324,6 +409,7 @@ function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 		isBrewing = data.pendingBrew ~= nil,
 		brewSecondsLeft = if data.pendingBrew then math.max(0, brewSecondsLeft or 0) else 0,
 		volumes = table.clone(data.volumes),
+		hasEgg = data.pendingEgg ~= nil,
 	}
 end
 
