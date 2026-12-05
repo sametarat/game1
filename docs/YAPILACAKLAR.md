@@ -393,6 +393,32 @@ Kullanıcı: "Billboard'da bir şeyler dönsün: mix, son mix yapan, slogan gibi
 - **Eski kodu temizle:** Sunucudaki pet fizik kodu, `PetTarget`/`PetAttachment` ekleri ve kullanılmayan `PetVisual` sabitleri kaldırılsın; testler güncellensin. Eski kayıtlardaki giyili pet aynen `PetId`'ye taşınsın.
 - **Studio kontrol satırı:** İstemci, kendi petinin her 2 sn'de bir hedefe mesafesini ve son 2 sn'deki en büyük kare-arası sıçramayı `[PetMotion] dist=.. jump=..` diye yazsın (sadece Studio'da). Kullanıcı Studio'da bu satırla titremeyi sayıyla görebilsin.
 
+## G14c – Ortam ve ekipman seslerini optimize et (kullanıcı isteği)
+Kullanıcı: "Ortam sesleri ve alınan ekipman seslerinin optimize edilmesine ihtiyaç var." Hedef: Ses dengeli, yorucu değil, her an ne olduğunu anlatıyor; hiçbir ses diğerini bastırmıyor.
+
+**1. Ölçüm (önce sayı, sonra ayar):**
+- Studio'ya özel bir ses ölçüm aracı ekle (`scripts/` ya da sadece Studio'da çalışan bir istemci modülü): Katalogdaki her sesi sırayla çalar, `Sound.PlaybackLoudness` ortalamasını ve tepe değerini ölçer, `[SoundLevel] key avg peak önerilen_kazanç` diye yazar ve sonucu `docs/SES_SEVIYELERI.md`'ye kopyalanabilir tablo olarak basar.
+- Kütüphane sesleri farklı yükseklikte kaydedilmiş; her anahtara ölçüme dayalı bir `gain` (normalleştirme çarpanı) ekle. Hedef seviyeler: UI en kısık, SFX orta, nadirlik vuruşları en belirgin, ortam en arkada.
+
+**2. Ortam sesleri:**
+- Aynı anda en fazla 1 bölge ortamı + kazan fokurtusu duyulsun. Bölgeler arası geçişte 1,5 sn çapraz geçiş (G10i gökyüzü geçişiyle aynı anda); 3D ortamların üst üste binmesi kalksın.
+- Kısa (15 sn'den kısa) döngülerde ek yeri duyuluyorsa: rastgele başlangıç noktası, sonda yumuşak çıkış/girişle döngü, gerekirse iki kopyayı farklı fazda çal. Döngü ek yerinde tık sesi olmasın.
+- Ortamın konuşma gibi ya da melodili olanları (müzik kutusu gibi) yüksek gelmesin; müzik niteliğindeki ortamlar ortam grubunun yarısı seviyesinde olsun.
+- Mix/açılış sırasında ortam kısılsın (mevcut ducking), sonra yavaşça geri gelsin.
+
+**3. Ekipman (butik ve mix ürünleri) sesleri:**
+- Giy/çıkar: tek, kısa, yumuşak ses. Oyuna girerken, yeniden doğarken ya da kayıt yüklenirken kendiliğinden giyilen eşyalar SES ÇIKARMASIN (sadece oyuncunun kendi eylemi ses çıkarsın).
+- Aura, iz, pelerin gibi kalıcı efektlerde sürekli döngü sesi OLMASIN. İz için en fazla koşmaya başlarken kısa, kısık bir "vınn" (en az 3 sn arayla). Aura sessiz.
+- Mix Efekti: kazandaki patlama sesinin yerini alsın, üstüne eklenmesin (iki patlama sesi üst üste çalmasın).
+- Başka oyuncuların ekipman sesleri sadece 20 stud içinde ve kendi seslerinden %50 kısık duyulsun.
+- Satın alma: tek bir "ka-ching" ve ardından ürünün giyilme "pop"u; düğme tık sesiyle çakışmasın (satın alma onayında tık sesi çalmasın).
+
+**4. Genel kurallar:**
+- Aynı anda çalan ses sayısına üst sınır (ör. 12); sınır dolunca en düşük öncelikli ses kesilsin. Öncelik sırası: nadirlik vuruşu > mix > ekipman > malzeme > UI > ortam.
+- Aynı anahtar için bekleme süresi (spam önleme) bütün seslerde tanımlı olsun.
+- Saf mantık (gain hesabı, öncelik ve sınır, bekleme süresi, çapraz geçiş eğrisi) `SoundCatalog`/`SoundMixer` içinde ve Lune ile testli.
+- `docs/SES.md`'yi yeni seviyeler ve kurallarla güncelle. Kulağa hâlâ kötü gelen sesleri değiştirme yetkisi kullanıcıda; `docs/SES.md`'de her anahtarın yanına "ölçülen seviye" sütunu ekle ki kullanıcı neyin neden kısıldığını görsün.
+
 ## G14b – İnceleme
 - `kidemli-inceleyici` G14 commit'lerine baksın: istemciye taşınan petin sunucu otoritesini bozmadığını (sahiplik/giyme yine sunucuda), bellek sızıntısı (oyuncu çıkınca model ve bağlantıların temizlenmesi) ve mobil performansı kontrol etsin. KRİTİK'leri düzelt.
 
