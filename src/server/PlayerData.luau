@@ -22,6 +22,9 @@ local KarDedeGift: typeof(require(game.ReplicatedStorage.Shared.KarDedeGift)) = 
 local SnowBuddy: typeof(require(game.ReplicatedStorage.Shared.SnowBuddy)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.SnowBuddy)
 	else (require :: any)("../shared/SnowBuddy")
+local KarDedeGrowth: typeof(require(game.ReplicatedStorage.Shared.KarDedeGrowth)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.KarDedeGrowth)
+	else (require :: any)("../shared/KarDedeGrowth")
 local FriendBonus: typeof(require(game.ReplicatedStorage.Shared.FriendBonus)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.FriendBonus)
 	else (require :: any)("../shared/FriendBonus")
@@ -805,6 +808,8 @@ function PlayerData.achievementProgress(data: Data): { [string]: { have: number,
 		Snow10 = { have = data.snowflakes, need = Products.ACHIEVEMENTS.Snow10.snowflakes },
 		Snow25 = { have = data.snowflakes, need = Products.ACHIEVEMENTS.Snow25.snowflakes },
 		Snow100 = { have = data.snowflakes, need = Products.ACHIEVEMENTS.Snow100.snowflakes },
+		-- Given by the server when Kar Dede becomes a giant (no progress of your own to show).
+		KarDedeGiant = { have = if data.owned.KarDedeScarf then 1 else 0, need = 1 },
 	}
 end
 
@@ -1000,6 +1005,42 @@ function PlayerData.giveToKarDede(
 		left = KarDedeGift.left(data.karGifts, today),
 	},
 		nil
+end
+
+-- Kar Dede reached a new height (G18j): that height's fixed gift. Returns what was given, for
+-- the notice ({coins, xp, snowflakes, pack, item}).
+function PlayerData.grantKarDedeGift(data: Data, news: ProgressNews, step: number): { [string]: any }?
+	local gift = KarDedeGrowth.GIFTS[step]
+	if not gift then
+		return nil
+	end
+	local given: { [string]: any } = {}
+	local coins, xp = gift.coins or 0, gift.xp or 0
+	if gift.item then
+		if data.owned[gift.item] then
+			coins += KarDedeGrowth.ITEM_FALLBACK_COINS
+		else
+			data.owned[gift.item] = true
+			given.item = gift.item
+		end
+	end
+	PlayerData.grantGift(data, news, coins, xp)
+	given.coins = coins
+	given.xp = xp
+	for _ = 1, gift.snowflakes or 0 do
+		PlayerData.collectSnowflake(data)
+	end
+	given.snowflakes = gift.snowflakes or 0
+	if gift.pack then
+		for _, id in Catalog.allIngredients() do
+			if Catalog.isShopIngredient(id) then
+				table.insert(data.stash, id)
+			end
+		end
+		PlayerData.drainStash(data)
+		given.pack = true
+	end
+	return given
 end
 
 -- The Snow Buddy's level (G18j), 1-5.

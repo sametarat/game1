@@ -20,6 +20,7 @@ local CommunityTree = require(ReplicatedStorage.Shared.CommunityTree)
 local Effects = require(script.Parent.Effects)
 local EventsClient = require(script.Parent.EventsClient)
 local KarDedeGift = require(ReplicatedStorage.Shared.KarDedeGift)
+local KarDedeGrowth = require(ReplicatedStorage.Shared.KarDedeGrowth)
 local L = require(script.Parent.L)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Sfx = require(script.Parent.Sfx)
@@ -33,11 +34,13 @@ local KarDedeGiftView = {}
 export type Options = {
 	world: Instance,
 	give: (source: string, value: any) -> (),
+	giveSnowball: () -> (), -- makes Kar Dede grow (G18j)
 	isPanelOpen: () -> boolean,
 }
 export type View = {
 	setState: (state: any) -> (),
 	show: (info: any) -> (),
+	grew: (info: any) -> (),
 }
 
 local CARD_W, CARD_H = 96, 104
@@ -354,6 +357,53 @@ function KarDedeGiftView.create(options: Options): View
 		local left = if type(s.karGiftsLeft) == "number" then s.karGiftsLeft else 0
 		leftLabel.Text = L.t("karGift.left", { used = KarDedeGift.DAILY_LIMIT - left, limit = KarDedeGift.DAILY_LIMIT })
 		local order = 0
+		-- A snowball first (G18j): it makes Kar Dede grow and is not one of the 15 daily gifts.
+		local balls = player:GetAttribute("Snowballs")
+		if type(balls) == "number" and balls > 0 then
+			order += 1
+			local key = "snowball:1"
+			local isPicked = picked == key
+			local b = UiKit.button({
+				Size = UDim2.fromOffset(CARD_W, CARD_H),
+				Text = "",
+				BackgroundColor3 = if isPicked then UiKit.C.yellow else Color3.fromRGB(215, 235, 255),
+				LayoutOrder = order,
+				Parent = strip,
+			})
+			Ui.label({
+				Size = UDim2.new(1, 0, 0, 44),
+				Position = UDim2.fromOffset(0, 6),
+				Text = "⛄",
+				MaxTextSize = 32,
+				Parent = b,
+			})
+			Ui.label({
+				Size = UDim2.new(1, -6, 0, 36),
+				Position = UDim2.fromOffset(3, 52),
+				Text = if isPicked then L.t("karGift.again") else L.t("karDede.grow"),
+				TextWrapped = true,
+				MaxTextSize = 14,
+				Parent = b,
+			})
+			local badge = UiKit.pill({
+				Size = UDim2.fromOffset(34, 20),
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, 4, 0, -6),
+				BackgroundColor3 = UiKit.C.rare,
+				Parent = b,
+			})
+			Ui.label({ Size = UDim2.fromScale(1, 1), Text = "x" .. balls, MaxTextSize = 13, Parent = badge })
+			b.Activated:Connect(function()
+				Sfx.play("ui.click")
+				if picked == key then
+					picked = nil
+					options.giveSnowball()
+				else
+					picked = key
+				end
+				render()
+			end)
+		end
 		local worn: { [string]: boolean } = {}
 		for _, id in s.wearing or {} do
 			worn[id] = true
@@ -383,6 +433,11 @@ function KarDedeGiftView.create(options: Options): View
 		end
 		empty.Visible = order == 0
 	end
+	player:GetAttributeChangedSignal("Snowballs"):Connect(function()
+		if gui.Enabled then
+			render()
+		end
+	end)
 
 	-- Open next to Kar Dede, in winter, when no other panel is up.
 	task.spawn(function()
@@ -621,7 +676,9 @@ function KarDedeGiftView.create(options: Options): View
 		local color = colorOf(itemId)
 		-- The gift flies from the giver to Kar Dede first.
 		fly(from, head, color, 1.2, 0.6, function()
-			if tier == "ingredient" then
+			if tier == "snowball" then
+				puff(head - Vector3.new(0, 4, 0), 5)
+			elseif tier == "ingredient" then
 				bubble(model, L.t("karGift.hmm"), 2)
 				Sfx.play("ui.click")
 				puff(head, 4, Color3.fromRGB(255, 240, 200))
@@ -659,7 +716,146 @@ function KarDedeGiftView.create(options: Options): View
 		end)
 	end
 
+	------------------------------------------------------------------ Kar Dede's height (G18j)
+	-- HUD card under the tree card: "Kar Dede: 3/5", a bar and the next height's gift.
+	local cardGui = Ui.make("ScreenGui", {
+		Name = "KarDedeCard",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 2,
+		Enabled = false,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+	Ui.bindScale(Ui.make("UIScale", { Parent = cardGui }))
+	local H = UiLayout.HUD.eventCard
+	local growCard = UiKit.card({ Size = UDim2.fromOffset(H.w, H.h), Parent = cardGui })
+	local growTitle = Ui.label({
+		Size = UDim2.new(1, -16, 0, 20),
+		Position = UDim2.fromOffset(8, 4),
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 16,
+		Parent = growCard,
+	})
+	local growBar = UiKit.progressBar({
+		Size = UDim2.new(1, -16, 0, 12),
+		Position = UDim2.fromOffset(8, 27),
+		Parent = growCard,
+	})
+	growBar.fill.BackgroundColor3 = UiKit.C.rare
+	local growLine = Ui.label({
+		Size = UDim2.new(1, -16, 0, 16),
+		Position = UDim2.fromOffset(8, 42),
+		Text = "",
+		TextColor3 = UiKit.C.textDim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 12,
+		Parent = growCard,
+	})
+	local function layoutCard()
+		local scale = math.max(UiKit.scale, 0.01)
+		local w, h = cardGui.AbsoluteSize.X / scale, cardGui.AbsoluteSize.Y / scale
+		if w > 0 and h > 0 then
+			local r = UiLayout.hud(w, h, Progression.MAX_BAG).eventCard2
+			growCard.Position = UDim2.fromOffset(r.x, r.y)
+		end
+	end
+	cardGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutCard)
+	layoutCard()
+	local function giftText(step: number): string
+		local g = KarDedeGrowth.GIFTS[step]
+		if not g then
+			return ""
+		end
+		local key = "karDede.gift" .. step
+		return L.t(key, { coins = g.coins or 0, xp = g.xp or 0, snowflakes = g.snowflakes or 0 })
+	end
+	local function renderGrow()
+		local folder = winterFolder()
+		local step = folder and folder:GetAttribute("KarDedeStep")
+		local points = folder and folder:GetAttribute("KarDedePoints")
+		local goal = folder and folder:GetAttribute("KarDedeGoal")
+		if type(step) ~= "number" or type(points) ~= "number" or type(goal) ~= "number" then
+			return
+		end
+		growTitle.Text = L.t("karDede.card", { step = step })
+		if step >= KarDedeGrowth.MAX_STEP then
+			growBar.set(1)
+			growLine.Text = L.t("karDede.giant")
+		else
+			growBar.set(if goal > 0 then points / goal else 0)
+			growLine.Text = L.t("karDede.next", { gift = giftText(step + 1) }) .. " · " .. points .. "/" .. goal
+		end
+	end
+	EventsClient.watch(WinterLook.EVENT, function(on: boolean)
+		cardGui.Enabled = on
+		if not on then
+			return
+		end
+		local events = options.world:WaitForChild("Events", 30)
+		local folder = events and events:WaitForChild(WinterLook.EVENT, 30)
+		if folder then
+			folder.AttributeChanged:Connect(renderGrow)
+			renderGrow()
+		end
+	end)
+	task.spawn(function()
+		while true do
+			growCard.Visible = not options.isPanelOpen()
+			task.wait(0.25)
+		end
+	end)
+
+	-- The growth show: a shiver bubble, a snow burst around him and gift boxes raining on the
+	-- plaza, one landing in front of you and popping open (the gift itself came from the server).
+	local function grew(infoValue: any)
+		local step = if type(infoValue) == "table" then infoValue.step else nil
+		if type(step) ~= "number" then
+			return
+		end
+		task.wait(0.2) -- the bigger model arrives
+		local model = karDede()
+		if model then
+			bubble(model, L.t("karDede.brr"), 2.5)
+			local head = headOf(model)
+			for i = 1, if reduced then 4 else 10 do
+				local angle = i * math.pi * 2 / 10
+				puff(head + Vector3.new(math.cos(angle) * 6, -3 - (i % 3) * 3, math.sin(angle) * 6), 6)
+			end
+		end
+		Sfx.play("level.up")
+		local colors = { UiKit.C.red, UiKit.C.yellow, UiKit.C.rare, UiKit.C.pink, UiKit.C.green }
+		for i = 1, if reduced then 3 else 8 do
+			local at = Vector3.new(math.random(-18, 18), 40, math.random(-18, 18))
+			fly(at, at - Vector3.new(0, 36, 0), colors[i % #colors + 1], 1.4, 1.2, function()
+				puff(at - Vector3.new(0, 36, 0), 3, colors[i % #colors + 1])
+			end)
+		end
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			local front = root.Position + root.CFrame.LookVector * 4
+			fly(front + Vector3.new(0, 30, 0), front - Vector3.new(0, 2, 0), UiKit.C.red, 1.8, 1.2, function()
+				puff(front - Vector3.new(0, 1.5, 0), 5, UiKit.C.yellow)
+				Sfx.play("ui.click")
+			end)
+		end
+		if step >= KarDedeGrowth.MAX_STEP then
+			local top = (if model then headOf(model) else Vector3.new(0, 30, 0)) + Vector3.new(0, 12, 0)
+			task.spawn(function()
+				for _ = 1, 4 do
+					Effects.mixBurst(
+						"RainbowMix",
+						false,
+						top + Vector3.new(math.random(-8, 8), math.random(0, 6), math.random(-8, 8))
+					)
+					task.wait(0.45)
+				end
+			end)
+		end
+	end
+
 	return {
+		grew = grew,
 		setState = function(newState: any)
 			state = newState
 			if gui.Enabled then

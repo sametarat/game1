@@ -14,6 +14,8 @@ local DailyGiftService = {}
 local box: Model? = nil
 local boxParent: Instance? = nil
 local karDede: Model? = nil
+local karScale = 1
+local winterRoot: Instance? = nil
 
 local function groundY(root: Instance, x: number, z: number): number
 	local params = RaycastParams.new()
@@ -37,7 +39,27 @@ function DailyGiftService.reach(): number
 	return if karDede then WinterLook.KAR_DEDE_RADIUS + 12 else 12 + 2
 end
 
-function DailyGiftService.start(root: Instance)
+-- Rebuilds Kar Dede at a new size (G18j: he grows with the community's snowballs).
+function DailyGiftService.setKarDedeScale(scale: number)
+	karScale = scale
+	local old = karDede
+	local folder = EventService.folder(WinterLook.EVENT)
+	local root = winterRoot
+	if not old or not folder or not root then
+		return
+	end
+	karDede = KarDede.build(folder, groundY(root, WinterLook.KAR_DEDE[1], WinterLook.KAR_DEDE[2]), scale)
+	old:Destroy()
+end
+
+-- Kar Dede's model while the event is on (for the growth show).
+function DailyGiftService.karDede(): Model?
+	return karDede
+end
+
+function DailyGiftService.start(root: Instance, startScale: number?)
+	winterRoot = root
+	karScale = startScale or 1
 	local found = root:FindFirstChild("GiftBox")
 	if found and found:IsA("Model") then
 		box = found
@@ -50,7 +72,7 @@ function DailyGiftService.start(root: Instance)
 		if on then
 			local folder = EventService.folder(id)
 			if folder and not karDede then
-				karDede = KarDede.build(folder, groundY(root, WinterLook.KAR_DEDE[1], WinterLook.KAR_DEDE[2]))
+				karDede = KarDede.build(folder, groundY(root, WinterLook.KAR_DEDE[1], WinterLook.KAR_DEDE[2]), karScale)
 			end
 			if box then
 				box.Parent = nil -- Kar Dede gives the gift now

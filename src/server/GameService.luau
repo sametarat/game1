@@ -16,7 +16,9 @@ local Progression = require(ReplicatedStorage.Shared.Progression)
 local DailyGift = require(ReplicatedStorage.Shared.DailyGift)
 local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
 local KarDedeGift = require(ReplicatedStorage.Shared.KarDedeGift)
+local KarDedeGrowth = require(ReplicatedStorage.Shared.KarDedeGrowth)
 local SnowService = require(script.Parent.SnowService)
+local KarDedeGrowthService = require(script.Parent.KarDedeGrowthService)
 local TreeService = require(script.Parent.TreeService)
 
 local Analytics = require(script.Parent.Analytics)
@@ -76,6 +78,13 @@ local NOTICE_CODES: { [string]: boolean } = {
 	BuddyNotOut = true, -- G18j: Snow Buddy feeding
 	BuddyFed = true,
 	BuddyLevelUp = true,
+	SnowmanFed = true, -- G18j: Kar Dede grows
+	KarDedeGift2 = true,
+	KarDedeGift3 = true,
+	KarDedeGift4 = true,
+	KarDedeGift5 = true,
+	KarDedeGift5Coins = true,
+	KarDedeHelper = true,
 }
 
 local remotes: { [string]: RemoteEvent } = {}
@@ -592,6 +601,30 @@ local function onCollectSnow(player: Player, data: Data, pileId: any)
 	remotes.SnowCollected:FireClient(player, { pileId = pile.id, cooldown = WinterLook.PILE_COOLDOWN })
 end
 
+-- A snowball for Kar Dede (G18j): it makes him grow (community goal, not a daily gift).
+local function onGiveSnowballKarDede(player: Player, _data: Data)
+	local giver = DailyGiftService.giverPosition()
+	local character = player.Character
+	local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not KarDedeGrowthService.isOn() or not giver or not rootPart then
+		return
+	end
+	local offset = rootPart.Position - giver
+	if Vector3.new(offset.X, 0, offset.Z).Magnitude > DailyGiftService.reach() + Config.RANGE_TOLERANCE then
+		notify(player, "TooFar")
+		return
+	end
+	local size = SnowService.useSnowball(player)
+	if size <= 0 then
+		notify(player, "NoSnowballs")
+		return
+	end
+	local points = WinterLook.ROLL[size].points
+	notify(player, "SnowmanFed", { points = points })
+	remotes.KarDedeShow:FireAllClients({ tier = "snowball", itemId = "Snowflake", userId = player.UserId })
+	KarDedeGrowthService.give(player, points)
+end
+
 -- A snowball for the Snow Buddy that follows you (G18j): bigger rolled balls count more.
 local function onFeedBuddy(player: Player, data: Data)
 	if not PlayerData.canFeedBuddy(data) then
@@ -817,6 +850,40 @@ end
 
 -- A gift for one player from a server event (G18c: the community tree's star). `code` is the
 -- notice shown with it ("notice.<code>").
+-- Kar Dede reached height `step` (G18j): that height's gift for this player, and the Helper
+-- bonus when they gave a snowball in the last 10 minutes.
+function GameService.giveKarDedeStep(player: Player, step: number, helper: boolean)
+	local data = DataService.getData(player)
+	if not data then
+		return
+	end
+	local news = PlayerData.newNews()
+	local given = PlayerData.grantKarDedeGift(data, news, step)
+	if not given then
+		return
+	end
+	if helper then
+		PlayerData.grantGift(data, news, 0, KarDedeGrowth.HELPER_XP)
+	end
+	settleProgress(player, data, news)
+	notifyUnlocked(player, PlayerData.unlockAchievements(data))
+	player:SetAttribute("Title", PlayerData.titleOf(data))
+	if given.item then
+		applyEquipVisual(player, data)
+	end
+	sendState(player, data)
+	local code = if step == 5 and not given.item then "KarDedeGift5Coins" else "KarDedeGift" .. step
+	notify(player, code, given)
+	if helper then
+		notify(player, "KarDedeHelper", { xp = KarDedeGrowth.HELPER_XP })
+	end
+end
+
+-- Tells every client Kar Dede grew (the shiver, the snow burst and the falling gift boxes).
+function GameService.karDedeGrew(step: number)
+	remotes.KarDedeGrew:FireAllClients({ step = step })
+end
+
 function GameService.giveGift(player: Player, coins: number, xp: number, code: string)
 	local data = DataService.getData(player)
 	if not data then
@@ -852,6 +919,7 @@ function GameService.start()
 	bind(Config.Remotes.GiveKarDede, onGiveKarDede)
 	bind(Config.Remotes.CollectWinterSecret, onCollectWinterSecret)
 	bind(Config.Remotes.FeedBuddy, onFeedBuddy)
+	bind(Config.Remotes.GiveSnowballKarDede, onGiveSnowballKarDede)
 	Monetization.start({
 		onGranted = function(player: Player, key: string)
 			local data = DataService.getData(player)

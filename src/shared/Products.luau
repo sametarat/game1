@@ -62,6 +62,8 @@ Products.ACHIEVEMENTS = {
 	Snow10 = { item = "SnowTrail", snowflakes = 10 },
 	Snow25 = { item = "SnowHat", snowflakes = 25 },
 	Snow100 = { item = "WinterCape", snowflakes = 100 },
+	-- Kar Dede grew into a giant while you were in the server (G18j, Shared.KarDedeGrowth).
+	KarDedeGiant = { item = "KarDedeScarf" },
 }
 
 -- Titles under the level badge, earned by playing (fixed texts, never typed by players).
@@ -140,6 +142,7 @@ earned("CozyCap", "Hat", "DailyWeek", { { 255, 107, 107 }, { 245, 245, 255 } }, 
 earned("SnowTrail", "Trail", "Snow10", { { 235, 245, 255 }, { 170, 210, 255 } }, "stars")
 earned("SnowHat", "Hat", "Snow25", { { 245, 248, 255 }, { 255, 107, 107 } }, "beanie")
 earned("WinterCape", "Back", "Snow100", { { 120, 170, 240 }, { 245, 248, 255 } }, "cape")
+earned("KarDedeScarf", "Back", "KarDedeGiant", { { 255, 107, 107 }, { 245, 245, 255 } }, "cape")
 
 -- All wearable boutique items, in boutique order (sets, then coin items, then achievements).
 Products.Items = items

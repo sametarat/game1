@@ -53,7 +53,7 @@ return T.describe("Boutique products and slots (G12)", function()
 				T.expectTrue(Strings.Tables.en["achievement." .. item.achievement :: string] ~= nil)
 			end
 		end
-		T.expectEqual(found, 7) -- + the daily gift hat (G18d) and 3 winter path items (G18f)
+		T.expectEqual(found, 8) -- + the daily gift hat (G18d), 3 winter path items (G18f), the scarf (G18j)
 	end)
 
 	T.it("every Robux product has a Config id slot; nothing else does", function()

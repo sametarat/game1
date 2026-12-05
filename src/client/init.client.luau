@@ -660,11 +660,15 @@ karGift = KarDedeGiftView.create({ -- gifts for Kar Dede and their show (G18i)
 	give = function(source: string, value: any)
 		remote(R.GiveKarDede):FireServer(source, value)
 	end,
+	giveSnowball = function()
+		remote(R.GiveSnowballKarDede):FireServer()
+	end,
 	isPanelOpen = function(): boolean
 		return hud.isPanelOpen() or (boutique ~= nil and boutique.isOpen()) or dailyGift.isOpen()
 	end,
 })
 remote(R.KarDedeShow).OnClientEvent:Connect((karGift :: KarDedeGiftView.View).show)
+remote(R.KarDedeGrew).OnClientEvent:Connect((karGift :: KarDedeGiftView.View).grew)
 InviteView.start(function(): boolean -- invite friends (G18g), only where allowed
 	return hud.isPanelOpen() or (boutique ~= nil and boutique.isOpen())
 end)

@@ -683,6 +683,20 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
     - Seviye eşikleri 0/3/8/16/30 puan. Boy 3,2 stud'dan 4,2'ye çıkıyor; aksesuarlarla en fazla 5 stud (testli).
     - Seviye 2 atkı, 3 eldiven, 4 silindir şapka, 5 süpürge. 5. seviyede 10 sn'de bir dönüp zıplıyor.
     - Sunucu `BuddyLevel` niteliğini yazıyor. Her istemci aksesuarları yerel pet modeline ekliyor (G14 hareket kuralları aynı).
+  - **Kar Dede büyür (G18j, topluluk hedefi):** `Shared.KarDedeGrowth` saf ve testli. Sunucuda `Server.KarDedeGrowthService`.
+    - Her sunucuda Kar Dede küçük başlıyor (ölçek 0,5, ~12 stud). 5 boyda büyüyor: ölçekler 0,5 / 0,62 / 0,75 / 0,88 / 1 (25 stud).
+    - **Nasıl:** Hediye şeridinin ilk kartı "⛄ Büyüt onu!" (kartopun varsa). İki dokunuşla kartopu veriliyor.
+      - Puan topun boyuna göre: 1, 2 ya da 4.
+      - Günlük 15 hediye sınırına sayılmıyor.
+      - Boy başına hedef 8 + 4×(en çok oyuncu), en az 12, en fazla 60 puan. Oyuncu gelince hedef büyüyor, ama geri küçülmüyor.
+    - **Hediyeler** sabit ve önceden görünüyor (HUD kartı `eventCard2`: "⛄ Kar Dede: 3/5 boy", çubuk, "Sıradaki boyda: …"):
+      - 2. boy 50 coin, 3. boy 5 ❄️ + 40 XP, 4. boy Malzeme Paketi (sığmayan zula'ya).
+      - 5. boy: herkese bedava **Kar Dede'nin Atkısı** (Back yuvası, başarı ürünü) + 100 coin ve havai fişek. Atkı zaten varsa 150 coin daha.
+    - **Kim alır:** O an sunucuda olan herkes, katkı yapmamış olsa bile. Her boyun hediyesi oyuncu başına bir kez (`KarDedeGrowth.claim`, testli).
+      - Son 10 dakikada kartopu verenlere ek olarak "Yardımcı" bonusu +15 XP.
+    - **Şov:** Sunucu Kar Dede'yi yeni ölçekte yeniden kuruyor. İstemcide "Brrr... büyüyorum!" balonu, etrafa kar ve meydana renkli kutular yağıyor; biri oyuncunun önüne düşüp açılıyor.
+      - Billboard'a "Kar Dede büyüdü: 3/5!" yazılıyor (`snowman` türü, oyuncu adı yok).
+      - Kar taneleri ağacı süslemeye, kartopları Kar Dede'yi büyütmeye gidiyor; iki ayrı hedef.
   - **Kar Dede'ye hediye (G18i):** `Shared.KarDedeGift` saf ve testli. Sunucuda `GameService.onGiveKarDede`, istemcide `Client.KarDedeGiftView`.
     - **Nasıl:** Kışta Kar Dede'nin yanına gelince çantanın üstünde "Verebileceklerin" şeridi açılıyor (KarDedeHediye.png).
       - Kartlar: çantadaki malzemeler (Kar Tanesi hariç) ve koleksiyondaki yaratık/eşyalar, önce nadirler.

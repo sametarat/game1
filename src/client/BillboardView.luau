@@ -186,6 +186,9 @@ function BillboardView.start(screen: BasePart, parent: Instance?): SurfaceGui
 		if entry.kind == "tree" and entry.stage then
 			return L.t("billboard.tree", { stage = L.t("tree.stage." .. entry.stage) })
 		end
+		if entry.kind == "snowman" and entry.stage then
+			return L.t("billboard.snowman", { step = entry.stage })
+		end
 		if entry.kind == "unlock" and entry.zone then
 			return L.t("billboard.recentUnlock", { player = entry.name, zone = L.t("zone." .. entry.zone) })
 		end
@@ -254,6 +257,15 @@ function BillboardView.start(screen: BasePart, parent: Instance?): SurfaceGui
 			spotStroke.Color = Ui.RarityColors.Epic or Ui.Colors.accent
 			headline.Text = L.t("tree.celebrate." .. entry.stage)
 			subline.Text = L.t("billboard.tree", { stage = L.t("tree.stage." .. entry.stage) })
+			subline.TextColor3 = Ui.Colors.accent
+			return
+		end
+		if entry.kind == "snowman" and entry.stage then
+			-- Kar Dede grew (G18j): a whole-server moment like the tree.
+			avatar.Image = ""
+			spotStroke.Color = Ui.RarityColors.Epic or Ui.Colors.accent
+			headline.Text = L.t("billboard.snowman", { step = entry.stage })
+			subline.Text = L.t("karDede.brr")
 			subline.TextColor3 = Ui.Colors.accent
 			return
 		end

@@ -76,6 +76,12 @@ function Billboard.addGift(player: Player, resultId: string)
 	publish()
 end
 
+-- Kar Dede grew to a new height (G18j): a whole-server moment, no player name.
+function Billboard.addSnowman(step: number)
+	DiscoveryFeed.add(feed, "snowman", 0, "", nil, "Epic", nil, tostring(step))
+	publish()
+end
+
 -- The community tree reached a stage (G18c): a whole-server moment, no player name.
 function Billboard.addTree(stage: string)
 	DiscoveryFeed.add(feed, "tree", 0, "", nil, "Epic", nil, stage)
