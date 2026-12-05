@@ -284,6 +284,13 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 	local rarity = if info then info.rarity else "Common"
 	tellOthers(player, { phase = "result", rarity = rarity, mixEffect = data.wearing.MixEffect })
 	local egg = outcome.egg
+	Billboard.addMix(
+		player,
+		pending.a,
+		pending.b,
+		if egg then nil else outcome.resultId,
+		outcome.isNewDiscovery == true
+	)
 	if egg then
 		-- Mystery Egg: the client only learns the rarity and where it lands, not what is inside.
 		local landing = EggService.positionOf(egg)

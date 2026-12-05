@@ -397,6 +397,53 @@ do
 	end
 end
 
+------------------------------------------------------------------ 7) billboard pages (G12f)
+-- The real client view (Client.BillboardView) draws on the built screen from a sample feed:
+-- its SurfaceGui must hold readable (non-empty) texts, and after one page time it turns a page.
+do
+	local HttpService = game:GetService("HttpService")
+	local DiscoveryFeed = require(ReplicatedStorage.Shared.DiscoveryFeed)
+	local BillboardPages = require(ReplicatedStorage.Shared.BillboardPages)
+	local ok, err = pcall(function()
+		local screen = built.billboardScreen
+		local feed = DiscoveryFeed.new()
+		DiscoveryFeed.add(feed, "discovery", 1, "Ayşe", "PlushShark", "Rare")
+		DiscoveryFeed.addMix(feed, "Ayşe", "Kitten", "Rocket", "PlushShark", true, "x")
+		DiscoveryFeed.addMix(feed, "Ali", "Kitten", "Kitten", "Gloop", false, nil)
+		screen:SetAttribute("Feed", HttpService:JSONEncode(DiscoveryFeed.snapshot(feed, 30)))
+		local view = require(game:GetService("StarterPlayer").StarterPlayerScripts.Client.BillboardView)
+		local gui = view.start(screen, screen)
+		local function visibleTexts(): (number, string?)
+			local n, page = 0, nil
+			for _, f in gui:GetDescendants() do
+				if f:IsA("Frame") and string.match(f.Name, "^Page_") and f.Visible and f.Position.X.Scale > -0.5 then
+					page = f.Name
+				end
+			end
+			for _, d in gui:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text ~= "" and d:FindFirstAncestor(page or "") then
+					n += 1
+				end
+			end
+			return n, page
+		end
+		task.wait(1)
+		local n1, page1 = visibleTexts()
+		task.wait(BillboardPages.secondsFor("discovery") + 1)
+		local n2, page2 = visibleTexts()
+		gui:Destroy()
+		local good = n1 >= 2 and n2 >= 2 and page1 ~= page2
+		check(
+			"Billboard: sayfalar dönüyor, yazılar boş değil",
+			good,
+			string.format("%s: %d yazı → %s: %d yazı", tostring(page1), n1, tostring(page2), n2)
+		)
+	end)
+	if not ok then
+		check("Billboard: sayfalar dönüyor, yazılar boş değil", false, "hata: " .. tostring(err))
+	end
+end
+
 root:Destroy()
 local failed = 0
 for _, c in checks do

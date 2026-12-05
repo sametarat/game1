@@ -7,6 +7,7 @@ local DiscoveryFeed = {}
 
 DiscoveryFeed.RECENT_COUNT = 3
 DiscoveryFeed.TOP_COUNT = 3
+DiscoveryFeed.MIX_COUNT = 3 -- "last mixes" page (G12f)
 
 export type Kind = "discovery" | "hunt" -- hunt: a mystery egg is out there (G10k)
 export type Entry = {
@@ -18,14 +19,43 @@ export type Entry = {
 	rarity: string?,
 }
 export type Top = { userId: number, name: string, count: number }
+export type Mix = { name: string, a: string, b: string, resultId: string, first: boolean }
 export type Feed = {
 	seq: number,
 	recent: { Entry }, -- newest first
 	counts: { [number]: { name: string, count: number, firstSeq: number } },
+	mixes: { Mix }, -- newest first
+	mixCount: number, -- every finished mix on this server
+	found: { [string]: boolean }, -- recipe keys found on this server (by anyone)
+	foundCount: number,
 }
 
 function DiscoveryFeed.new(): Feed
-	return { seq = 0, recent = {}, counts = {} }
+	return { seq = 0, recent = {}, counts = {}, mixes = {}, mixCount = 0, found = {}, foundCount = 0 }
+end
+
+-- A finished mix. `resultId` nil = a Mystery Egg (the result is still secret: counted, not
+-- listed). `recipeKey` nil for Gloop (no recipe found).
+function DiscoveryFeed.addMix(
+	feed: Feed,
+	name: string,
+	a: string,
+	b: string,
+	resultId: string?,
+	first: boolean,
+	recipeKey: string?
+)
+	feed.mixCount += 1
+	if recipeKey and not feed.found[recipeKey] then
+		feed.found[recipeKey] = true
+		feed.foundCount += 1
+	end
+	if resultId then
+		table.insert(feed.mixes, 1, { name = name, a = a, b = b, resultId = resultId, first = first })
+		while #feed.mixes > DiscoveryFeed.MIX_COUNT do
+			table.remove(feed.mixes)
+		end
+	end
 end
 
 -- Adds an entry and returns it. Only real discoveries count for the top list.
@@ -82,8 +112,25 @@ function DiscoveryFeed.getTop(feed: Feed): { Top }
 end
 
 -- The plain table that is replicated to clients.
-function DiscoveryFeed.snapshot(feed: Feed): { recent: { Entry }, top: { Top } }
-	return { recent = table.clone(feed.recent), top = DiscoveryFeed.getTop(feed) }
+function DiscoveryFeed.snapshot(
+	feed: Feed,
+	total: number?
+): {
+	recent: { Entry },
+	top: { Top },
+	mixes: { Mix },
+	mixCount: number,
+	found: number,
+	total: number,
+}
+	return {
+		recent = table.clone(feed.recent),
+		top = DiscoveryFeed.getTop(feed),
+		mixes = table.clone(feed.mixes),
+		mixCount = feed.mixCount,
+		found = feed.foundCount,
+		total = total or 0,
+	}
 end
 
 -- Entries a client has not shown yet (seq > lastShown), oldest first, so it can show them

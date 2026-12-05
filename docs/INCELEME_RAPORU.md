@@ -150,3 +150,17 @@
 - 274 Lune testi geçti.
 - `scripts/analyze.sh` 0 ile çıktı.
 - Motor içi test 20/20 geçti; butiğe, aynaya ve içeriye yol var.
+
+## G12f – Billboard okunurluğu (harita-testci)
+Ekran 26×14 stud (624×336 px). Doğma noktasından 87 stud, kazandan yaklaşık 35 stud uzakta.
+
+| Bulgu | Önem | Durum |
+|---|---|---|
+| Uzun mix satırları 3 satıra bölünüp çok küçülüyordu | KRİTİK | Düzeltildi: sayfada 2 mix, her biri iki satır, kutu 0.34; adlar 12 karakterde "…" |
+| Sayaç satırı tek kutuda küçülüyordu | ÖNEMLİ | Düzeltildi: başlık "Bu sunucuda bugüne kadar", altında iki satır, tek büyük kutu |
+| Doğma noktasından son keşif satırları okunmuyordu | ÖNEMLİ | Düzeltildi: 2 satır, kutu 0.14, yazı en fazla 64 px |
+| 6 sn mix sayfası için kısaydı | ÖNEMLİ | Düzeltildi: sayfaya göre süre (mix 10, slogan 5, diğerleri 7 sn) |
+| Nadirlik rengindeki alt satırın kontrastı düşüktü | KÜÇÜK | Düzeltildi: yazı vurgu renginde, nadirlik rengi sadece çerçevede |
+| Eskimiş yorum | KÜÇÜK | Düzeltildi |
+
+Parlaklık G8 kurallarına uyuyor: LightInfluence 0, Brightness 1, ışık yok, yumuşak flaş.

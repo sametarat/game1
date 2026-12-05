@@ -286,6 +286,25 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
 - Developer Product: "Ingredient Pack" (içeriği sabit ve önceden belli, şansa dayalı değil). Artık "Malzeme Paketi".
 - Ücretsiz oyuncu her tarifi keşfedebilir; para sadece hızlandırır.
 
+## Dönen billboard (G12f)
+- **Sayfalar:** Pano kayarak sayfa değiştiriyor. Süreler okunabilsin diye sayfaya göre değişiyor: mixler 10 sn, keşif / en çok keşfeden / sayaç 7 sn, slogan 5 sn. Boş sayfa atlanıyor; slogan her zaman var.
+  1. Son ilk keşif (G10b görünümü ve son keşifler listesi).
+  2. Son 3 mix: "Ayşe: Kitten + Rocket = Astro Kitty".
+     - Gloop komik bir yüzle gösteriliyor ("Hay aksi!").
+     - İlk keşif ⭐ ve "YENİ!" ile işaretleniyor.
+     - Okunurluk için sayfada 2 mix, her biri iki satır ("A + B" / "= Sonuç"). Uzun adlar 12 karakterde "…" ile kısalıyor.
+     - Diğer sonuçlar kendi simgesiyle gösteriliyor.
+  3. "MIX ANYTHING!" ve sırayla değişen çağrılar ("30 gizli tarif seni bekliyor", "Kazana iki şey at!", "İlk bulan sen ol!").
+  4. Bu sunucudaki en çok keşfeden 3 kişi.
+  5. Sayaç: "Bu sunucuda bugüne kadar {n} mix, {k}/30 tarif bulundu".
+     - k, bu sunucuda herhangi birinin bulduğu farklı tariflerin sayısı.
+- **Öncelikli olaylar:** Yeni ilk keşif ve yumurta avı ("??? keşfedildi… arıyor!") döngüyü hemen kesiyor.
+  - Böylece bulan oyuncunun sinematiği (G10f) sırasında panoda görünüyorlar.
+  - Her olay en az 4 sn kalıyor. Kuyrukta en fazla 5 olay tutuluyor (eskiler düşüyor). Sonra döngü sürüyor.
+- **Veri ve dil:** Sunucu sadece olay verisi gönderiyor (ad, id, sayılar). Yazıları her istemci kendi dilinde kuruyor (`Shared.BillboardPages`).
+  - Oyuncu adları `DisplayName`, TextFilter'dan geçmiş hâliyle.
+  - Mix güncellemeleri saniyede en fazla 2 kez gidiyor; aradakiler birleşiyor.
+
 ## İlk yayın vitrini (G12e)
 - Robux ile sadece 8 ürün satılıyor: Galaxy'nin 5 parçası, Galaxy tam seti, Hızlı Kazan (Game Pass) ve Malzeme Paketi.
 - Her ürünün `active` alanı var. Rainbow ve Slime setleri `active = false`: butikte, mankenlerde ve karakter ekranında hiç görünmüyorlar ("yakında" yazısı da yok).

@@ -1,7 +1,7 @@
 # Motor içi harita testi raporu (G10l)
 
-- **Tarih:** 2026-12-05 18:30
-- **Test place sürümü:** 13
+- **Tarih:** 2026-12-05 18:37
+- **Test place sürümü:** 15
 - **Görev durumu:** COMPLETE
 - **Sonuç:** BAŞARILI
 
@@ -11,7 +11,7 @@
 |---|---|---|
 | Yol bulma: doğma noktasından 47 hedefe yol var ve ≤15 sn | ✅ | en uzak: yumurta Volcano #3 9.8 sn |
 | Butik: ≤ 150 parça, ayna + 3 manken | ✅ | 57 parça, ayna var, 3 manken |
-| Yol bulma: butik/ayna | ✅ | butik aynası önü 1.9 sn, butik içi (mankenler) 1.8 sn |
+| Yol bulma: butik/ayna | ✅ | butik aynası önü 1.5 sn, butik içi (mankenler) 1.8 sn |
 | Görüş: doğma noktasından kazan görünüyor | ✅ |  |
 | Görüş: sinematik kameradan kazan üstündeki sonuç | ✅ |  |
 | Görüş: sinematik kameradan billboard | ✅ |  |
@@ -28,13 +28,14 @@
 | Ada sınırı: zıplayarak çit aşılamıyor | ✅ |  |
 | Pet: PlushShark R15 test karakterinin yanında görünür, ≥3 stud, ≤5 stud uzakta ve takibe hazır | ✅ | 15 parça, 15 görünür, boyut 3.2, 3.4 stud, Pet |
 | Pet: PlushShark R6 test karakterinin yanında görünür, ≥3 stud, ≤5 stud uzakta ve takibe hazır | ✅ | 15 parça, 15 görünür, boyut 3.2, 3.4 stud, Pet |
+| Billboard: sayfalar dönüyor, yazılar boş değil | ✅ | Page_discovery: 12 yazı → Page_mixes: 3 yazı |
 
 ## Log
 
 ```
 [OK] Yol bulma: doğma noktasından 47 hedefe yol var ve ≤15 sn en uzak: yumurta Volcano #3 9.8 sn
 [OK] Butik: ≤ 150 parça, ayna + 3 manken 57 parça, ayna var, 3 manken
-[OK] Yol bulma: butik/ayna butik aynası önü 1.9 sn, butik içi (mankenler) 1.8 sn
+[OK] Yol bulma: butik/ayna butik aynası önü 1.5 sn, butik içi (mankenler) 1.8 sn
 [OK] Görüş: doğma noktasından kazan görünüyor 
 [OK] Görüş: sinematik kameradan kazan üstündeki sonuç 
 [OK] Görüş: sinematik kameradan billboard 
@@ -53,4 +54,7 @@
 [OK] Pet: PlushShark R15 test karakterinin yanında görünür, ≥3 stud, ≤5 stud uzakta ve takibe hazır 15 parça, 15 görünür, boyut 3.2, 3.4 stud, Pet
 [PetEquip] user 0 equipped PlushShark: model created (placeholder), parent Workspace.PetDummy, at 3.200000047683716, 4, 54, 15 parts, meshes: none
 [OK] Pet: PlushShark R6 test karakterinin yanında görünür, ≥3 stud, ≤5 stud uzakta ve takibe hazır 15 parça, 15 görünür, boyut 3.2, 3.4 stud, Pet
+[PetEquip] user 0 PlushShark follow check: model gone (unequipped or respawned)
+[PetEquip] user 0 PlushShark follow check: model gone (unequipped or respawned)
+[OK] Billboard: sayfalar dönüyor, yazılar boş değil Page_discovery: 12 yazı → Page_mixes: 3 yazı
 ```
