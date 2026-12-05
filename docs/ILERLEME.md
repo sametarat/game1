@@ -608,7 +608,7 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
   - Parça sayısı: yaklaşık 405 statik, malzemelerle yaklaşık 600; sınır 800.
 
 **Açık kalanlar**
-- **Motor testi hiç çalışmadı:** `~/.config/oyun1/roblox.env` içindeki universe ve test place ID'leri yer tutucu.
+- ~~Motor testi hiç çalışmadı~~ → 2026-12-05: ID'ler dolu, motor testi çalışıyor (18/18).
 - **Ses ID'leri:** `docs/SES.md` → `SoundCatalog` içinde kullanıcının seçmesi gerekiyor. Şimdilik bazı yerleşik test sesleri var, çoğu sessiz.
 - **İncelemede ertelenenler:**
   - Kopya `PendingEgg` tipi (luau-lsp sınırı).
@@ -616,3 +616,16 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
   - Gerçek parça sayısının motorda ölçülmesi.
 - **Henüz yapılmayanlar:** Butik/ayna; G10l yol testi bunu atlıyor.
 - **Kullanıcı kararı bekleyenler:** Malzeme temalarının yenilenmesi ve para kazanma kararları; bunlara dokunulmadı.
+
+## Üçüncü tur (2026-12-05)
+
+### G12a – Pet gelmiyor
+**Kök neden (tek cümle):** Kodla kurulan pet gerçek motorda R15 ve R6 karakterde oluşuyor, görünüyor ve takip için doğru kuruluyor (motor testi: 15/15 parça görünür, karaktere 3,1 stud); Studio'da görünmemesinin nedeni, place dosyasındaki `Assets.Models` şablonlarının kullanıcının ağında NetFail ile yüklenemeyen mesh'leri (7430071xxx) kullanması.
+
+- **Zincirin geri kalanı da sağlam:** Kart butonu `Equip` remote'unu çağırıyor; ilk pet kendiliğinden kuşanılıyor; yeniden doğunca tekrar takılıyor. PlushShark Common olduğu için yumurtaya girmiyor.
+- **Düzeltmeler:**
+  - Mesh yüklenemezse renkli küre ve isim etiketi çıkıyor (`Client.PetFallback`).
+  - Takip ve fizik kontrolü loglanıyor (`[PetEquip] ... follow check`).
+  - Rare veya Epic bir keşif yumurtaya girdiğinde mesaj artık "keşfin (pet bile olsa) içinde" diyor.
+- **Motor testi:** "Pet: PlushShark R15/R6 ... görünür ve takibe hazır" kontrolleri eklendi.
+- **Hâlâ açık:** Fizik bu testte adım atmadığı için takibin kendisi ancak Studio'daki `follow check` satırıyla kanıtlanabilir.

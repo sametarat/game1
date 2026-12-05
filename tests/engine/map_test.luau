@@ -59,22 +59,16 @@ do
 	-- Where a broken path stops: just outside the door, just inside it, then the counter.
 	local doorOut = MapLayout.SHOP_COUNTER_INSET + 3
 	local doorIn = MapLayout.SHOP_COUNTER_INSET - 2.5
-	table.insert(
-		targets,
-		{
-			name = "dükkân kapısı önü",
-			pos = Vector3.new(shop.X, floorY + 3, shop.Z) + toPlaza * doorOut,
-			ground = false,
-		}
-	)
-	table.insert(
-		targets,
-		{
-			name = "dükkân kapısı içi",
-			pos = Vector3.new(shop.X, floorY + 3, shop.Z) + toPlaza * doorIn,
-			ground = false,
-		}
-	)
+	table.insert(targets, {
+		name = "dükkân kapısı önü",
+		pos = Vector3.new(shop.X, floorY + 3, shop.Z) + toPlaza * doorOut,
+		ground = false,
+	})
+	table.insert(targets, {
+		name = "dükkân kapısı içi",
+		pos = Vector3.new(shop.X, floorY + 3, shop.Z) + toPlaza * doorIn,
+		ground = false,
+	})
 	table.insert(
 		targets,
 		{ name = "dükkân tezgâhı", pos = Vector3.new(shop.X, floorY + 3, shop.Z) + toPlaza * 2.5, ground = false }
@@ -246,6 +240,94 @@ check(
 	#lowSpots == 0,
 	if #lowSpots > 0 then #lowSpots .. "/72 yönde zıplama yüksekliğinde engel yok" else ""
 )
+
+------------------------------------------------------------------ 6) equipped pet (G12a)
+-- A test character (R15 and R6) stands on the spawn; EquipVisuals builds the pet beside it.
+-- Physics does not step here, so this proves the model is made, parented, placed, visible and
+-- set up to follow (unanchored, no collisions, AlignPosition to the root); the follow itself is
+-- proven in Studio by the [PetEquip] follow check log.
+do
+	local Players = game:GetService("Players")
+	local EquipVisuals = require(ServerScriptService.Server.EquipVisuals)
+	local Catalog = require(ReplicatedStorage.Shared.Catalog)
+	local petId = "PlushShark"
+	for _, rig in { Enum.HumanoidRigType.R15, Enum.HumanoidRigType.R6 } do
+		local label = "Pet: " .. petId .. " " .. rig.Name .. " test karakterinin yanında görünür ve takibe hazır"
+		local ok, good, detail = pcall(function()
+			local dummy = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), rig)
+			dummy.Name = "PetDummy"
+			dummy:PivotTo(CFrame.new(spawnPoint))
+			dummy.Parent = workspace
+			local fakePlayer = { Character = dummy, UserId = 0, Name = "PetDummy" }
+			EquipVisuals.apply(fakePlayer :: any, petId)
+			local model = dummy:FindFirstChild("EquippedVisual")
+			local rootPart = dummy:FindFirstChild("HumanoidRootPart")
+			local problems = {}
+			if not model then
+				dummy:Destroy()
+				return false, "model yok"
+			else
+				local parts, visible, anchored, colliding = 0, 0, 0, 0
+				for _, d in model:GetDescendants() do
+					if d:IsA("BasePart") then
+						parts += 1
+						if d.Transparency < 1 then
+							visible += 1
+						end
+						if d.Anchored then
+							anchored += 1
+						end
+						if d.CanCollide then
+							colliding += 1
+						end
+					end
+				end
+				local main = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+				local distance = if main and rootPart then (main.Position - rootPart.Position).Magnitude else math.huge
+				local align = main and main:FindFirstChildOfClass("AlignPosition")
+				if parts == 0 then
+					table.insert(problems, "parça yok")
+				end
+				if visible == 0 then
+					table.insert(problems, "görünür parça yok")
+				end
+				if distance > 6 then
+					table.insert(problems, string.format("karaktere %.1f stud uzak", distance))
+				end
+				if anchored > 0 then
+					table.insert(problems, anchored .. " parça sabit (takip edemez)")
+				end
+				if colliding > 0 then
+					table.insert(problems, colliding .. " parça çarpışıyor (iter)")
+				end
+				if not align or not align.Attachment1 or align.Attachment1.Parent ~= rootPart then
+					table.insert(problems, "AlignPosition köke bağlı değil")
+				end
+				if #problems == 0 then
+					table.insert(
+						problems,
+						string.format(
+							"%d parça, %d görünür, %.1f stud, %s",
+							parts,
+							visible,
+							distance,
+							Catalog.Results[petId].kind
+						)
+					)
+					dummy:Destroy()
+					return true, problems[1]
+				end
+			end
+			dummy:Destroy()
+			return false, table.concat(problems, "; ")
+		end)
+		if not ok then
+			check(label, false, "hata: " .. tostring(good))
+		else
+			check(label, good == true, tostring(detail))
+		end
+	end
+end
 
 root:Destroy()
 local failed = 0

@@ -1,7 +1,7 @@
 # Motor içi harita testi raporu (G10l)
 
-- **Tarih:** 2026-12-05 17:35
-- **Test place sürümü:** 5
+- **Tarih:** 2026-12-05 17:37
+- **Test place sürümü:** 6
 - **Görev durumu:** COMPLETE
 - **Sonuç:** BAŞARILI
 
@@ -25,6 +25,8 @@
 | Denetim: Lighting.Brightness ≤ 2.5, ExposureCompensation ≤ 0 | ✅ | Brightness 2.20 Exposure -0.15 |
 | Ada sınırı: kenara yürüyen bot çite takılıyor (72 yön) | ✅ |  |
 | Ada sınırı: zıplayarak çit aşılamıyor | ✅ |  |
+| Pet: PlushShark R15 test karakterinin yanında görünür ve takibe hazır | ✅ | 15 parça, 15 görünür, 3.1 stud, Pet |
+| Pet: PlushShark R6 test karakterinin yanında görünür ve takibe hazır | ✅ | 15 parça, 15 görünür, 3.1 stud, Pet |
 
 ## Log
 
@@ -45,4 +47,8 @@
 [OK] Denetim: Lighting.Brightness ≤ 2.5, ExposureCompensation ≤ 0 Brightness 2.20 Exposure -0.15
 [OK] Ada sınırı: kenara yürüyen bot çite takılıyor (72 yön) 
 [OK] Ada sınırı: zıplayarak çit aşılamıyor 
+[PetEquip] user 0 equipped PlushShark: model created (placeholder), parent Workspace.PetDummy, at 2.59999942779541, 6.099999904632568, 56.60000228881836, 15 parts, meshes: none
+[OK] Pet: PlushShark R15 test karakterinin yanında görünür ve takibe hazır 15 parça, 15 görünür, 3.1 stud, Pet
+[PetEquip] user 0 equipped PlushShark: model created (placeholder), parent Workspace.PetDummy, at 2.5999999046325684, 4.599999904632568, 56.599998474121094, 15 parts, meshes: none
+[OK] Pet: PlushShark R6 test karakterinin yanında görünür ve takibe hazır 15 parça, 15 görünür, 3.1 stud, Pet
 ```
