@@ -113,11 +113,12 @@ function TreeView.start(options: Options)
 		local t = tree
 		if stage == #CommunityTree.STAGES and t then
 			-- Fireworks over the star, one after another.
-			local top = t:GetPivot().Position + Vector3.new(0, CommunityTree.HEIGHT, 0)
+			-- Two thirds up: the star itself is above the default camera view from the plaza.
+			local top = t:GetPivot().Position + Vector3.new(0, CommunityTree.HEIGHT * 0.65, 0)
 			task.spawn(function()
 				for i = 1, FIREWORKS do
-					local spread = Vector3.new(math.random(-10, 10), math.random(0, 8), math.random(-10, 10))
-					Effects.mixBurst(FIREWORK_EFFECT, true, top + spread)
+					local spread = Vector3.new(math.random(-12, 12), math.random(-4, 10), math.random(-12, 12))
+					Effects.mixBurst(FIREWORK_EFFECT, false, top + spread)
 					if i == 1 then
 						Sfx.play("level.up")
 					end

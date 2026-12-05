@@ -24,6 +24,7 @@ export type ClientState = {
 	introSeen: boolean, -- first-visit tour already shown
 	secretSpots: { [string]: boolean }, -- Hidden Discovery Spots this player collected ("Pearl:3")
 	progress: Progress, -- G16 (PlayerData.progressState)
+	daily: { day: number, ready: boolean, wait: number }, -- daily gift (G18d): next row day, ready today, seconds to the next UTC day
 }
 
 export type Goal = { id: string, kind: string, param: string?, target: number, have: number }

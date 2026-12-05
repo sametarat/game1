@@ -155,6 +155,9 @@ MapLayout.PLAYER_SPAWN = { 0, 55 }
 MapLayout.PLAYER_SPAWN_HEIGHT = 3 -- character root height above the ground at the spawn
 -- Mix computer: on the plaza in front of the cauldron, facing the spawn.
 MapLayout.COMPUTER = { 0, 12 }
+-- Daily gift box (G18d) on the free plaza diagonal; hidden while Kar Dede gives the gift (winter).
+MapLayout.GIFT_BOX = { 7.8, -7.8 }
+MapLayout.GIFT_BOX_SIZE = 2.6
 -- Giant discovery billboard: a gate over the north path, facing the spawn and the cauldron.
 MapLayout.BILLBOARD = { 0, -32 }
 MapLayout.BILLBOARD_SIZE = { 26, 14 } -- width, height of the screen
@@ -215,6 +218,7 @@ function MapLayout.getObstacles(): { Footprint }
 	local list = MapLayout.getDecor()
 	add(list, "Cauldron", 0, 0, MapLayout.CAULDRON_RADIUS, true)
 	add(list, "Computer", MapLayout.COMPUTER[1], MapLayout.COMPUTER[2], 2.5, true)
+	add(list, "GiftBox", MapLayout.GIFT_BOX[1], MapLayout.GIFT_BOX[2], MapLayout.GIFT_BOX_SIZE * 0.75, true)
 	add(list, "PlayerSpawn", MapLayout.PLAYER_SPAWN[1], MapLayout.PLAYER_SPAWN[2], 5, false) -- 10x10 pad holding the spread
 	local bx, bz = MapLayout.BILLBOARD[1], MapLayout.BILLBOARD[2]
 	for _, side in { -1, 1 } do

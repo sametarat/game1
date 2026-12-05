@@ -12,6 +12,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local RateLimiter = require(ReplicatedStorage.Shared.RateLimiter)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Progression = require(ReplicatedStorage.Shared.Progression)
+local DailyGift = require(ReplicatedStorage.Shared.DailyGift)
 
 local Analytics = require(script.Parent.Analytics)
 local Billboard = require(script.Parent.Billboard)
@@ -19,6 +20,7 @@ local EggHunt = require(script.Parent.EggHunt)
 local CraftResult = require(script.Parent.CraftResult)
 local EggService = require(script.Parent.EggService)
 local TextFilter = require(script.Parent.TextFilter)
+local DailyGiftService = require(script.Parent.DailyGiftService)
 local DataService = require(script.Parent.DataService)
 local EquipVisuals = require(script.Parent.EquipVisuals)
 local Monetization = require(script.Parent.Monetization)
@@ -56,6 +58,7 @@ local NOTICE_CODES: { [string]: boolean } = {
 	LevelLocked = true,
 	UpgradeBought = true,
 	TreeGift = true, -- G18c: the community tree's star
+	AlreadyClaimed = true, -- G18d: today's daily gift was taken
 }
 
 local remotes: { [string]: RemoteEvent } = {}
@@ -508,6 +511,35 @@ local function onBuyUpgrade(player: Player, data: Data, kind: any)
 	sendState(player, data)
 end
 
+-- Today's daily gift (G18d): only next to the gift box or Kar Dede; once per UTC day.
+local function onClaimDaily(player: Player, data: Data)
+	local giver = DailyGiftService.giverPosition()
+	local character = player.Character
+	local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not giver or not rootPart then
+		return
+	end
+	local offset = rootPart.Position - giver
+	if Vector3.new(offset.X, 0, offset.Z).Magnitude > DailyGiftService.reach() + Config.RANGE_TOLERANCE then
+		notify(player, "TooFar")
+		return
+	end
+	local news = PlayerData.newNews()
+	local claim, err = PlayerData.claimDaily(data, news, DailyGift.dayOf(os.time()))
+	if not claim then
+		notify(player, err)
+		sendState(player, data)
+		return
+	end
+	print(("[Daily] user %d day %d (%s)"):format(player.UserId, claim.day, claim.kind))
+	settleProgress(player, data, news)
+	if claim.kind == "item" then
+		applyEquipVisual(player, data)
+	end
+	sendState(player, data)
+	remotes.DailyGift:FireClient(player, claim)
+end
+
 local function onSetReduceEffects(player: Player, data: Data, value: any)
 	PlayerData.setReduceEffects(data, value)
 	sendState(player, data) -- the button always shows what is saved
@@ -603,6 +635,7 @@ function GameService.start()
 	bind(Config.Remotes.SetReduceEffects, onSetReduceEffects)
 	bind(Config.Remotes.BoutiqueEvent, onBoutiqueEvent)
 	bind(Config.Remotes.BuyUpgrade, onBuyUpgrade)
+	bind(Config.Remotes.ClaimDaily, onClaimDaily)
 	Monetization.start({
 		onGranted = function(player: Player, key: string)
 			local data = DataService.getData(player)

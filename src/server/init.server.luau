@@ -2,6 +2,7 @@
 -- Server entry point. Order matters: remotes and world exist before player data starts loading.
 
 local AssetAudit = require(script.AssetAudit)
+local DailyGiftService = require(script.DailyGiftService)
 local DataService = require(script.DataService)
 local EventService = require(script.EventService)
 local GameService = require(script.GameService)
@@ -21,6 +22,7 @@ SecretService.start(World.getRoot())
 EventService.start(World.getRoot()) -- timed events (G18a): attributes + MixWorld.Events
 WinterDecor.start(World.getRoot()) -- Winter Mix look (G18b), only while the event is on
 TreeService.start(World.getRoot()) -- the giant community tree (G18c)
+DailyGiftService.start(World.getRoot()) -- gift box, or Kar Dede in winter (G18d)
 -- The loading screen (ReplicatedFirst) waits for this before preloading the map.
 World.getRoot():SetAttribute("Ready", true)
 SpawnService.start()

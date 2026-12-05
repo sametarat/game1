@@ -16,6 +16,9 @@ local Inventory: typeof(require(game.ReplicatedStorage.Shared.Inventory)) = if s
 local SoundCatalog: typeof(require(game.ReplicatedStorage.Shared.SoundCatalog)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.SoundCatalog)
 	else (require :: any)("../shared/SoundCatalog")
+local DailyGift: typeof(require(game.ReplicatedStorage.Shared.DailyGift)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.DailyGift)
+	else (require :: any)("../shared/DailyGift")
 local SecretSpots: typeof(require(game.ReplicatedStorage.Shared.SecretSpots)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.SecretSpots)
 	else (require :: any)("../shared/SecretSpots")
@@ -103,6 +106,7 @@ export type Data = {
 	pendingEgg: PendingEgg?, -- a Rare/Epic discovery waiting to be found and broken
 	introSeen: boolean, -- the first-visit curiosity tour has been shown (Shared.IntroTour)
 	secretSpots: { [string]: boolean }, -- Hidden Discovery Spots collected ("Pearl:3" -> true)
+	daily: { last: number, streak: number, weeks: number }, -- daily gift row (G18d, Shared.DailyGift)
 	progress: Progress,
 }
 
@@ -140,6 +144,7 @@ function PlayerData.newTemplate(): Data
 		volumes = SoundCatalog.sanitizeVolumes(nil),
 		introSeen = false,
 		secretSpots = {},
+		daily = DailyGift.new(),
 		progress = PlayerData.newProgress(),
 	}
 end
@@ -317,6 +322,7 @@ function PlayerData.sanitize(data: Data)
 	data.volumes = SoundCatalog.sanitizeVolumes(data.volumes)
 	data.introSeen = data.introSeen == true
 	data.secretSpots = SecretSpots.sanitize(data.secretSpots)
+	data.daily = DailyGift.sanitize(data.daily)
 
 	-- A pending egg must still point at a real recipe that is not discovered yet.
 	local egg = data.pendingEgg
@@ -772,6 +778,7 @@ function PlayerData.achievementProgress(data: Data): { [string]: { have: number,
 		AllRecipes = { have = recipesHave, need = RecipeBook.getRecipeCount() },
 		AllEpics = { have = epicsHave, need = epicsNeed },
 		EggHunter = { have = data.stats.eggsBroken, need = Products.ACHIEVEMENTS.EggHunter.eggs },
+		DailyWeek = { have = DailyGift.weekProgress(data.daily), need = Products.ACHIEVEMENTS.DailyWeek.days },
 	}
 end
 
@@ -872,6 +879,47 @@ function PlayerData.grantGift(data: Data, news: ProgressNews, coins: number, xp:
 		news.coins += math.floor(coins)
 	end
 	addXp(data, news, math.floor(xp))
+end
+
+export type DailyClaim = { day: number, kind: string, amount: number?, item: string? }
+
+-- Claims today's daily gift (G18d). `today` is the UTC day number of the server clock. Returns
+-- what was given (coins/XP go through `news`), or nil and an error code ("AlreadyClaimed").
+function PlayerData.claimDaily(data: Data, news: ProgressNews, today: number): (DailyClaim?, string?)
+	local day, err = DailyGift.claim(data.daily, today)
+	if not day then
+		return nil, err
+	end
+	local reward = DailyGift.REWARDS[day]
+	if reward.kind == "coins" then
+		PlayerData.grantGift(data, news, reward.amount or 0, 0)
+		return { day = day, kind = "coins", amount = reward.amount }, nil
+	elseif reward.kind == "xp" then
+		PlayerData.grantGift(data, news, 0, reward.amount or 0)
+		return { day = day, kind = "xp", amount = reward.amount }, nil
+	elseif reward.kind == "pack" then
+		-- Like the Ingredient Pack: what does not fit waits in the stash.
+		for _, id in Catalog.allIngredients() do
+			if Catalog.isShopIngredient(id) then
+				table.insert(data.stash, id)
+			end
+		end
+		PlayerData.drainStash(data)
+		return { day = day, kind = "pack" }, nil
+	end
+	local item = reward.item :: string
+	if data.owned[item] then
+		PlayerData.grantGift(data, news, reward.fallbackCoins or 0, 0)
+		return { day = day, kind = "coins", amount = reward.fallbackCoins }, nil
+	end
+	data.owned[item] = true
+	return { day = day, kind = "item", item = item }, nil
+end
+
+-- The daily gift for the client: the next row day, whether it is ready, seconds to the next day.
+function PlayerData.dailyState(data: Data, now: number): { day: number, ready: boolean, wait: number }
+	local day, ready = DailyGift.next(data.daily, DailyGift.dayOf(now))
+	return { day = day, ready = ready, wait = DailyGift.secondsToNextDay(now) }
 end
 
 -- Opens the zones the discovery count now reaches (counting "unlock" goals), drops goals that
@@ -1000,6 +1048,7 @@ function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 		introSeen = data.introSeen,
 		secretSpots = table.clone(data.secretSpots),
 		progress = PlayerData.progressState(data),
+		daily = PlayerData.dailyState(data, os.time()),
 	}
 end
 

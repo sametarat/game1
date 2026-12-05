@@ -12,7 +12,9 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local MapBuilder = require(ServerScriptService.Server.MapBuilder)
 local CommunityTree = require(ReplicatedStorage.Shared.CommunityTree)
+local KarDede = require(ServerScriptService.Server.KarDede)
 local WinterDecor = require(ServerScriptService.Server.WinterDecor)
+local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
 local WinterTree = require(ServerScriptService.Server.WinterTree)
 
 local WALK_SPEED = 16 -- Roblox default Humanoid.WalkSpeed
@@ -38,6 +40,7 @@ winterFolder.Parent = root:FindFirstChild("Events") or root
 WinterDecor.build(root, winterFolder)
 local winterTree = WinterTree.build(winterFolder, WinterTree.groundY(root))
 winterTree.setStage(#CommunityTree.STAGES)
+local karDede = KarDede.build(winterFolder, MapLayout.PLAZA_HEIGHT) -- (G18d) on the plaza edge
 task.wait(1) -- let the navigation mesh catch up with the new geometry
 
 local floorY = MapLayout.ZONE_FLOOR_TOP
@@ -84,6 +87,19 @@ do
 		targets,
 		{ name = "dükkân tezgâhı", pos = Vector3.new(shop.X, floorY + 3, shop.Z) + toPlaza * 2.5, ground = false }
 	)
+	-- Daily gift (G18d): the plaza gift box and Kar Dede, from the plaza side.
+	table.insert(targets, {
+		name = "Hediye kutusu",
+		pos = Vector3.new(MapLayout.GIFT_BOX[1] - 3, MapLayout.PLAZA_HEIGHT + 3, MapLayout.GIFT_BOX[2] + 3),
+		ground = false,
+	})
+	local kx, kz = WinterLook.KAR_DEDE[1], WinterLook.KAR_DEDE[2]
+	local toPlaza = Vector3.new(-kx, 0, -kz).Unit
+	table.insert(targets, {
+		name = "Kar Dede önü",
+		pos = Vector3.new(kx, MapLayout.PLAZA_HEIGHT + 3, kz) + toPlaza * (WinterLook.KAR_DEDE_RADIUS + 3),
+		ground = false,
+	})
 	-- In front of the giant tree, on the plaza side (G18c).
 	local tx, tz, tr = CommunityTree.footprint()
 	local toCentre = Vector3.new(-tx, 0, -tz).Unit
@@ -224,7 +240,7 @@ do
 		end
 	end
 	for _, d in winterFolder:GetDescendants() do
-		if d:IsA("BasePart") and not d:IsDescendantOf(winterTree.model) then
+		if d:IsA("BasePart") and not d:IsDescendantOf(winterTree.model) and not d:IsDescendantOf(karDede) then
 			winterParts += 1
 		end
 	end
@@ -234,6 +250,54 @@ do
 		treeParts .. " parça"
 	)
 	check("Kış: kar dekoru parça bütçesi ≤ 45", winterParts <= 45, winterParts .. " parça")
+	local karParts = 0
+	for _, d in karDede:GetDescendants() do
+		if d:IsA("BasePart") then
+			karParts += 1
+		end
+	end
+	check("Kış: Kar Dede parça bütçesi ≤ 20", karParts <= 20, karParts .. " parça")
+end
+-- Every winter Beam ends where it belongs: light strings on an awning edge, the tree's lights
+-- and garland around the tree (an attachment placed before its parent lands far away).
+do
+	local stripes = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and (d.Name == "ShopAwning" or d.Name == "Awning") then
+			table.insert(stripes, d)
+		end
+	end
+	local tx, tz, tr = CommunityTree.footprint()
+	local treeBase = winterTree.model:GetPivot().Position.Y - CommunityTree.TRUNK_HEIGHT / 2
+	local wrong = {}
+	for _, beam in winterFolder:GetDescendants() do
+		if beam:IsA("Beam") and beam.Attachment0 and beam.Attachment1 then
+			for _, att in { beam.Attachment0, beam.Attachment1 } do
+				local p = att.WorldPosition
+				local ok
+				if beam:IsDescendantOf(winterTree.model) then
+					local flat = Vector2.new(p.X - tx, p.Z - tz).Magnitude
+					ok = flat <= tr + 1 and p.Y >= treeBase and p.Y <= treeBase + CommunityTree.HEIGHT
+				else
+					ok = false
+					for _, s in stripes do
+						if (s.Position - p).Magnitude <= math.max(s.Size.X, s.Size.Z) + 1 then
+							ok = true
+							break
+						end
+					end
+				end
+				if not ok then
+					table.insert(wrong, string.format("%s (%.0f, %.0f, %.0f)", beam.Parent.Name, p.X, p.Y, p.Z))
+				end
+			end
+		end
+	end
+	check(
+		"Kış: ışık zinciri ve ağaç ışıkları yerinde",
+		#wrong == 0,
+		table.concat(wrong, ", ", 1, math.min(#wrong, 6))
+	)
 end
 
 ------------------------------------------------------------------ 3) falling / stuck

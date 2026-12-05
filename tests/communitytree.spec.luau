@@ -88,8 +88,15 @@ return T.describe("Community tree (G18c)", function()
 			T.expectTrue(segDist(x, z, l[1], l[2], l[3], l[4]) > r + 2, "blocks a sight line")
 		end
 		T.expectTrue(CommunityTree.partCount() <= CommunityTree.MAX_PARTS)
+		-- Tiers touch each other, the first starts above a child's head, the star sits on the top.
+		for i = 2, #CommunityTree.TIERS do
+			T.expectEqual(CommunityTree.TIERS[i].y, CommunityTree.TIERS[i - 1].y + CommunityTree.TIER_HEIGHT)
+		end
+		T.expectTrue(CommunityTree.TIERS[1].y >= 8)
+		T.expectTrue(CommunityTree.TRUNK_HEIGHT > CommunityTree.TIERS[1].y)
 		local top = CommunityTree.TIERS[#CommunityTree.TIERS]
-		T.expectTrue(top.y + 7 < CommunityTree.HEIGHT, "star above the top tier")
+		local starBottom = CommunityTree.HEIGHT - 3.5 - 2 * math.sqrt(2)
+		T.expectTrue(starBottom <= top.y + CommunityTree.TIER_HEIGHT, "the star floats")
 		T.expectTrue(CommunityTree.HEIGHT >= 60 and CommunityTree.HEIGHT <= 70)
 	end)
 end)

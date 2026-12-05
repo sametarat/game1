@@ -52,6 +52,7 @@ Products.ACHIEVEMENTS = {
 	AllRecipes = { item = "ExplorerCrown" }, -- every recipe in the book
 	AllEpics = { item = "EpicAura" }, -- every Epic result
 	EggHunter = { item = "EggHunterTrail", eggs = 10 }, -- break 10 Mystery Eggs
+	DailyWeek = { item = "CozyCap", days = 7 }, -- daily gift: 7 days in a row (G18d, Shared.DailyGift)
 }
 
 local items: { Item } = {}
@@ -112,6 +113,7 @@ end
 earned("ExplorerCrown", "Hat", "AllRecipes", { { 255, 200, 60 }, { 120, 220, 255 } }, "crown")
 earned("EpicAura", "Aura", "AllEpics", { { 200, 120, 255 }, { 255, 200, 255 } }, "glow")
 earned("EggHunterTrail", "Trail", "EggHunter", { { 255, 240, 200 }, { 255, 170, 90 } }, "drips")
+earned("CozyCap", "Hat", "DailyWeek", { { 255, 107, 107 }, { 245, 245, 255 } }, "cap")
 
 -- All wearable boutique items, in boutique order (sets, then coin items, then achievements).
 Products.Items = items

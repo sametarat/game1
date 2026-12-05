@@ -44,17 +44,17 @@ end
 
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- a cylinder's axis is X; stand it up
 
--- A string of coloured bulbs around a tier: two half-circle Beams (front and back).
-local function ring(holder: BasePart, radius: number, y: number, colors: { Color3 }, width: number): { Beam }
+-- A string of coloured bulbs around the trunk at `centre` (world): two half-circle Beams.
+local function ring(holder: BasePart, centre: Vector3, radius: number, colors: { Color3 }, width: number): { Beam }
 	local beams = {}
-	local origin = holder.Position
 	for _, side in { 1, -1 } do
+		-- Parent first: WorldPosition on an unparented attachment is stored as a local offset.
 		local a0 = Instance.new("Attachment")
-		a0.WorldPosition = origin + Vector3.new(-radius, y, 0)
 		a0.Parent = holder
+		a0.WorldPosition = centre + Vector3.new(-radius, 0, 0)
 		local a1 = Instance.new("Attachment")
-		a1.WorldPosition = origin + Vector3.new(radius, y, 0)
 		a1.Parent = holder
+		a1.WorldPosition = centre + Vector3.new(radius, 0, 0)
 		-- Control points 4/3 r out to one side make a near half circle.
 		a0.WorldAxis = Vector3.new(0, 0, side)
 		a1.WorldAxis = Vector3.new(0, 0, side)
@@ -94,8 +94,8 @@ function WinterTree.build(parent: Instance, groundY: number): Tree
 	local trunk = part(model, {
 		Name = "Trunk",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(7, CommunityTree.TRUNK_RADIUS * 2, CommunityTree.TRUNK_RADIUS * 2),
-		CFrame = CFrame.new(base + Vector3.new(0, 3.5, 0)) * UPRIGHT,
+		Size = Vector3.new(CommunityTree.TRUNK_HEIGHT, CommunityTree.TRUNK_RADIUS * 2, CommunityTree.TRUNK_RADIUS * 2),
+		CFrame = CFrame.new(base + Vector3.new(0, CommunityTree.TRUNK_HEIGHT / 2, 0)) * UPRIGHT,
 		Color = Color3.fromRGB(120, 80, 50),
 		Material = Enum.Material.Wood,
 		CanCollide = true,
@@ -125,11 +125,11 @@ function WinterTree.build(parent: Instance, groundY: number): Tree
 		table.insert(tiers, wide)
 		-- Lights just under the tier's rim (relative to the trunk's base point).
 		local holder = trunk
-		for _, b in ring(holder, t.radius + 0.25, t.y - 3.5 + 0.2, ORNAMENT_COLORS, 0.45) do
+		for _, b in ring(holder, base + Vector3.new(0, t.y + 0.2, 0), t.radius + 0.25, ORNAMENT_COLORS, 0.45) do
 			table.insert(lights, b)
 		end
 		-- Garland: a gold rope halfway up each tier's narrow part.
-		for _, b in ring(holder, t.radius * 0.65 + 0.2, t.y - 3.5 + 4.5, { GOLD }, 0.6) do
+		for _, b in ring(holder, base + Vector3.new(0, t.y + 5.5, 0), t.radius * 0.65 + 0.2, { GOLD }, 0.6) do
 			table.insert(garland, b)
 		end
 		-- Ornaments around the rim, spread evenly over the tiers.
@@ -141,13 +141,13 @@ function WinterTree.build(parent: Instance, groundY: number): Tree
 			count += 1
 			local angle = math.rad(k * 360 / per + i * 23)
 			local at = base
-				+ Vector3.new(math.cos(angle) * (t.radius + 0.1), t.y + 0.2, math.sin(angle) * (t.radius + 0.1))
+				+ Vector3.new(math.cos(angle) * (t.radius + 0.3), t.y + 1.6, math.sin(angle) * (t.radius + 0.3))
 			table.insert(
 				ornaments,
 				part(model, {
 					Name = "Ornament",
 					Shape = Enum.PartType.Ball,
-					Size = Vector3.new(1.3, 1.3, 1.3),
+					Size = Vector3.new(2, 2, 2), -- big enough to read from the plaza
 					Position = at,
 					Color = ORNAMENT_COLORS[count % #ORNAMENT_COLORS + 1],
 					Reflectance = 0.15,
@@ -158,7 +158,7 @@ function WinterTree.build(parent: Instance, groundY: number): Tree
 	end
 
 	-- The star: two crossed gold diamonds and a glowing (Neon) centre.
-	local starY = CommunityTree.HEIGHT - 3
+	local starY = CommunityTree.HEIGHT - 3.5 -- the diamonds touch the top tier
 	local star: { BasePart } = {}
 	for _, yaw in { 0, 90 } do
 		table.insert(
@@ -189,7 +189,7 @@ function WinterTree.build(parent: Instance, groundY: number): Tree
 	local starLight = Instance.new("PointLight")
 	starLight.Color = GOLD
 	starLight.Brightness = 2
-	starLight.Range = 24
+	starLight.Range = 22 -- G8 (GORSEL.md): Range <= 22
 	starLight.Enabled = false
 	starLight.Parent = starCore
 

@@ -73,6 +73,7 @@ Config.Remotes = {
 	SetReduceEffects = "SetReduceEffects", -- (boolean) settings panel
 	BoutiqueEvent = "BoutiqueEvent", -- (stepName, itemId?) analytics only: opened / tried / purchase started
 	BuyUpgrade = "BuyUpgrade", -- (kind) next tier of a cauldron upgrade for coins (G16)
+	ClaimDaily = "ClaimDaily", -- () take today's daily gift at the gift box / Kar Dede (G18d)
 	-- server -> client
 	StateUpdate = "StateUpdate",
 	BrewStarted = "BrewStarted", -- {a, b, seconds} so the client can play the mixing show
@@ -83,6 +84,7 @@ Config.Remotes = {
 	Notice = "Notice", -- short feedback for one player ("Inventory full!")
 	SecretFound = "SecretFound", -- {elementId, first, position} after a Hidden Discovery Spot pickup
 	Progress = "Progress", -- PlayerData.ProgressNews: level ups, zones opened, goals done (G16)
+	DailyGift = "DailyGift", -- PlayerData.DailyClaim: what today's gift was (the box opening show)
 }
 
 -- Rate limits per player per remote: burst capacity and refill tokens per second.
@@ -101,6 +103,7 @@ Config.RateLimits = {
 	SetReduceEffects = { capacity = 3, refillPerSecond = 1 },
 	BoutiqueEvent = { capacity = 6, refillPerSecond = 2 },
 	BuyUpgrade = { capacity = 2, refillPerSecond = 0.5 },
+	ClaimDaily = { capacity = 2, refillPerSecond = 0.2 },
 }
 
 return Config

@@ -36,6 +36,7 @@ local Sfx = require(script.Sfx)
 local SoundMixer = require(ReplicatedStorage.Shared.SoundMixer)
 local Ui = require(script.Ui)
 local SkyController = require(script.SkyController)
+local DailyGiftView = require(script.DailyGiftView)
 local TreeView = require(script.TreeView)
 local WinterView = require(script.WinterView)
 
@@ -203,6 +204,19 @@ boutique = BoutiqueView.create({
 		hud.notice(text)
 	end,
 })
+
+-- Daily gift (G18d): prompt at the gift box / Kar Dede, the 7-day panel, the opening show.
+local dailyGift = DailyGiftView.create({
+	world = world,
+	claim = function()
+		remote(R.ClaimDaily):FireServer()
+	end,
+	closeOtherPanels = function()
+		hud.closePanels()
+		boutique.closeAll()
+	end,
+})
+remote(R.DailyGift).OnClientEvent:Connect(dailyGift.showClaim)
 
 ------------------------------------------------------------------ the mixing show
 local showId = 0
@@ -477,6 +491,7 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	end
 	hud.setState(state)
 	boutique.setState(state)
+	dailyGift.setState(if type(state.daily) == "table" then state.daily else nil)
 	if type(state.progress) == "table" then
 		progressView.setState(state)
 		ZoneGatesView.setState(state.progress.unlockedZones, state.progress.discoveries)

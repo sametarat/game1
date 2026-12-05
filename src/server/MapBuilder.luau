@@ -1211,6 +1211,43 @@ end
 -- Mix Computer (G10f): a cute wizard-science console in front of the cauldron, facing the
 -- spawn, wired to the cauldron with two pipes. The "MixComputer" part is what the client prompt
 -- and the server distance check use. A "MixComputer" Studio model replaces the look.
+-- The daily gift box (G18d): a ribboned present on the plaza. The model carries DailyGiver;
+-- each client puts its "Get your gift" prompt on it. Server.DailyGiftService hides it while
+-- Kar Dede gives the gift (Winter Mix).
+local function buildGiftBox(root: Instance)
+	local x, z = MapLayout.GIFT_BOX[1], MapLayout.GIFT_BOX[2]
+	local size = MapLayout.GIFT_BOX_SIZE
+	local model = Instance.new("Model")
+	model.Name = "GiftBox"
+	model:SetAttribute("DailyGiver", true)
+	local base = CFrame.new(x, MapLayout.PLAZA_HEIGHT + size / 2, z) * CFrame.Angles(0, math.rad(30), 0)
+	local box = part(model, {
+		Name = "Box",
+		Size = Vector3.new(size, size, size),
+		CFrame = base,
+		Color = Color3.fromRGB(255, 143, 199),
+	})
+	model.PrimaryPart = box
+	for _, yaw in { 0, 90 } do
+		part(model, {
+			Name = "Ribbon",
+			Size = Vector3.new(size + 0.12, size + 0.12, 0.5),
+			CFrame = base * CFrame.Angles(0, math.rad(yaw), 0),
+			Color = Color3.fromRGB(255, 200, 61),
+			CanCollide = false,
+		})
+	end
+	part(model, {
+		Name = "Bow",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(1.4, 0.8, 1.4),
+		CFrame = base * CFrame.new(0, size / 2 + 0.3, 0),
+		Color = Color3.fromRGB(255, 200, 61),
+		CanCollide = false,
+	})
+	model.Parent = root
+end
+
 local function buildComputer(root: Instance): Part
 	local top = MapLayout.PLAZA_HEIGHT
 	local cx, cz = MapLayout.COMPUTER[1], MapLayout.COMPUTER[2]
@@ -1587,6 +1624,7 @@ function MapBuilder.build(): BuiltMap
 	buildBoutique(root)
 	local billboardScreen = buildBillboard(root)
 	local computer = buildComputer(root)
+	buildGiftBox(root)
 	buildSkyLandmarks(root)
 	buildPlayerSpawn(root, cauldronPosition)
 	buildCloudSteps(root)

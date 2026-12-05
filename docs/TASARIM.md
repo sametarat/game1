@@ -634,12 +634,12 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
 - **Kapanış:** Etkinlik bitince ona özel her şey kendiliğinden kalkar: kar, ağaç, Kar Dede, kar yığınları, ödül yolu. Kazanılan keşifler, ödüller ve kozmetikler kalır. Geri sayım gerçek bitiş zamanını gösterir; sahte aciliyet yok.
 - **Kış Mix:** 2026-12-19 00:00 UTC ile 2027-01-07 00:00 UTC arası.
   - **Görünüm (G18b):** Sayılar `Shared.WinterLook` içinde, testli.
-    - **Sunucu (`Server.WinterDecor`, etkinlik klasörüne):** Ada ve adacıkların çimi kara döner; etkinlik bitince geri gelir. Market ve butik çatılarına, kenar ağaçlarına kar kapağı. Kazanın çaprazlarında, ona bakan 3 küçük kardan adam (yollardan ve diğer nesnelerden uzak). Tentelerde ışık zinciri: tek Beam, parça değil.
-    - **İstemci (`Client.WinterView`):** Kameranın üstünde hafif kar yağıyor. Masaüstünde 60, telefonda 30, "Efektleri azalt" açıkken 12 tanecik/sn. Yükseklerde soluk kutup ışığı şeritleri var.
+    - **Sunucu (`Server.WinterDecor`, etkinlik klasörüne):** Ada ve adacıkların çimi kara döner; etkinlik bitince geri gelir. Market ve butik çatılarına, kenar ağaçlarına kar kapağı. Kazanın çaprazlarında, dışa (gelen oyuncuya) bakan 3 küçük kardan adam (yollardan ve diğer nesnelerden uzak). Tentelerde ışık zinciri: tek Beam, parça değil.
+    - **İstemci (`Client.WinterView`):** Kameranın üstünde hafif kar yağıyor. Masaüstünde 60, telefonda 40, "Efektleri azalt" açıkken 12 tanecik/sn. Yükseklerde soluk kutup ışığı şeritleri var.
     - **Gökyüzü:** Meydan teması pembe-mor kış akşamına dönüyor (`ZoneSky.WinterPlaza`, saat 17.2, G8 sınırları içinde). Bölge temaları değişmiyor.
     - **Bütçe:** en fazla 45 parça; neon parça yok.
   - **Dev Yılbaşı Ağacı (G18c):** Kod `Shared.CommunityTree` (saf, testli), `Server.WinterTree` (model) ve `Server.TreeService` (sayaç).
-    - **Yer ve boyut:** (35, −19), doğma noktasından bakınca kazanın sağ arkasında. 64 stud boyunda, 6 katman, 42 parça.
+    - **Yer ve boyut:** (35, −19), doğma noktasından bakınca kazanın sağ arkasında. 62 stud boyunda, 6 katman, 42 parça. İlk dal katı 8 stud'da başlıyor, katlar birbirine değiyor, yıldız tepeye oturuyor.
     - **Neden meydanın dışında:** Meydan (r=22) dev bir ağaç için dar. Bu nokta bütün yollardan, bölgelerden, dekordan, kardan adamlardan ve görüş hatlarından (doğma→kazan, doğma→billboard, sinematik kamera, bilgisayar→kazan) uzak. Lune testi ve motor testi bunu doğruluyor.
     - **Katılık:** Sadece gövde ve hediye kutuları katı; dallara tırmanılamıyor.
     - **Topluluk hedefi:** Aşamalar süssüz → ışıklar → süsler → girlanda → yıldız; %0/25/50/75/100'de açılıyor.
@@ -655,6 +655,12 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
 - **Kurallar:** Ücretli şans yok. Topluluk ödülleri o anda sunucuda olan herkese gider. Her sayaç sunucuda tutulur ve hız sınırlıdır.
 
 ## Büyüme (G18g)
+- **Günlük hediye (G18d, kod):** `Shared.DailyGift` saf ve testli; kayıtta `data.daily = {last, streak, weeks}`. Gün, sunucu saatine göre UTC.
+  - **Ödüller:** 1. gün 50 coin, 2. gün 80 coin, 3. gün her malzemeden 1 (Malzeme Paketi gibi; sığmayan stash'e gider), 4. gün 120 coin, 5. gün 60 XP, 6. gün 150 coin, 7. gün Sıcak Bere. Bere zaten varsa 250 coin.
+  - **Bere:** Butikte başarı ürünü olarak görünüyor ("Günlük hediyeyi 7 gün üst üste al").
+  - **Alış:** `ClaimDaily` remote'u. Sunucu mesafeyi (kutu ya da Kar Dede) ve günü kontrol ediyor, hız sınırı var.
+  - **Panel:** 7 gün baştan görünüyor. Sonraki hediyeye kalan gerçek süre yazıyor. Açılış gösterisinde kutu sallanıyor, kapak uçuyor, ödül yükseliyor.
+  - **Kim veriyor:** Meydandaki hediye kutusu (7.8, −7.8). Kışta kutu kalkıyor ve hediyeyi Kar Dede veriyor (21, −11): 25 stud, el sallıyor, 16 parça.
 - **Günlük hediye:** Art arda giriş günleri 1–7, içerikleri sabit ve önceden görünür. Gün kaçırılırsa seri başa döner ama hiçbir şey kaybedilmez. Kışta hediyeyi Kar Dede verir, etkinlik dışında meydandaki hediye kutusu.
 - **Arkadaş daveti:** `SocialService:PromptGameInvite`; desteklenmiyorsa düğme gizlenir. Arkadaşla aynı sunucuda oynayınca ikisine de küçük XP bonusu verilir (saatte bir).
 - **Politika kontrolü:** `PolicyService` okunamazsa oyuncu kısıtlı sayılır (güvenli taraf). Kısıtlı oyuncuda satış düğmeleri ve sosyal bağlantılar gizlenir.

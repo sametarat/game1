@@ -46,7 +46,7 @@ local function build(): Folder
 	snow.Texture = SNOW_TEXTURE
 	snow.Color = ColorSequence.new(Color3.new(1, 1, 1))
 	snow.LightEmission = 0.3
-	snow.Size = NumberSequence.new(0.22)
+	snow.Size = NumberSequence.new(0.32)
 	snow.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
 		NumberSequenceKeypoint.new(0.1, 0.15),
@@ -95,11 +95,13 @@ local function build(): Folder
 	sky.Parent = folder
 	for i = 1, a.bands do
 		local z = -60 + (i - 1) * 40
+		-- The attachments' X axis points up, so the curve makes the ribbon wave up and down.
+		local UP = CFrame.Angles(0, 0, math.rad(90))
 		local a0 = Instance.new("Attachment")
-		a0.Position = Vector3.new(-a.length / 2, (i - 1) * 8, z)
+		a0.CFrame = CFrame.new(-a.length / 2, (i - 1) * 8, z) * UP
 		a0.Parent = sky
 		local a1 = Instance.new("Attachment")
-		a1.Position = Vector3.new(a.length / 2, (i - 1) * 8 + 10, z + 20)
+		a1.CFrame = CFrame.new(a.length / 2, (i - 1) * 8 + 10, z + 20) * UP
 		a1.Parent = sky
 		local beam = Instance.new("Beam")
 		beam.Attachment0 = a0

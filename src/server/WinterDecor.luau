@@ -6,6 +6,7 @@
 -- colour is put back here.
 
 local EventService = require(script.Parent.EventService)
+local Shapes3D = require(game:GetService("ReplicatedStorage").Shared.Shapes3D)
 local WinterLook = require(game:GetService("ReplicatedStorage").Shared.WinterLook)
 
 local WinterDecor = {}
@@ -71,6 +72,16 @@ local function snowman(folder: Instance, spot: WinterLook.Spot, groundY: number)
 		Color = Color3.fromRGB(255, 107, 107),
 		Material = Enum.Material.Fabric,
 	})
+	for _, side in { -1, 1 } do
+		part(model, {
+			Name = "Eye",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(0.25, 0.25, 0.25),
+			CFrame = base * CFrame.new(side * 0.3, 4.85, -0.72),
+			Color = Color3.fromRGB(20, 11, 51),
+			Material = Enum.Material.SmoothPlastic,
+		})
+	end
 	part(model, {
 		Name = "Nose",
 		Shape = Enum.PartType.Cylinder,
@@ -109,28 +120,22 @@ local function roofCap(folder: Instance, roof: BasePart)
 	})
 end
 
--- A light string along the outer (lowest) edge of an awning row: one Beam with coloured bulbs.
-local function lightString(folder: Instance, stripes: { BasePart })
-	local corners: { Vector3 } = {}
-	for _, s in stripes do
-		for _, sx in { -1, 1 } do
-			for _, sz in { -1, 1 } do
-				table.insert(
-					corners,
-					(s.CFrame * CFrame.new(sx * s.Size.X / 2, -s.Size.Y / 2, sz * s.Size.Z / 2)).Position
-				)
-			end
-		end
-	end
-	local lowest = math.huge
-	for _, c in corners do
-		lowest = math.min(lowest, c.Y)
+-- A light string along the outer edge of an awning row (the side away from the building's
+-- `centre`; awnings slope up or down depending on the building): one Beam with coloured bulbs.
+local function lightString(folder: Instance, stripes: { BasePart }, centre: Vector3)
+	local function away(v: Vector3): number
+		return Vector2.new(v.X - centre.X, v.Z - centre.Z).Magnitude
 	end
 	local edge: { Vector3 } = {}
-	for _, c in corners do
-		if c.Y < lowest + 0.05 then
-			table.insert(edge, c)
+	for _, s in stripes do
+		local function corner(sx: number, sz: number): Vector3
+			return (s.CFrame * CFrame.new(sx * s.Size.X / 2, -s.Size.Y / 2, sz * s.Size.Z / 2)).Position
 		end
+		local front = { corner(-1, -1), corner(1, -1) }
+		local back = { corner(-1, 1), corner(1, 1) }
+		local outer = if away((front[1] + front[2]) / 2) > away((back[1] + back[2]) / 2) then front else back
+		table.insert(edge, outer[1])
+		table.insert(edge, outer[2])
 	end
 	local a, b, far = edge[1], edge[1], 0
 	for i = 1, #edge do
@@ -150,12 +155,13 @@ local function lightString(folder: Instance, stripes: { BasePart })
 		CFrame = CFrame.new((a + b) / 2),
 		Transparency = 1,
 	})
+	-- Parent first: WorldPosition on an unparented attachment is stored as a local offset.
 	local a0 = Instance.new("Attachment")
-	a0.WorldPosition = a - Vector3.new(0, 0.1, 0)
 	a0.Parent = holder
+	a0.WorldPosition = a - Vector3.new(0, 0.1, 0)
 	local a1 = Instance.new("Attachment")
-	a1.WorldPosition = b - Vector3.new(0, 0.1, 0)
 	a1.Parent = holder
+	a1.WorldPosition = b - Vector3.new(0, 0.1, 0)
 	-- Bulbs: sharp colour steps along the beam (two keypoints per bulb, <= 20 keypoints).
 	local keys = {}
 	local n = WinterLook.LIGHT_SEGMENTS
@@ -211,28 +217,37 @@ function WinterDecor.build(root: Instance, folder: Instance)
 	for _, t in WinterLook.trees() do
 		local hit = groundAt(root, folder, t[1], t[2], 80)
 		if hit and hit.Position.Y > 4 then
-			part(decor, {
+			local cap = part(decor, {
 				Name = "SnowCap",
-				Shape = Enum.PartType.Ball,
-				Size = Vector3.new(6, 1.8, 6),
 				Position = hit.Position + Vector3.new(0, 0.2, 0),
 				Color = SNOW,
 			})
+			-- A flat dome (a Ball part is always a sphere; a Sphere mesh can be squashed).
+			Shapes3D.makeRound(cap, Vector3.new(6, 1.8, 6))
 		end
 	end
+	-- Awning stripes and the roof of the same building (its centre tells the outer edge).
+	local ROOF_OF = { ShopAwning = "ShopRoof", Awning = "Roof" }
 	local awnings: { [string]: { BasePart } } = { ShopAwning = {}, Awning = {} }
+	local roofs: { [string]: { BasePart } } = { ShopRoof = {}, Roof = {} }
 	for _, d in root:GetDescendants() do
 		if d:IsA("BasePart") and not d:IsDescendantOf(folder) then
-			if d.Name == "ShopRoof" or d.Name == "Roof" then
+			if roofs[d.Name] then
 				roofCap(decor, d)
+				table.insert(roofs[d.Name], d)
 			elseif awnings[d.Name] then
 				table.insert(awnings[d.Name], d)
 			end
 		end
 	end
-	for _, stripes in awnings do
-		if #stripes > 0 then
-			lightString(decor, stripes)
+	for name, stripes in awnings do
+		local roofParts = roofs[ROOF_OF[name]]
+		if #stripes > 0 and #roofParts > 0 then
+			local centre = Vector3.zero
+			for _, r in roofParts do
+				centre += r.Position
+			end
+			lightString(decor, stripes, centre / #roofParts)
 		end
 	end
 end

@@ -12,11 +12,13 @@ WinterLook.EVENT = "WinterMix"
 
 -- Grass of the island and islets turns to snow; the original colour is kept to restore it.
 WinterLook.GRASS = { 123, 214, 107 }
-WinterLook.SNOW = { 238, 244, 255 }
-WinterLook.SNOW_SHADE = { 214, 226, 250 } -- caps and snowmen: a touch bluer than the ground
+-- A shade under white (GORSEL.md: big white surfaces stay one step darker, no glare).
+WinterLook.SNOW = { 218, 228, 242 }
+WinterLook.SNOW_SHADE = { 196, 210, 238 } -- caps and snowmen: a touch bluer than the ground
 
 -- Three small snowmen around the cauldron, on the diagonals (the paths run along the axes),
--- each facing the cauldron. The fourth diagonal stays free.
+-- each facing outwards (players arriving see their faces). The fourth diagonal stays free
+-- (the daily gift box).
 WinterLook.SNOWMAN_RADIUS = 1.6 -- footprint
 WinterLook.SNOWMAN_HEIGHT = 5
 WinterLook.SNOWMAN_DISTANCE = 11
@@ -29,14 +31,20 @@ function WinterLook.snowmen(): { Spot }
 	for _, degrees in WinterLook.SNOWMAN_ANGLES do
 		local a = math.rad(degrees)
 		local x, z = math.cos(a) * WinterLook.SNOWMAN_DISTANCE, math.sin(a) * WinterLook.SNOWMAN_DISTANCE
-		-- Yaw that turns the snowman's front (-Z) towards the cauldron at (0, 0).
-		table.insert(list, { x = x, z = z, facing = math.atan2(x, z) })
+		-- Yaw that turns the snowman's front (-Z) away from the cauldron at (0, 0).
+		table.insert(list, { x = x, z = z, facing = math.atan2(x, z) + math.pi })
 	end
 	return list
 end
 
+-- Kar Dede (G18d): the giant snowman next to the tree, between it and the cauldron, facing the
+-- plaza. Footprint of the bottom ball at scale 1 (G18j makes him grow upwards).
+WinterLook.KAR_DEDE = { 21, -11 }
+WinterLook.KAR_DEDE_RADIUS = 4.5
+WinterLook.KAR_DEDE_HEIGHT = 25
+
 -- Snowfall around the camera: particles per second.
-WinterLook.SNOW_RATE = { desktop = 60, touch = 30, reduced = 12 }
+WinterLook.SNOW_RATE = { desktop = 60, touch = 40, reduced = 12 }
 
 function WinterLook.snowRate(touch: boolean, reduceEffects: boolean): number
 	if reduceEffects then
@@ -50,7 +58,7 @@ WinterLook.LIGHT_COLORS = { { 255, 200, 61 }, { 255, 143, 199 }, { 76, 255, 138 
 WinterLook.LIGHT_SEGMENTS = 9 -- bulbs per string (Beam texture repeats)
 
 -- Parts the winter look may add (G8 budget): 3 snowmen, caps on roofs and trees.
-WinterLook.SNOWMAN_PARTS = 7 -- 3 balls, hat brim + top, carrot nose, scarf
+WinterLook.SNOWMAN_PARTS = 9 -- 3 balls, 2 eyes, hat brim + top, carrot nose, scarf
 WinterLook.MAX_PARTS = 45
 
 function WinterLook.partCount(trees: number, roofs: number): number

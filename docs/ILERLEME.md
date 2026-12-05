@@ -836,4 +836,21 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 - **Düzeltmeler:**
   - Işık zincirlerinin LightEmission değeri 1'den 0,5'e indi.
   - Yıldızda sadece merkez Neon; toplam Neon 20 sınırında.
+- **harita-testci bulguları ve düzeltmeler:**
+  - **KRİTİK:** Attachment'lar ebeveynsiz yerleştiği için ışık zincirleri ve ağaç ışıkları yanlış yerde çıkıyordu (adanın dışında, billboard'un arkasında). Düzeltildi. Motor testine "ışıklar yerinde" kontrolü eklendi.
+  - Kar rengi bir ton koyulaştı (parlama).
+  - Ağaçta ilk dal katı 8 stud'a çıktı, katlar birbirine değiyor, yıldız tepeye oturuyor. Süsler 2 stud'a büyüdü. Yıldız ışığının Range değeri 22.
+  - Kardan adamlar dışa bakıyor ve gözleri var.
+  - Dükkân ışık zinciri tentenin dış kenarına taşındı.
+  - Kutup ışığı dalgalı. Kar telefonda biraz daha yoğun.
+  - Havai fişekler, varsayılan kameradan görünsün diye ağacın üçte iki yüksekliğinde patlıyor.
+- **Açık kalanlar:**
+  - Yıldız, meydandan varsayılan kamerayla görünmüyor. Yıldız takılınca ağaca kısa bir kamera geçişi düşünülebilir.
+  - Meydandan ağaca kar yolu yok.
+  - Kar, binaların içine de yağıyor.
+
+### G18d – Kar Dede ve günlük hediye
+- Günlük hediye kalıcı bir altyapı. 7 gün sabit ödül var, şans yok; bir gün kaçırınca seri başa dönüyor, hiçbir şey kaybedilmiyor. 7. günün ödülü Sıcak Bere.
+- Meydanda hediye kutusu duruyor. Kışta yerini Kar Dede alıyor (25 stud, el sallıyor, "Hediyeni al").
+- Motor testinde hediye kutusuna ve Kar Dede'ye yol var. Kar Dede 16 parça. 0 hata.
 
