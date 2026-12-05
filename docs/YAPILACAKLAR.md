@@ -361,3 +361,40 @@ Kullanıcı: "Billboard'da bir şeyler dönsün: mix, son mix yapan, slogan gibi
 
 ## G13 → DUR
 - ILERLEME.md'ye özet yaz, kullanıcıya: pet sorununun kök nedeni, Studio'da elle test listesi ve URUNLER.md'deki oluşturulacak ürünler.
+
+
+---
+
+# Dördüncü tur – sırayla, onay beklemeden yap; G15'te dur
+
+## G14 – Pet hareketini istemciye taşı (kullanıcı: "pet görünüşü hâlâ stabil değil")
+**Teşhis:** Pet şu an sunucuda fizikle sürülüyor (`EquipVisuals.follow`: kaynaklı parçalar + AlignPosition/AlignOrientation + `SetNetworkOwner`). Bu yapı Roblox'ta titremeye açık: ağ sahipliği el değiştirince (doğma, yeniden doğma, ilk saniyeler) pet zıplar; AlignPosition hedefi aşıp salınır; diğer oyuncuların ekranında fizik replikasyonu yüzünden kekeler. Üstüne `PetFallback` istemcide ayrı parçalar kaynakladığı için iki görünüm üst üste binebiliyor.
+
+**Çözüm, sektörün standart yöntemi: pet tamamen istemcide çizilir ve hareket ettirilir.**
+- **Sunucu sadece veri tutar:** Giyilen pet `player:SetAttribute("PetId", resultId)` (boşsa ""). Sunucuda pet modeli, AlignPosition, ağ sahipliği, kaynak YOK. `EquipVisuals`'tan pet kısmı kalkar (El/Gear eşyası aynı kalabilir).
+- **Her istemci, sunucudaki TÜM oyuncuların petlerini kendisi çizer** (`src/client/Pets.luau`): `PetId` niteliği ve karakter değişimini dinler; model `Models.make` ile kurulur, tüm parçalar `Anchored = true`, `CanCollide/CanQuery/CanTouch = false`, workspace'te istemciye ait bir klasörde durur. Fizik yok.
+- **Hareket, tek bir `RenderStepped` döngüsünde ve kare hızından bağımsız:**
+  - Hedef: karakterin sağ-önü (HumanoidRootPart'a göre mevcut PET_OFFSET).
+  - Yumuşatma: üstel `alpha = 1 - math.exp(-k * dt)` (k ≈ 10 konum, ≈ 8 dönüş). Sabit lerp (dt'siz) kullanma; FPS'e göre farklı davranır.
+  - Yükseklik: aşağı doğru raycast ile zemini bul, pet zeminin 1,5–2 stud üstünde süzülsün; raycast karakteri ve tüm petleri yok saysın. Merdiven/zıplamada yükseklik de yumuşatılsın; ani yer değiştirmede pet zemine gömülmesin.
+  - Süzülme: `sin(t * 2.2) * 0.25` stud, pet başına faz farkı (aynı anda hepsi aynı ritimde zıplamasın).
+  - Dönüş: sadece Y ekseninde; yürürken hareket yönüne, dururken sahibine dönsün. Yön, hız 0,5 stud/sn altındayken değişmesin (titreme önleme).
+  - Işınlanma/yeniden doğma: hedefe uzaklık > 25 stud ise pet doğrudan hedefe yerleşsin (uzaktan uçarak gelmesin).
+- **Diğer oyuncuların petleri:** Aynı kod; ekstra olarak sahibinden > 150 stud uzaktaki petler gizlensin, > 60 stud'da güncelleme her 3 karede bir yapılsın (mobil performans).
+- **Yedek görünüm (NetFail):** `PetFallback` bu yeni modülün içine alınsın: mesh yüklenemezse aynı model yerine yer tutucu şekil kurulur; iki görünüm asla aynı anda olmaz. Ayrı kaynaklar kalkar.
+- **Kontur, nadirlik halkası, isim etiketi:** Aynı kalır ama hepsi istemcideki modelin parçası (Highlight sadece sahibin ekranında, halka herkes için).
+- **Saf ve testli (`src/shared/PetMotion.luau`):** `step(state, targetCFrame, groundY, dt, t) -> newState`. Lune testleri:
+  - 30 FPS ve 144 FPS'te aynı sürede hedefe aynı mesafede yaklaşıyor (±%5).
+  - Dururken açı titremiyor.
+  - > 25 stud farkta ışınlanıyor.
+  - Pet hiçbir zaman zeminin 1 stud altına inmiyor.
+  - Salınım genliği ≤ 0,3 stud.
+- **Motor testi:** Studio'da fizik/istemci olmadığı için `PetMotion` bir test karakteri CFrame dizisiyle (yürüme, dönüş, ışınlanma, zıplama) simüle edilsin; maksimum kare-arası sıçrama < 0,6 stud olsun.
+- **Eski kodu temizle:** Sunucudaki pet fizik kodu, `PetTarget`/`PetAttachment` ekleri ve kullanılmayan `PetVisual` sabitleri kaldırılsın; testler güncellensin. Eski kayıtlardaki giyili pet aynen `PetId`'ye taşınsın.
+- **Studio kontrol satırı:** İstemci, kendi petinin her 2 sn'de bir hedefe mesafesini ve son 2 sn'deki en büyük kare-arası sıçramayı `[PetMotion] dist=.. jump=..` diye yazsın (sadece Studio'da). Kullanıcı Studio'da bu satırla titremeyi sayıyla görebilsin.
+
+## G14b – İnceleme
+- `kidemli-inceleyici` G14 commit'lerine baksın: istemciye taşınan petin sunucu otoritesini bozmadığını (sahiplik/giyme yine sunucuda), bellek sızıntısı (oyuncu çıkınca model ve bağlantıların temizlenmesi) ve mobil performansı kontrol etsin. KRİTİK'leri düzelt.
+
+## G15 → DUR
+- ILERLEME.md'ye özet ve Studio'da kontrol listesi: kendi petin ve ikinci test oyuncusunun peti yürürken, koşarken, zıplarken, dönerken, yeniden doğarken, merdivende titriyor mu? `[PetMotion]` satırındaki `jump` değeri 0,6'nın altında mı?
