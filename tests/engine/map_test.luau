@@ -11,6 +11,9 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local MapBuilder = require(ServerScriptService.Server.MapBuilder)
+local CommunityTree = require(ReplicatedStorage.Shared.CommunityTree)
+local WinterDecor = require(ServerScriptService.Server.WinterDecor)
+local WinterTree = require(ServerScriptService.Server.WinterTree)
 
 local WALK_SPEED = 16 -- Roblox default Humanoid.WalkSpeed
 local MAX_WALK_SECONDS = 15
@@ -27,6 +30,14 @@ end
 
 local built = MapBuilder.build()
 local root = built.root
+-- Winter Mix content (G18b/G18c) is built too: every check below runs with the most that can
+-- stand on the map (the event only adds things). The tree is shown complete.
+local winterFolder = Instance.new("Folder")
+winterFolder.Name = "WinterMix"
+winterFolder.Parent = root:FindFirstChild("Events") or root
+WinterDecor.build(root, winterFolder)
+local winterTree = WinterTree.build(winterFolder, WinterTree.groundY(root))
+winterTree.setStage(#CommunityTree.STAGES)
 task.wait(1) -- let the navigation mesh catch up with the new geometry
 
 local floorY = MapLayout.ZONE_FLOOR_TOP
@@ -73,6 +84,14 @@ do
 		targets,
 		{ name = "dükkân tezgâhı", pos = Vector3.new(shop.X, floorY + 3, shop.Z) + toPlaza * 2.5, ground = false }
 	)
+	-- In front of the giant tree, on the plaza side (G18c).
+	local tx, tz, tr = CommunityTree.footprint()
+	local toCentre = Vector3.new(-tx, 0, -tz).Unit
+	table.insert(targets, {
+		name = "Yılbaşı ağacı önü",
+		pos = Vector3.new(tx, MapLayout.PLAZA_HEIGHT + 3, tz) + toCentre * (tr + 2),
+		ground = false,
+	})
 	local c = built.computer.Position
 	table.insert(
 		targets,
@@ -194,6 +213,28 @@ local okResult, b1 = clearLine(camera, resultSpot, built.cauldronBody)
 check("Görüş: sinematik kameradan kazan üstündeki sonuç", okResult, b1)
 local okBoard, b2 = clearLine(camera, built.billboardScreen.Position, built.billboardScreen)
 check("Görüş: sinematik kameradan billboard", okBoard, b2)
+local okSpawnBoard, b3 =
+	clearLine(spawnPoint + Vector3.new(0, 2, 0), built.billboardScreen.Position, built.billboardScreen)
+check("Görüş: doğma noktasından billboard (kış ağacı dahil)", okSpawnBoard, b3)
+do
+	local treeParts, winterParts = 0, 0
+	for _, d in winterTree.model:GetDescendants() do
+		if d:IsA("BasePart") then
+			treeParts += 1
+		end
+	end
+	for _, d in winterFolder:GetDescendants() do
+		if d:IsA("BasePart") and not d:IsDescendantOf(winterTree.model) then
+			winterParts += 1
+		end
+	end
+	check(
+		"Kış: ağaç parça bütçesi ≤ " .. CommunityTree.MAX_PARTS,
+		treeParts <= CommunityTree.MAX_PARTS,
+		treeParts .. " parça"
+	)
+	check("Kış: kar dekoru parça bütçesi ≤ 45", winterParts <= 45, winterParts .. " parça")
+end
 
 ------------------------------------------------------------------ 3) falling / stuck
 local fallFails, stuckFails = {}, {}

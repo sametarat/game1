@@ -169,7 +169,7 @@ local function lightString(folder: Instance, stripes: { BasePart })
 	beam.Attachment0 = a0
 	beam.Attachment1 = a1
 	beam.Color = ColorSequence.new(keys)
-	beam.LightEmission = 1
+	beam.LightEmission = 0.5 -- G8 limit (engine test audit)
 	beam.Width0 = 0.35
 	beam.Width1 = 0.35
 	beam.FaceCamera = true
@@ -198,7 +198,8 @@ local function setGrass(root: Instance, winter: boolean)
 	end
 end
 
-local function build(root: Instance, folder: Instance)
+-- Builds the winter look into `folder` (also used by the engine test).
+function WinterDecor.build(root: Instance, folder: Instance)
 	local decor = Instance.new("Folder")
 	decor.Name = "WinterLook"
 	decor.Parent = folder
@@ -244,7 +245,7 @@ function WinterDecor.start(root: Instance)
 		if on then
 			local folder = EventService.folder(id)
 			if folder then
-				build(root, folder)
+				WinterDecor.build(root, folder)
 			end
 		else
 			setGrass(root, false) -- the rest went with the event folder

@@ -830,3 +830,10 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
   - Işık zincirleri tentelerin dış kenarında mı?
   - Ağaç kapakları ağaçların tepesine oturuyor mu? Studio ağaç modelleri gelince yeniden bak.
 
+### G18c – Dev Yılbaşı Ağacı ve topluluk ağacı
+- Ağaç (64 stud, 42 parça), aşamalar, kutlama, herkese hediye ve HUD kartı hazır. Kar tanesi katkısı G18e'de bağlanacak (`TreeService.contribute`).
+- **Motor testi:** Kış içeriği her zaman kurularak test ediliyor. 0 hata. Ağacın önüne yol var, doğma noktasından billboard görünüyor.
+- **Düzeltmeler:**
+  - Işık zincirlerinin LightEmission değeri 1'den 0,5'e indi.
+  - Yıldızda sadece merkez Neon; toplam Neon 20 sınırında.
+

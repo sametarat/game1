@@ -183,6 +183,9 @@ function BillboardView.start(screen: BasePart, parent: Instance?): SurfaceGui
 	local sloganShowings = 0
 
 	local function entryText(entry: DiscoveryFeed.Entry): string
+		if entry.kind == "tree" and entry.stage then
+			return L.t("billboard.tree", { stage = L.t("tree.stage." .. entry.stage) })
+		end
 		if entry.kind == "unlock" and entry.zone then
 			return L.t("billboard.recentUnlock", { player = entry.name, zone = L.t("zone." .. entry.zone) })
 		end
@@ -240,6 +243,15 @@ function BillboardView.start(screen: BasePart, parent: Instance?): SurfaceGui
 			headline.Text = L.t("billboard.waiting")
 			subline.Text = ""
 			spotStroke.Color = Ui.Colors.accent
+			return
+		end
+		if entry.kind == "tree" and entry.stage then
+			-- A whole-server moment: no avatar, the celebration line as the headline.
+			avatar.Image = ""
+			spotStroke.Color = Ui.RarityColors.Epic or Ui.Colors.accent
+			headline.Text = L.t("tree.celebrate." .. entry.stage)
+			subline.Text = L.t("billboard.tree", { stage = L.t("tree.stage." .. entry.stage) })
+			subline.TextColor3 = Ui.Colors.accent
 			return
 		end
 		avatar.Image = headshot(entry.userId)

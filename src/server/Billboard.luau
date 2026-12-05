@@ -70,6 +70,12 @@ function Billboard.addUnlock(player: Player, zone: string)
 	publish()
 end
 
+-- The community tree reached a stage (G18c): a whole-server moment, no player name.
+function Billboard.addTree(stage: string)
+	DiscoveryFeed.add(feed, "tree", 0, "", nil, "Epic", nil, stage)
+	publish()
+end
+
 -- A finished mix (resultId nil for a Mystery Egg, whose result stays secret).
 function Billboard.addMix(player: Player, a: string, b: string, resultId: string?, first: boolean)
 	local key = Catalog.makeKey(a, b)

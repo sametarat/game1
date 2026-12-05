@@ -111,7 +111,7 @@ local function build(): Folder
 			NumberSequenceKeypoint.new(0.7, a.transparency),
 			NumberSequenceKeypoint.new(1, 1),
 		})
-		beam.LightEmission = 1
+		beam.LightEmission = 0.5 -- G8 limit
 		beam.LightInfluence = 0
 		beam.Width0 = 26
 		beam.Width1 = 18

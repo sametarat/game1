@@ -10,7 +10,7 @@ DiscoveryFeed.TOP_COUNT = 3
 DiscoveryFeed.MIX_COUNT = 3 -- "last mixes" page (G12f)
 
 -- hunt: a mystery egg is out there (G10k); unlock: a player opened a zone (G16)
-export type Kind = "discovery" | "hunt" | "unlock"
+export type Kind = "discovery" | "hunt" | "unlock" | "tree" -- tree: a community tree stage (G18c), no player
 export type Entry = {
 	seq: number, -- increases by one per entry; clients show new entries in order
 	kind: Kind,
@@ -19,6 +19,7 @@ export type Entry = {
 	resultId: string?, -- nil for a hunt (the result is still a secret)
 	rarity: string?,
 	zone: string?, -- the zone an "unlock" entry opened
+	stage: string?, -- the community tree stage of a "tree" entry
 }
 export type Top = { userId: number, name: string, count: number }
 export type Mix = { name: string, a: string, b: string, resultId: string, first: boolean }
@@ -68,7 +69,8 @@ function DiscoveryFeed.add(
 	name: string,
 	resultId: string?,
 	rarity: string?,
-	zone: string?
+	zone: string?,
+	stage: string?
 ): Entry
 	feed.seq += 1
 	local entry: Entry = {
@@ -79,6 +81,7 @@ function DiscoveryFeed.add(
 		resultId = if kind == "discovery" then resultId else nil,
 		rarity = rarity,
 		zone = if kind == "unlock" then zone else nil,
+		stage = if kind == "tree" then stage else nil,
 	}
 	table.insert(feed.recent, 1, entry)
 	while #feed.recent > DiscoveryFeed.RECENT_COUNT do

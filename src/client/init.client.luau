@@ -36,6 +36,7 @@ local Sfx = require(script.Sfx)
 local SoundMixer = require(ReplicatedStorage.Shared.SoundMixer)
 local Ui = require(script.Ui)
 local SkyController = require(script.SkyController)
+local TreeView = require(script.TreeView)
 local WinterView = require(script.WinterView)
 
 local player = Players.LocalPlayer
@@ -610,6 +611,15 @@ end
 IngredientBob.start(world:WaitForChild("IngredientSpawns"))
 SkyController.start(Cinematic.isPlaying, Sfx.setAmbience, WinterView.isWinter)
 WinterView.start() -- Winter Mix snow and aurora (G18b), only while the event is on
+TreeView.start({ -- the community tree card and its celebrations (G18c)
+	world = world,
+	notice = function(text: string)
+		hud.notice(text)
+	end,
+	isPanelOpen = function(): boolean
+		return hud.isPanelOpen() or (boutique ~= nil and boutique.isOpen())
+	end,
+})
 EggHunt.start(world, function()
 	remote(R.BreakEgg):FireServer()
 end)

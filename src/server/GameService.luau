@@ -55,6 +55,7 @@ local NOTICE_CODES: { [string]: boolean } = {
 	ZoneLocked = true,
 	LevelLocked = true,
 	UpgradeBought = true,
+	TreeGift = true, -- G18c: the community tree's star
 }
 
 local remotes: { [string]: RemoteEvent } = {}
@@ -570,6 +571,20 @@ local function onLoaded(player: Player, data: Data)
 	if player.Character then
 		task.spawn(onCharacter, player.Character)
 	end
+end
+
+-- A gift for one player from a server event (G18c: the community tree's star). `code` is the
+-- notice shown with it ("notice.<code>").
+function GameService.giveGift(player: Player, coins: number, xp: number, code: string)
+	local data = DataService.getData(player)
+	if not data then
+		return
+	end
+	local news = PlayerData.newNews()
+	PlayerData.grantGift(data, news, coins, xp)
+	settleProgress(player, data, news)
+	sendState(player, data)
+	notify(player, code, { coins = coins, xp = xp })
 end
 
 function GameService.start()

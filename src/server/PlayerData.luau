@@ -865,6 +865,15 @@ function PlayerData.record(data: Data, news: ProgressNews, kind: string, param: 
 	end
 end
 
+-- A gift from the game (community tree, daily gift): fixed coins and XP, never bought.
+function PlayerData.grantGift(data: Data, news: ProgressNews, coins: number, xp: number)
+	if coins > 0 then
+		addCoins(data, math.floor(coins))
+		news.coins += math.floor(coins)
+	end
+	addXp(data, news, math.floor(xp))
+end
+
 -- Opens the zones the discovery count now reaches (counting "unlock" goals), drops goals that
 -- can no longer be done and refills the goal list. `roll` in [0, 1) varies the new goals.
 function PlayerData.settle(data: Data, news: ProgressNews, roll: number?)

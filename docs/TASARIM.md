@@ -638,6 +638,15 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
     - **İstemci (`Client.WinterView`):** Kameranın üstünde hafif kar yağıyor. Masaüstünde 60, telefonda 30, "Efektleri azalt" açıkken 12 tanecik/sn. Yükseklerde soluk kutup ışığı şeritleri var.
     - **Gökyüzü:** Meydan teması pembe-mor kış akşamına dönüyor (`ZoneSky.WinterPlaza`, saat 17.2, G8 sınırları içinde). Bölge temaları değişmiyor.
     - **Bütçe:** en fazla 45 parça; neon parça yok.
+  - **Dev Yılbaşı Ağacı (G18c):** Kod `Shared.CommunityTree` (saf, testli), `Server.WinterTree` (model) ve `Server.TreeService` (sayaç).
+    - **Yer ve boyut:** (35, −19), doğma noktasından bakınca kazanın sağ arkasında. 64 stud boyunda, 6 katman, 42 parça.
+    - **Neden meydanın dışında:** Meydan (r=22) dev bir ağaç için dar. Bu nokta bütün yollardan, bölgelerden, dekordan, kardan adamlardan ve görüş hatlarından (doğma→kazan, doğma→billboard, sinematik kamera, bilgisayar→kazan) uzak. Lune testi ve motor testi bunu doğruluyor.
+    - **Katılık:** Sadece gövde ve hediye kutuları katı; dallara tırmanılamıyor.
+    - **Topluluk hedefi:** Aşamalar süssüz → ışıklar → süsler → girlanda → yıldız; %0/25/50/75/100'de açılıyor.
+      - Hedef, bu turda görülen en fazla oyuncu sayısına göre hesaplanıyor: 30 + 30×oyuncu kar tanesi, en az 60, en fazla 450. Oyuncu gelince hedef büyüyor ama ulaşılan aşama geri gitmiyor.
+      - Sayaç sadece sunucu kodundan artıyor (kar taneleri G18e'de bağlanacak), remote yok. Sunucu belleğinde tutuluyor; yeni sunucu süssüz başlıyor.
+    - **Kutlama:** Her aşamada bildirim, çan sesi ve billboard'da "Hep birlikte: …" (oyuncu adı yok). Yıldızda havai fişek ve o an sunucudaki herkese +100 coin, +40 XP (`GameService.giveGift`).
+    - **HUD kartı:** Sağda, menünün solunda (KisHUD.png): "Ağaç: Süsler", çubuk, "Sıradaki: girlanda · 140/240 kar tanesi". Yer `UiLayout.hud` içindeki `eventCard1`.
   - **Meydan:** dev Yılbaşı Ağacı (topluluk hedefi: kar taneleri süs olur) ve Kar Dede (günlük hediye, hediye ver şovu; kartopları onu büyütür).
   - **İçerik:** Kar Tanesi malzemesi ve 4 kış tarifi. Gizli Havuç + Kömür = Kardan Kanka.
   - **Kartopu:** hasarsız. Ayarlardan "bana atılmasın" seçilebilir.

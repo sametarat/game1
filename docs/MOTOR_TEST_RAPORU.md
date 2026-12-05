@@ -1,7 +1,7 @@
 # Motor içi harita testi raporu (G10l)
 
-- **Tarih:** 2026-12-05 19:34
-- **Test place sürümü:** 19
+- **Tarih:** 2026-12-05 20:19
+- **Test place sürümü:** 21
 - **Görev durumu:** COMPLETE
 - **Sonuç:** BAŞARILI
 
@@ -9,18 +9,21 @@
 
 | Kontrol | Sonuç | Ayrıntı |
 |---|---|---|
-| Yol bulma: doğma noktasından 47 hedefe yol var ve ≤15 sn | ✅ | en uzak: yumurta Volcano #3 9.8 sn |
+| Yol bulma: doğma noktasından 48 hedefe yol var ve ≤15 sn | ✅ | en uzak: yumurta Volcano #4 10.0 sn |
 | Butik: ≤ 150 parça, ayna + 3 manken | ✅ | 57 parça, ayna var, 3 manken |
-| Yol bulma: butik/ayna | ✅ | butik aynası önü 1.9 sn, butik içi (mankenler) 1.8 sn |
+| Yol bulma: butik/ayna | ✅ | butik aynası önü 1.5 sn, butik içi (mankenler) 1.8 sn |
 | Görüş: doğma noktasından kazan görünüyor | ✅ |  |
 | Görüş: sinematik kameradan kazan üstündeki sonuç | ✅ |  |
 | Görüş: sinematik kameradan billboard | ✅ |  |
+| Görüş: doğma noktasından billboard (kış ağacı dahil) | ✅ |  |
+| Kış: ağaç parça bütçesi ≤ 60 | ✅ | 42 parça |
+| Kış: kar dekoru parça bütçesi ≤ 45 | ✅ | 38 parça |
 | Düşme: her malzeme ve saklanma noktasının altında 10 stud içinde zemin var | ✅ |  |
 | Sıkışma: hiçbir nokta bir objenin içinde değil | ✅ |  |
-| Denetim: toplam parça < 800 | ✅ | 460 parça (malzeme modelleri hariç; onlar oyunda World ile gelir) |
+| Denetim: toplam parça < 800 | ✅ | 540 parça (malzeme modelleri hariç; onlar oyunda World ile gelir) |
 | Denetim: ışıklar Brightness ≤ 2 | ✅ |  |
 | Denetim: parçacık LightEmission ≤ 0.5 | ✅ |  |
-| Denetim: Neon parça sayısı (sadece küçük vurgular) | ✅ | 19 Neon parça |
+| Denetim: Neon parça sayısı (sadece küçük vurgular) | ✅ | 20 Neon parça |
 | Denetim: Bloom G8 sınırında (Intensity ≤ 0.3, Threshold ≥ 2) | ✅ | Intensity 0.30 Threshold 2.00 Size 18 |
 | Denetim: Atmosphere okunabilir (Density ≤ 0.4) | ✅ | Density 0.25 Haze 1.20 |
 | Denetim: Lighting.Brightness ≤ 2.5, ExposureCompensation ≤ 0 | ✅ | Brightness 2.20 Exposure -0.15 |
@@ -40,18 +43,21 @@
 ## Log
 
 ```
-[OK] Yol bulma: doğma noktasından 47 hedefe yol var ve ≤15 sn en uzak: yumurta Volcano #3 9.8 sn
+[OK] Yol bulma: doğma noktasından 48 hedefe yol var ve ≤15 sn en uzak: yumurta Volcano #4 10.0 sn
 [OK] Butik: ≤ 150 parça, ayna + 3 manken 57 parça, ayna var, 3 manken
-[OK] Yol bulma: butik/ayna butik aynası önü 1.9 sn, butik içi (mankenler) 1.8 sn
+[OK] Yol bulma: butik/ayna butik aynası önü 1.5 sn, butik içi (mankenler) 1.8 sn
 [OK] Görüş: doğma noktasından kazan görünüyor 
 [OK] Görüş: sinematik kameradan kazan üstündeki sonuç 
 [OK] Görüş: sinematik kameradan billboard 
+[OK] Görüş: doğma noktasından billboard (kış ağacı dahil) 
+[OK] Kış: ağaç parça bütçesi ≤ 60 42 parça
+[OK] Kış: kar dekoru parça bütçesi ≤ 45 38 parça
 [OK] Düşme: her malzeme ve saklanma noktasının altında 10 stud içinde zemin var 
 [OK] Sıkışma: hiçbir nokta bir objenin içinde değil 
-[OK] Denetim: toplam parça < 800 460 parça (malzeme modelleri hariç; onlar oyunda World ile gelir)
+[OK] Denetim: toplam parça < 800 540 parça (malzeme modelleri hariç; onlar oyunda World ile gelir)
 [OK] Denetim: ışıklar Brightness ≤ 2 
 [OK] Denetim: parçacık LightEmission ≤ 0.5 
-[OK] Denetim: Neon parça sayısı (sadece küçük vurgular) 19 Neon parça
+[OK] Denetim: Neon parça sayısı (sadece küçük vurgular) 20 Neon parça
 [OK] Denetim: Bloom G8 sınırında (Intensity ≤ 0.3, Threshold ≥ 2) Intensity 0.30 Threshold 2.00 Size 18
 [OK] Denetim: Atmosphere okunabilir (Density ≤ 0.4) Density 0.25 Haze 1.20
 [OK] Denetim: Lighting.Brightness ≤ 2.5, ExposureCompensation ≤ 0 Brightness 2.20 Exposure -0.15

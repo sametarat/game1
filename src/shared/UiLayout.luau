@@ -158,6 +158,7 @@ UiLayout.HUD = {
 	menuButtons = 4,
 	slot = 48,
 	slotGap = 6,
+	eventCard = { w = 168, h = 64, gap = 8 }, -- winter cards (KisHUD.png): tree, Kar Dede
 	bagPad = 6,
 }
 
@@ -214,6 +215,19 @@ function UiLayout.hud(w: number, h: number, bagSlots: number): { [string]: Rect 
 		H.menu.settings,
 		true
 	)
+	-- Right, left of the menu: event cards (community tree, Kar Dede) under the notice strip.
+	local cardX = mx - H.eventCard.gap - H.eventCard.w
+	local cardY = H.notice.y + H.notice.h + H.eventCard.gap
+	for i = 1, 2 do
+		put(
+			"eventCard" .. i,
+			cardX,
+			cardY + (i - 1) * (H.eventCard.h + H.eventCard.gap),
+			H.eventCard.w,
+			H.eventCard.h,
+			false
+		)
+	end
 	-- Bottom: the bag row, centred in the space between thumbstick and jump button.
 	local cols = UiLayout.bagColumns(w, h, bagSlots)
 	local bw = cols * (H.slot + H.slotGap) - H.slotGap + 2 * H.bagPad
@@ -256,7 +270,18 @@ function UiLayout.problems(w: number, h: number, scale: number, rects: { [string
 		end
 	end
 	-- Overlaps between top-level elements (a slot sits in the bag, a goal row under its header).
-	local top = { "coins", "level", "notice", "goalsHeader", "goal3", "menuItems", "menuSettings", "bag" }
+	local top = {
+		"coins",
+		"level",
+		"notice",
+		"goalsHeader",
+		"goal3",
+		"menuItems",
+		"menuSettings",
+		"bag",
+		"eventCard1",
+		"eventCard2",
+	}
 	for i, a in top do
 		for j = i + 1, #top do
 			local b = top[j]
