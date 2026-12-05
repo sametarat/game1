@@ -245,7 +245,9 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
   - Aynı makbuz ikinci kez gelirse ödül tekrar verilmiyor.
   - `PurchaseGranted` sadece profil, o `PurchaseId` ile birlikte DataStore'a kaydedildikten sonra dönüyor.
   - Oyuncu sunucuda değilse ya da verisi yüklü değilse `NotProcessedYet` dönüyor.
-- **Game Pass:** Sahiplik `UserOwnsGamePassAsync` ile kontrol ediliyor (pcall ve önbellek) ve `PromptGamePassPurchaseFinished` ile anında açılıyor. Sahiplik profilde de işaretleniyor.
+- **Game Pass:** `PromptGamePassPurchaseFinished` ile o oturumda anında açılıyor. Profildeki bayrak yalnızca `UserOwnsGamePassAsync` (pcall) cevabına göre yazılıyor ve siliniyor; iade edilen pass kalıcı kalmıyor.
+- **Bayat ekrana karşı:** Satın alma penceresi açıkken bütün Robux düğmeleri kilitli. Hiçbir şey vermeyen ödeme (sahip olunan parça) loglanıyor.
+- **Satılmış ID'ler:** Bir Robux ürününün ID'si (Products anahtarı) asla silinmez ya da yeniden adlandırılmaz; yoksa sanitize, parası ödenmiş eşyayı siler.
 - **Coin ile alma:** Sadece sunucuda; bakiye, fiyat türü ve "zaten sahip mi" kontrolleriyle.
 - **Butik paneli:**
   - Satın alma düğmeleri sadece butik panelinde. Oyun sırasında açılır pencereyle satış teklifi yok.
@@ -270,7 +272,8 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
   - Arka duvar önünde 3 manken, her biri bir Robux setini giyiyor; üstünde set adı, önünde yeşil "179 R$" etiketi.
   - İki yanda reyon: coin eşyaları, altın renkli coin etiketleri. Coin ve Robux etiketlerinin renkleri farklı.
   - Ön sol köşede ayna: "Dene" ProximityPrompt'u butik panelini açıyor. Mankenler de paneli (Ekstralar sekmesi, setler) açıyor. Haritada hiçbir şey tek tuşla satmıyor.
-  - Tente çarpışmasız: katıyken motor testi çatının altında yol bulamadı.
+  - Tente, çatı ve tabela çarpışmasız (zıplama erişiminin üstünde): katıyken motor testi içeride yol bulamadı ve kamera içeri itiliyordu. Açı 26°: daha azı bir yumurta noktasıyla çakışıyor.
+  - Manken set etiketleri dürüst: ürün yokken "Yakında", sonra her oyuncuya kendi durumu (fiyat / Sahipsin / Parça parça).
   - Motor testi butiğin parça sayısını, aynayı, 3 mankeni ve aynaya ve içeriye yolu kontrol ediyor.
 - **Butik paneli (`Client.BoutiqueView`):** Her satılan yuva için bir sekme ve "Ekstralar" (Hızlı Kazan, Malzeme Paketi, 3 set).
   - Kart: renk, ad, fiyat (coin altın, Robux yeşil), durum. Sahip olunan eşyada "✔ Sahipsin" ve "Giy"/"Çıkar". Başarı eşyasında kilit, nasıl kazanılacağı ve ilerleme ("12/40"). ID'si olmayan Robux üründe soluk "Yakında" düğmesi.

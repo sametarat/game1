@@ -94,3 +94,59 @@
   - 16 (parça sayısı motor testinde ölçülecek).
 
 **Sonrası:** 130 test geçiyor, `scripts/analyze.sh` hatasız. Motor testi "atlandı" (ID'ler yer tutucu).
+
+---
+
+# G12b – G12a ve G12 incelemesi (2026-12-05)
+**Aralık:** `f91067c..68de5cb`. İki inceleme yapıldı:
+- `kidemli-inceleyici`: satın almalar, makbuz idempotensi, coin yarışları, çocuk güvenliği. ProfileStore 1.0.3 kaynağını da okudu.
+- `harita-testci`: fiziksel butik.
+
+## KRİTİK
+**Yok (iki inceleme de).** Satın alma yolu izlenen her senaryoda doğru:
+- **Oyuncu yok, veri yüklü değil ya da ürün bilinmiyor:** Cevap `NotProcessedYet`.
+- **Verme ve kayıt:** Ürün aynı senkron adımda veriliyor ve PurchaseId kaydediliyor. Tekrar gelen makbuz ürünü ikinci kez vermiyor.
+- **Ne zaman `PurchaseGranted`:** Sadece kayıtlı veride PurchaseId görülünce dönüyor. Oturum başka sunucuya geçerse cevap `NotProcessedYet` kalıyor; bu doğru.
+- **Bekleme sırasında çıkış:** Oyuncu beklerken çıkarsa son kayıt PurchaseId'yi yazıyor ve tekrar girişte cevap `PurchaseGranted` oluyor.
+- **Coin:** Harcama hiç yield etmiyor, bu yüzden çift harcama ya da negatif bakiye olamıyor.
+- **Başarı ödülleri:** Hiçbir yoldan satın alınamıyor.
+- **Çocuk güvenliği ve para kuralları:** Temiz. Şans yok; sahte indirim, geri sayım ya da açılır teklif yok. "Dene" ve "Satın Al" yan yana değil. ID 0 iken satın alma denenmiyor.
+- **Veri göçü (`equipped` → `wearing`):** Temiz.
+
+## ÖNEMLİ ve düzeltmeler (commit `bc6d768`)
+
+| # | Bulgu | Durum |
+|---|---|---|
+| K1 | Hızlı Kazan bayrağı `PromptGamePassPurchaseFinished` ile doğrulanmadan profile kalıcı yazılıyordu. | Düzeltildi. Satın alma anında sadece bu oturumda açılıyor. Profil bayrağı `UserOwnsGamePassAsync` cevabına göre yazılıyor; Roblox "yok" derse siliniyor. |
+| K2 | Testli `Receipts.decision` canlı kodda kullanılmıyordu. | Düzeltildi. Canlı kod testli `Receipts.isSaved` kullanıyor. |
+| K3 | Bayat ekranla iki kez ödeme mümkündü (önce parça, sonra set). | Düzeltildi. Satın alma penceresi açıkken ve yeni durum gelene kadar bütün Robux düğmeleri kilitli (30 sn güvenlik sınırıyla). Hiçbir şey vermeyen ödeme `[Receipt] ... already owned` diye loglanıyor (`Receipts.givesNothingNew`, testli); elle iade için. |
+| K4 | Panel açıkken her durum güncellemesi bütün kartları yeniden kuruyordu. | Düzeltildi. Sadece panelin gösterdiği şeyler değişince yeniden çiziliyor. |
+| K5 | HUD paneli açılınca butik kapanmıyordu. | Düzeltildi (`onPanelOpened`). |
+| H1 | Manken fiyat etiketi yerde ve gömülüydü. | Düzeltildi. Göğsün üstünde. |
+| H2 | Satışta olmayan sete "179 R$" yazıyordu (yanıltıcı). | Düzeltildi. Ürün yokken "Yakında" yazıyor; sonra her oyuncuya kendi durumu gösteriliyor: fiyat, "Sahipsin" ya da "Parça parça". |
+| H3 | Coin etiketleri üst üste biniyordu. | Düzeltildi. Etiketler daha dar ve 3 farklı yükseklikte. |
+| H4 | Set adları çakışıyordu. | Düzeltildi. Mankenler 4,5 stud aralıklı, etiketler 4 stud genişliğinde. |
+| H5 | Butik doğma noktasından ekranın kenarında kalıyordu. | Kısmen düzeltildi. Açı 28°'den 26°'ye indi; 25° ve altı bir yumurta noktasıyla çakışıyor. Studio'da telefonda bakılmalı. |
+
+## KÜÇÜK
+
+| Bulgu | Durum |
+|---|---|
+| "Efektleri azalt" ekranı sunucuyla ayrışabiliyordu. | Düzeltildi. Sunucu kaydettiği değeri hemen geri gönderiyor. |
+| PurchaseId geçmişi 50 kayıttı. | 150'ye çıkarıldı. |
+| CosmeticLod bütün karakter ağacını tarıyordu. | Düzeltildi. Sadece kozmetikleri tarıyor. |
+| Mix Efekti denemesi kazanda oynuyordu. | Düzeltildi. Artık oyuncunun önünde oynuyor. |
+| Tente ters eğimliydi. | Düzeltildi. |
+| Engel dairesi küçüktü. | Düzeltildi (+0,5). |
+| Çatı katı olunca kamera içeri itilebiliyordu. | Düzeltildi. Çatı zıplama erişiminin üstünde ve artık katı değil. Bu aynı zamanda motor testindeki "içeride yol yok" hatasını da çözdü. |
+| Kaldırılan ürün ID'si, parası ödenmiş eşyayı siler. | Açık. Kural: satılmış bir ID asla silinmez ya da adı değiştirilmez. |
+| Her makbuz ayrı `Save()` başlatıyor. | Açık. Kayıp yok, sadece onay gecikebilir. |
+| Analitik oturumları şişirilebilir. | Açık. Zararı sadece verinin kirlenmesi. |
+| Pelerin önden görünmüyor. | Açık. |
+| Renk körleri için etiket ikonu yok. | Açık. |
+| Askılıkta prompt yok. | Açık. |
+
+## Test
+- 274 Lune testi geçti.
+- `scripts/analyze.sh` 0 ile çıktı.
+- Motor içi test 20/20 geçti; butiğe, aynaya ve içeriye yol var.
