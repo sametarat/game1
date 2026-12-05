@@ -4,7 +4,7 @@
 --   * Categories and their target loudness (rarity hits loudest, ambience furthest back).
 --   * Gain: a per-key normalisation factor from a measurement (Client.SoundMeter, Studio only).
 --   * Voices: at most MAX_VOICES at once; when full, the lowest-priority (oldest) one stops.
---   * Ambience: only the dominant zone is heard; equal-power crossfade when it changes.
+--   * Ambience: only the dominant zone is heard; the change fades over 1.5 s.
 --   * Other players' equipment: only within 20 studs, at half volume.
 --   * Trail: a short, quiet whoosh when you start running, at most every 3 s.
 
@@ -102,12 +102,6 @@ function SoundMixer.admit(voices: { Voice }, key: string): (boolean, number?)
 		return true, victim
 	end
 	return false, nil
-end
-
--- Equal-power crossfade at t (0-1): (outgoing, incoming) levels.
-function SoundMixer.crossfade(t: number): (number, number)
-	local x = math.clamp(t, 0, 1) * math.pi / 2
-	return math.cos(x), math.sin(x)
 end
 
 -- Ambience levels from the sky blend weights: only the strongest zone plays (one ambience at a

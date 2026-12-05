@@ -133,6 +133,7 @@ function PetMotion.step(state: State, target: Target, groundY: number?, dt: numb
 	local yaw = if teleported
 		then goalYaw
 		else state.yaw + angleDiff(state.yaw, goalYaw) * PetMotion.alpha(PetMotion.TURN_K, dt)
+	yaw = angleDiff(0, yaw) -- kept in [-pi, pi): no growth when the owner walks in circles
 
 	return {
 		x = x,

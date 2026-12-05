@@ -197,7 +197,12 @@ function Sfx.play(key: string, options: PlayOptions?)
 	set[sound] = true
 	local voice = { key = key, priority = SoundMixer.priority(key), started = os.clock(), sound = sound }
 	table.insert(voices, voice)
+	local done = false
 	local function cleanup()
+		if done then
+			return
+		end
+		done = true
 		set[sound] = nil
 		local index = table.find(voices, voice)
 		if index then
@@ -210,11 +215,10 @@ function Sfx.play(key: string, options: PlayOptions?)
 	end
 	sound.Ended:Once(cleanup)
 	sound.Stopped:Once(cleanup)
-	task.delay(12, function()
-		if sound.Parent then
-			cleanup()
-		end
-	end)
+	-- Its holder (an egg, a part) may be destroyed mid-sound: Ended never fires then, so the
+	-- voice must still be freed (else the 12-voice list fills with ghosts).
+	sound.Destroying:Once(cleanup)
+	task.delay(12, cleanup)
 end
 
 -- Stops every playing copy of a one-shot sound with a short fade (e.g. the drum roll when the
@@ -261,23 +265,37 @@ function Sfx.loop(key: string, level: number)
 		made:Play()
 		-- Start somewhere random in the loop, so the seam is not heard at the same moment.
 		task.spawn(function()
-			if not made.IsLoaded then
-				made.Loaded:Wait()
+			local waited = 0
+			while not made.IsLoaded and waited < 10 do -- an id that never loads: give up
+				waited += task.wait(0.25)
 			end
-			made.TimePosition = SoundMixer.loopStart(made.TimeLength, math.random())
+			if made.IsLoaded and made.Parent then
+				made.TimePosition = SoundMixer.loopStart(made.TimeLength, math.random())
+			end
 		end)
 		loops[key] = made
 		sound = made
 	end
-	TweenService:Create(
+	local fade = TweenService:Create(
 		sound,
 		TweenInfo.new(SoundCatalog.AMBIENCE.fadeSeconds),
-		{ Volume = entry.volume * math.clamp(level, 0, 1) }
-	):Play()
+		{ Volume = entry.volume * entry.gain * math.clamp(level, 0, 1) }
+	)
+	if level <= 0 then
+		-- Faded out: stop and drop it, so zones you left do not keep playing silently.
+		local faded = sound
+		fade.Completed:Once(function(state)
+			if state == Enum.PlaybackState.Completed and loops[key] == faded then
+				loops[key] = nil
+				faded:Destroy()
+			end
+		end)
+	end
+	fade:Play()
 end
 
--- Zone ambience follows the sky (Shared.ZoneSky): only the strongest zone plays, and the change
--- crossfades over AMBIENCE.fadeSeconds, together with the sky.
+-- Zone ambience follows the sky (Shared.ZoneSky): only the strongest zone plays; the old one
+-- fades out while the new one fades in over AMBIENCE.fadeSeconds, together with the sky.
 function Sfx.setAmbience(weights: { [string]: number })
 	local all = {}
 	for key in SoundCatalog.Sounds do

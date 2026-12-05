@@ -193,7 +193,8 @@ local function onHit(egg: BasePart)
 	end
 	local mine = egg:GetAttribute("OwnerId") == player.UserId
 	-- Three hits, three rising notes (egg.crack1-3, tonal kit).
-	Sfx.play(CRACK_KEYS[math.clamp(hits, 1, 3)], { at = egg, volume = if mine then 1 else 0.5 })
+	-- At the egg's position, not on the egg: the egg is destroyed on the last hit.
+	Sfx.play(CRACK_KEYS[math.clamp(hits, 1, 3)], { at = egg.Position, volume = if mine then 1 else 0.5 })
 	for i = 1, hits do
 		local crack = egg:FindFirstChild("Crack" .. i)
 		if not crack then

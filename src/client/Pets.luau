@@ -34,13 +34,32 @@ type Entry = {
 	state: PetMotion.State?,
 	frame: number,
 	pending: number, -- seconds not yet simulated (slow updates)
-	ray: RaycastParams,
 	building: boolean,
 	token: number, -- bumps on every rebuild; an older build that finishes late is thrown away
 	connections: { RBXScriptConnection },
 }
 
 local entries: { [Player]: Entry } = {}
+-- One floor raycast filter for every pet: all pets and every character are ignored, so a pet
+-- never climbs onto someone's head; non-colliding parts (triggers) are ignored too.
+local ray = RaycastParams.new()
+ray.FilterType = Enum.RaycastFilterType.Exclude
+ray.RespectCanCollide = true
+-- Mesh preloading happens out of the world (no half-loaded model at y = -500).
+local staging = Instance.new("Folder")
+
+local function updateFilter()
+	local list: { Instance } = {}
+	if folder then
+		table.insert(list, folder)
+	end
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(list, other.Character)
+		end
+	end
+	ray.FilterDescendantsInstances = list
+end
 
 local function setUp(model: Model)
 	for _, d in model:GetDescendants() do
@@ -81,7 +100,7 @@ end
 -- The model for `petId` at `size`: the Studio model if its meshes load, else the placeholder.
 -- Yields (mesh preload).
 local function buildModel(petId: string, size: number): Model?
-	local model = Models.spawnAt(petId, CFrame.new(0, -500, 0), size, workspace)
+	local model = Models.spawnAt(petId, CFrame.new(), size, staging)
 	if not model then
 		return nil
 	end
@@ -227,8 +246,6 @@ local function refresh(entry: Entry)
 end
 
 local function track(owner: Player)
-	local ray = RaycastParams.new()
-	ray.FilterType = Enum.RaycastFilterType.Exclude
 	local entry: Entry = {
 		owner = owner,
 		petId = "",
@@ -237,18 +254,13 @@ local function track(owner: Player)
 		state = nil,
 		frame = math.random(0, 2),
 		pending = 0,
-		ray = ray,
 		building = false,
 		token = 0,
 		connections = {},
 	}
 	entries[owner] = entry
-	local function updateFilter()
-		local list: { Instance } = { folder :: Folder }
-		if owner.Character then
-			table.insert(list, owner.Character)
-		end
-		ray.FilterDescendantsInstances = list
+	local function onCharacter()
+		updateFilter()
 		entry.state = nil -- respawned: no flight from the old spot
 	end
 	table.insert(
@@ -257,8 +269,14 @@ local function track(owner: Player)
 			refresh(entry)
 		end)
 	)
-	table.insert(entry.connections, owner.CharacterAdded:Connect(updateFilter))
-	updateFilter()
+	table.insert(entry.connections, owner.CharacterAdded:Connect(onCharacter))
+	table.insert(
+		entry.connections,
+		owner.CharacterRemoving:Connect(function()
+			task.defer(updateFilter) -- drop the old body from the filter
+		end)
+	)
+	onCharacter()
 	refresh(entry)
 end
 
@@ -273,6 +291,7 @@ local function untrack(owner: Player)
 		c:Disconnect()
 	end
 	clearModel(entry)
+	task.defer(updateFilter)
 end
 
 -- Studio check line for your own pet.
@@ -320,7 +339,7 @@ local function update(entry: Entry, dt: number, now: number, myRoot: BasePart?)
 		speed = Vector2.new(velocity.X, velocity.Z).Magnitude,
 		moveYaw = PetMotion.yawOf(look.X, look.Z),
 	}
-	local hit = workspace:Raycast(Vector3.new(spot.X, root.Position.Y + 2, spot.Z), Vector3.new(0, -30, 0), entry.ray)
+	local hit = workspace:Raycast(Vector3.new(spot.X, root.Position.Y + 2, spot.Z), Vector3.new(0, -30, 0), ray)
 	local groundY = if hit then hit.Position.Y else nil
 	local before = entry.state
 	local state = if before

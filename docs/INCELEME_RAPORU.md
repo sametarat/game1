@@ -164,3 +164,19 @@ Ekran 26×14 stud (624×336 px). Doğma noktasından 87 stud, kazandan yaklaşı
 | Eskimiş yorum | KÜÇÜK | Düzeltildi |
 
 Parlaklık G8 kurallarına uyuyor: LightInfluence 0, Brightness 1, ışık yok, yumuşak flaş.
+
+## G14b – Dördüncü tur incelemesi (kidemli-inceleyici, G14 / G14c / G14d)
+Kritik bulgu yok. Sunucu otoritesi sağlam: `PetId`'yi sadece sunucu yazıyor (`EquipVisuals.setPet`, sadece Pet türü), giymeyi `PlayerData.wear` doğruluyor; istemcinin kendi niteliğine yazdığı değer başkalarına gitmiyor. Eski kayıtlarda giyili pet `PetId`'ye taşınıyor.
+
+| Bulgu | Önem | Durum |
+|---|---|---|
+| Taşıyıcısı yok olan ses (kırılan yumurta) ses listesinde hayalet kalıyordu; 12'ye ulaşınca UI/malzeme sesleri susardı | ÖNEMLİ | Düzeltildi: `Destroying` ve bayraklı temizlik; yumurta sesi konumdan çalıyor |
+| Ziyaret edilen her bölgenin ortam döngüsü 0 seviyede çalmaya devam ediyordu | ÖNEMLİ | Düzeltildi: sönünce durdurulup siliniyor |
+| Pet zemin ışını başka oyunculara/tetik parçalarına çarpabiliyordu | ÖNEMLİ | Düzeltildi: bütün karakterler ve petler dışlanıyor, `RespectCanCollide` |
+| Önyükleme modeli dünyada bekliyordu | KÜÇÜK | Düzeltildi: dünya dışında bir klasörde |
+| Ölen karakter filtrede kalıyordu | KÜÇÜK | Düzeltildi: `CharacterRemoving` ile güncelleniyor |
+| `crossfade` kullanılmıyordu | KÜÇÜK | Kaldırıldı (geçiş tween'le) |
+| `otherDistance` çağıranı yok | KÜÇÜK | Bilerek: şu an başka oyuncunun ekipman sesi yok; kural hazır |
+| Hiç yüklenmeyen ortam sesinde bekleyen iş parçacığı | KÜÇÜK | Düzeltildi: 10 sn sınır |
+| Ortam sesinde `gain` uygulanmıyordu | KÜÇÜK | Düzeltildi |
+| `yaw` sarılmıyordu | KÜÇÜK | Düzeltildi, testli |

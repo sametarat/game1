@@ -95,4 +95,15 @@ return T.describe("Pet motion (G14)", function()
 		T.expectEqual(PetMotion.updateMode(false, 100), "slow")
 		T.expectEqual(PetMotion.updateMode(false, 20), "full")
 	end)
+
+	T.it("yaw stays within one turn when the owner walks in circles", function()
+		local state = PetMotion.new(target(0, 0), 0, 0)
+		for i = 1, 3000 do
+			local a = i * 0.05
+			local goal = target(math.cos(a) * 5, math.sin(a) * 5, 16)
+			goal.moveYaw = a * 3
+			state = PetMotion.step(state, goal, 0, 1 / 60, i / 60)
+			T.expectTrue(state.yaw >= -math.pi - 1e-9 and state.yaw < math.pi + 1e-9, tostring(state.yaw))
+		end
+	end)
 end)
