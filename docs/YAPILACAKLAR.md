@@ -691,7 +691,7 @@ Paneller 2D kalır; "pahalı" his dört katmandan gelir. Hepsi `UiKit`'e yerleş
 
 ## G18p – Dükkân sahibi ve şarkı söyleyen iki çocuk (kullanıcı isteği)
 Malzeme dükkânına (Oyuncak Pazarı / büyücü pazarı) canlılık: bir **dükkân sahibi** ve tezgâhın yanında **şarkı söyler gibi** iki çocuk NPC.
-- **Karakterler:** Planlayıcı Studio'da `generate_avatar` ile iskeletli R15 modeller üretip `ReplicatedStorage.Assets.Models` içine koyacak: `Shopkeeper`, `ShopKid1`, `ShopKid2` (hareketli yüzlü kafa, `FaceControls`). Model varsa onu kullan (klonla, Humanoid'i NPC olarak ayarla, çarpışma kapalı); yoksa `CreateHumanoidModelFromDescription` yedeği. Hepsi özgün, marka ya da tanınan karakter yok.
+- **Karakterler:** `generate_avatar` Studio'yu kilitliyor (3 deneme, zaman aşımı); bu yüzden NPC'leri **kodla** kur: `HumanoidDescription` + hareketli yüzlü (FaceControls'lü) ücretsiz Roblox kafası, renkli gövde ve kıyafet renkleri. `Assets.Models.Shopkeeper/ShopKid1/ShopKid2` ileride gelirse onları kullan (klonla, Humanoid'i NPC olarak ayarla, çarpışma kapalı); yoksa `CreateHumanoidModelFromDescription` yedeği. Hepsi özgün, marka ya da tanınan karakter yok.
   - Dükkân sahibi: tıknaz, güler yüzlü; mor önlük, küçük sivri şapka ve gözlük. Tezgâhın arkasında durur.
   - Çocuk 1 ve 2: farklı ten ve saç renkleri, renkli kıyafetler (biri sarı, biri yeşil ağırlıklı). Tezgâhın önünde, birbirine dönük yarım daire duruşta; dükkâna gelen oyuncuya bakar gibi.
   - İsim etiketi yok; dükkân sahibine yaklaşınca küçük bir konuşma balonu: "Hoş geldin! Bugün ne karıştırıyoruz?" (Strings, TR/EN), 20 sn'de bir değişen 4 cümle.
@@ -714,7 +714,7 @@ Malzeme dükkânına (Oyuncak Pazarı / büyücü pazarı) canlılık: bir **dü
 - Çarpışma: model çarpışması kapalı, etrafında görünmez silindir çarpışma (yarıçap 5). harita-testci: mikser kadrajı, billboard görünürlüğü, sinematik kamera.
 
 ## G18r – Harita nesnelerinin modelleri (planlayıcı üretiyor)
-Planlayıcı Studio'da şu modelleri `Assets.Models`'e koyacak; geldikçe parçalı binaların yerine geçir, gelmeyenler için eski parçalar kalsın:
+Planlayıcı Studio'da şu modelleri `Assets.Models`'e koyuyor. **Hazır olanlar (place sürüm 13):** `WinterTree`, `KarDede`, `Reindeer`, `Sleigh`, `KardanKanka`, `Carrot`, `Coal`, `MegaMixer`. Diğerleri geldikçe parçalı binaların yerine geçir, gelmeyenler için eski parçalar kalsın:
 `ShopStall` (dükkân binası), `MixComputer`, `BoutiqueShop`, `BillboardFrame`, `GateSlimeLab`, `GateOcean`, `GateVolcano`, `GiftBoxBig`, `SleighStop`, `WinterTree`, `KarDede`, `Reindeer`, `Sleigh`, `KardanKanka`, süsler: `Lantern`, `Barrel`, `Bench`, `FlowerPot`, `CoralTree`, `SlimeMushroom`, `LavaRock`.
 - Her model için: pivot tabanda, ön yüz −Z; ölçek MapLayout ölçüsüne göre (model kendi boyuyla gelir, `Fit` ile sığdır). Görünmez kutu çarpışmaları; model parçalarında CanCollide/CanQuery kapalı, CastShadow sadece büyük olanlarda.
 - Parça ve üçgen bütçesini harita-testci ile ölç; telefon için toplam üçgen ≤ 250k sahnede.
