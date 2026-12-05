@@ -421,3 +421,18 @@ Her madde ayrı commit'te. Push yapılmadı.
 - **Kayıt:** Kuşanılan pet kayıtta tutuluyor ve yeniden doğunca geri geliyor (`data.equipped`, karakter eklenince yeniden takılıyor).
 - **Testler:** 5 yeni test (`tests/petequip.spec.luau`).
 - **Studio'da bakılmalı:** Pet'in takip mesafesi ve hızı; telefonda karakter zıplarken titreme olup olmadığı.
+
+### 6. 203785492 uyarısı: kod değişmedi, not
+- **Kaynak:** Bu ID projenin hiçbir yerinde kullanılmıyor. Sadece `AssetRules` (yasaklı listesi) ve testlerinde geçiyor.
+- **Neden düzeltmiyorum:** `AssetAudit`, sunucu açılırken oyunun kendi nesnelerinde bu ID'yi yanlış alana yazılmış bulursa temizliyor. Ama Studio eklentilerinin kendi arayüzüne (CoreGui ve eklenti nesneleri) erişemiyor; erişmemesi de gerekiyor.
+- **Sonuç:** Uyarı yayınlanmış oyunda çıkmıyor, sadece Studio'da çıkıyorsa bir Studio eklentisinden geliyordur. Bu durumda dokunmuyorum.
+- **Kontrol için:** Studio'da eklentileri kapatıp (Plugins → Manage Plugins) oyunu yeniden çalıştırınca uyarının kaybolması bunu doğrular.
+
+### 7. Kontrol
+- **Lune testleri:** 206/206 geçiyor. Bu turda 26 yeni test eklendi: panel, ikon, SpawnAudit, tur kavisi ve pet.
+- **Analiz ve build:** `scripts/analyze.sh` hatasız (çıkış 0); `rojo build` başarılı.
+- **Output'ta yeni uyarı:**
+  - Bu 5 düzeltme hiç yeni `warn` eklemedi. Koddaki 7 `warn` çağrısının hepsi önceden vardı ve sadece gerçek bir hata ya da hile şüphesinde yazıyor.
+  - SpawnAudit `print` ile yazıyor.
+  - Yeni ses anahtarlarının ID'si ya dolu ya da "boş kalabilir" listesinde, yani eksik ses uyarısı çıkmayacak.
+- **Motor içi test:** Yine 2. adımda 403 verdi (Saved yükleme izni yok). Bu yüzden Output'u ben göremiyorum; Studio'da bir kez açıp bakman gerekiyor.
