@@ -498,7 +498,13 @@ Kullanıcı oyunu Studio'da açtı, iki ekran görüntüsü gönderdi. Görülen
 6. Kapat düğmesi çok büyük, panelin köşesinden taşıyor ve sağdaki menüye yaklaşıyor. Kitteki ölçüye göre (56 px, panelin içine 14 px girintili) ayarla.
 7. Coin fiyatlarında coin simgesi yok ("500"); her fiyat `boutique.coins` biçiminde, "500 🪙" olsun.
 8. Sağ menünün en üstteki "Boutique" düğmesi Roblox'un sağ üst bildirimleriyle (arkadaş/katılma toast'ları) çakışıyor. Sağ menü dikeyde ortalansın ve üst 120 px'e girmesin.
-- Bunların hepsi G17a'daki yeni tasarımda da kabul ölçütü. 1, 2, 3 ve 7'yi şimdi düzelt; diğerleri G17a'da kitle birlikte yapılabilir, ama G17a bitince hiçbiri kalmamalı.
+**Mix Bilgisayarı (üçüncü ekran görüntüsü):**
+9. Hedef çubuğu ("1/3 Grab 2 ingredients") ile "MIX COMPUTER" başlığı üst üste biniyor. Coin ve seviye çipleri de aynı orta üst alana sıkışmış. Kural: üst orta sadece coin + seviye (tek satır). Hedef kartı sol tarafta, Roblox menüsünün altında. Panel başlıkları panelin içinde kalsın. Açık panel varken hedef kartı küçülsün ya da gizlensin.
+10. Elde malzeme yokken Mix Bilgisayarı'na yaklaşınca dev panel açılıyor ve tek yazdığı "Grab 2 ingredients first" (düğme gibi görünüyor ama basılamıyor). Panel hiç açılmasın; bilgisayarın üstünde küçük bir balon "Önce 2 malzeme topla" çıksın ve en yakın malzemeye yerde parlayan bir ok/iz göstersin.
+11. Mix paneli alttaki 10 yuvalı çantanın üstüne biniyor, ikisi birbirine yapışık. Panel açıkken çantayla arasında en az 16 px boşluk olsun. Telefonda (844×390) panel ekranın %60'ından yüksek olmasın, kazanın kendisi görünmeye devam etsin.
+12. Kazanın üstündeki "CAULDRON" yazısı geometrinin içine giriyor ("ULDRON" görünüyor). Yazıyı tabelaya taşı ya da kazanın önünde bir BillboardGui yap.
+13. Coin çipindeki simge halka gibi görünüyor; kitteki coin ikonunu kullan (sarı, ortası yıldızlı).
+- Bunların hepsi G17a'daki yeni tasarımda da kabul ölçütü. 1, 2, 3, 7, 9, 10 ve 12'yi şimdi düzelt; diğerleri G17a'da kitle birlikte yapılabilir, ama G17a bitince hiçbiri kalmamalı.
 - Her düzeltmeden sonra aynı ekranların görüntüsünü al: telefon 844×390, tablet 1180×820, masaüstü 1920×1080 (Studio Device Emulator). Önce/sonra görüntüleri `docs/ekran/` altına koy.
 
 ## G16b – İnceleme
