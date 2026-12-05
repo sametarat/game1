@@ -705,6 +705,15 @@ Malzeme dükkânına (Oyuncak Pazarı / büyücü pazarı) canlılık: bir **dü
 - **Etkileşim:** Çocuklara dokununca kısa bir dans hareketi ve bir nota patlaması; 10 sn bekleme.
 - Parça bütçesi: NPC başına R15 standart; notalar parçacık, ekstra parça yok. harita-testci: NPC'ler yolu ve tezgâhı kapatmıyor, mobil kadrajda tezgâh görünüyor.
 
+## G18s – Haritayı büyüt (kullanıcı onayladı: "büyüt") — G18q ve G18r'den ÖNCE yap
+Yeni modeller (Mega Mikser, dev yılbaşı ağacı, Kar Dede, kızak durağı, billboard, şarkı söyleyen çocuklar) şu anki meydana sığmıyor.
+- `MapLayout`: `ISLAND_RADIUS` 130 → **180**, `FENCE_RADIUS` 126 → 176, `PLAZA_RADIUS` 22 → **32**, `ZONE_RADIUS` 28 → **38**, `ZONE_DISTANCE` 78 → **110**. `BOUTIQUE_DISTANCE` ve diğer uzaklıkları oranla yeniden ayarla. Billboard, hediye kutusu, Mix Bilgisayarı, kızak durağı, ağaç ve Kar Dede'nin meydandaki yerlerini yeni yarıçapa göre yeniden dağıt; meydanın ortası Mega Mikser.
+- **Hedef yürüme süreleri** (WalkSpeed 16): merkezden bir bölgeye yaklaşık 5 sn, adanın bir ucundan öbür ucuna ≤ 24 sn. Testle sabitle.
+- **Boşluk hissi olmasın:** Büyüyen alanı doldur. Meydandan bölgelere kıvrımlı patikalar, patika kenarlarında fener ve bank (`Lantern`, `Bench`), bölgelerde temaya göre süsler (`CoralTree`, `SlimeMushroom`, `LavaRock`, `FlowerPot`, `Barrel`). Her bölgeye 1–2 küçük "keşif köşesi" ekle (yeni gizli nokta adayı, yumurta avına uygun).
+- Spawn noktaları, gizli noktalar, yumurta saklanma yerleri, kızak rotası, sinematik kamera kadrajları, tanıtım turu kamera noktaları ve motor testindeki geçiş testleri yeni ölçülere göre güncellensin.
+- **Performans:** sahnedeki toplam üçgen ≤ 250k, parça sayısı ≤ önceki + %30; uzaktaki süsler `StreamingEnabled` ve `ModelStreamingMode` ile (yoksa basit LOD). Telefonda FPS ölçümü ILERLEME'ye.
+- harita-testci: tam tur; mobil kadrajda billboard görünürlüğü, kilitli kapıların bölge içinden görünmesi, patikaların hiçbir modelin içinden geçmemesi.
+
 ## G18q – Mega Mikser: kazanın yerine (kullanıcı onayladı: "A")
 - Meydanın ortasındaki cadı kazanı yerine **Mega Mikser** geliyor: `ReplicatedStorage.Assets.Models.MegaMixer` (planlayıcı üretti ve yeniledi, place sürüm 12). Gerçek bir mutfak blender'ı: 7 parça `motor base_geom`, `glass jar_geom`, `jar handle_geom`, `blades_geom`, `lid_geom`, `buttons_geom`, `speed knob_geom`. Yaklaşık 8,7 × 16 × 7,7 stud; meydanda ölçeği yaklaşık 1,6 kat büyüt (dev mikser).
 - **Görünüm:** Hazne (`glass jar_geom`) Glass, Transparency 0.5. Hazne içine istemcide bir **sıvı** silindiri ekle (yarı saydam, rengi karıştırılan iki malzemenin Catalog renklerinin karışımı; boşken yok). Düğmeler hafif parlar (PointLight ≤ 1).
