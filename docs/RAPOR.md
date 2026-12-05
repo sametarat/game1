@@ -699,3 +699,22 @@ Her kontrolü hem ilk giriş hem tekrar giriş durumunda yap. İlk giriş için 
   - kontrolleri bekleyen çağrı
   - streaming beklemesi
   Ayrıca bekleme noktası sayısının tam 2 olduğu kontrol ediliyor.
+
+### 2. Pet gelmiyor: loglar ve yedek görünüm
+- **Bu makineden görülemeyenler:** Pet'in Studio'da neden görünmediği buradan görülemiyor. Repoda 7430071xxx ID'si de yok, çünkü Studio modelleri (`Assets.Models`) sadece place dosyasında. Bu yüzden üç durumu (a, b, c) Output'tan ayırt edecek loglar eklendi; ağ sorunu olsa bile bunlar yazılıyor. Oyuncular loglarda adla değil UserId ile geçiyor (içerik kuralı).
+- **(a) Kuşanma sunucuda oluyor mu:** `[PetEquip] user <id> equipped <PetId>: model created (<Studio model|placeholder>), parent <yol>, at <konum>, <n> parts, meshes: <ID'ler|none>`
+  - Model yapılamazsa: `NO model could be made`.
+  - Karakter ya da HumanoidRootPart yoksa: `skipped` veya `no character yet`.
+  - **Bu satır hiç çıkmıyorsa** kuşanma sunucuya ulaşmıyor.
+- **(c) Takip ve fizik:** Kuşanmadan 3 sn sonra şu satır yazılıyor:
+  `[PetEquip] ... follow check: distance <d> studs -> following|lagging|lost; owner <user|server>; physics ok ...`
+  - Pet'in hiçbir parçası CanCollide değilse, ana parça dışındakiler Massless'sa ve hiçbiri sabitlenmiş (Anchored) değilse "ok" yazıyor. Değilse sorunlu parça adıyla yazılıyor.
+  - `lost`, pet'in geride kaldığını, fırlatıldığını ya da düştüğünü gösterir.
+  - AlignPosition ve AlignOrientation sadece pet'i çekiyor; karaktere karşı kuvvet uygulamıyor (ReactionForce kapalı, test kontrol ediyor).
+- **(b) Mesh'ler:** Sunucu açılırken her Studio modeli için `[AssetMeshes] <Model>: <mesh ID'leri>` yazılıyor. 7430071xxx serisi `(blocked here?)` diye işaretli. Nasıl okunacağı `docs/ASSETS.md`'de.
+- **(b) Yedek görünüm:** `Client.PetFallback`, her pet'in mesh ve doku ID'lerini istemcide yüklemeyi deniyor. Biri yüklenemezse ya da pet'in hiçbir parçası görünmüyorsa:
+  - pet'in parçaları sadece o oyuncunun ekranında gizleniyor
+  - pet'in renginde bir küre ve adını yazan bir etiket ekleniyor
+  - Output'a `[PetEquip] client: <id> shows the backup look (... failed: <ID>=Failure)` yazılıyor
+  Kodla kurulan pet'lerde mesh olmadığı için bu kontrol onları etkilemiyor.
+- **Testler:** `tests/petvisual.spec.luau`, 6 test: takip bandı, fizik sorunları, yedek görünüm kararı, ID listesi, seri işareti, pet fiziğinin korunması.

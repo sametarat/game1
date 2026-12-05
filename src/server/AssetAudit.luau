@@ -65,4 +65,48 @@ function AssetAudit.run(): number
 	return fixed
 end
 
+-- [AssetMeshes]: which Studio model (ReplicatedStorage.Assets.Models) uses which mesh/texture
+-- ids, one line per model; docs/ASSETS.md explains how to read it. Ids in the series that a
+-- proxy is known to block (AssetRules.BLOCKED_PREFIXES) are marked "(blocked here?)".
+function AssetAudit.meshReport(): number
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local models = assets and assets:FindFirstChild("Models")
+	if not models then
+		print("[AssetMeshes] no ReplicatedStorage.Assets.Models: every model is a code-built placeholder (no meshes)")
+		return 0
+	end
+	local count = 0
+	for _, model in models:GetChildren() do
+		local ids = {}
+		for _, d in model:GetDescendants() do
+			local values: { string } = {}
+			if d:IsA("MeshPart") then
+				values = { d.MeshId, d.TextureID }
+			elseif d:IsA("SpecialMesh") then
+				values = { d.MeshId, d.TextureId }
+			end
+			for _, v in values do
+				if v ~= "" then
+					local mark = if AssetRules.isBlockedSeries(v) then " (blocked here?)" else ""
+					ids[v .. mark] = true
+				end
+			end
+		end
+		local list = {}
+		for id in ids do
+			table.insert(list, id)
+		end
+		table.sort(list)
+		print(
+			string.format(
+				"[AssetMeshes] %s: %s",
+				model.Name,
+				if #list == 0 then "no meshes" else table.concat(list, ", ")
+			)
+		)
+		count += 1
+	end
+	return count
+end
+
 return AssetAudit

@@ -8,12 +8,87 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Models = require(ReplicatedStorage.Shared.Models)
+local PetVisual = require(ReplicatedStorage.Shared.PetVisual)
 
 local EquipVisuals = {}
 
 local VISUAL_NAME = "EquippedVisual"
 -- Where a pet floats relative to the character: beside the shoulder, a little behind.
-local PET_OFFSET = Vector3.new(2.6, 1.6, 1.6)
+local PET_OFFSET = Vector3.new(PetVisual.OFFSET[1], PetVisual.OFFSET[2], PetVisual.OFFSET[3])
+
+-- [PetEquip] log: what was built, where, from what (Studio model or placeholder) and which
+-- mesh/texture ids it needs; then, a few seconds later, whether it actually follows.
+local function meshIds(model: Model): { string }
+	local values = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("MeshPart") then
+			table.insert(values, d.MeshId)
+			table.insert(values, d.TextureID)
+		elseif d:IsA("SpecialMesh") then
+			table.insert(values, d.MeshId)
+			table.insert(values, d.TextureId)
+		end
+	end
+	return PetVisual.contentIds(values)
+end
+
+local function partCount(model: Model): number
+	local n = 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function followCheck(player: Player, model: Model, rootPart: BasePart, resultId: string)
+	task.delay(PetVisual.CHECK_AFTER_SECONDS, function()
+		if not model.Parent then
+			print(
+				string.format(
+					"[PetEquip] %s %s follow check: model gone (unequipped or respawned)",
+					"user " .. player.UserId,
+					resultId
+				)
+			)
+			return
+		end
+		local main = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+		if not main then
+			return
+		end
+		local states = {}
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(states, {
+					anchored = d.Anchored,
+					canCollide = d.CanCollide,
+					massless = d.Massless,
+					isMain = d == main,
+				})
+			end
+		end
+		local problems = PetVisual.physicsProblems(states)
+		local distance = (main.Position - rootPart.Position).Magnitude
+		local owner = "?"
+		pcall(function()
+			local o = main:GetNetworkOwner()
+			owner = if o then "user " .. o.UserId else "server"
+		end)
+		print(
+			string.format(
+				"[PetEquip] %s %s follow check: distance %.1f studs -> %s; owner %s; physics %s",
+				"user " .. player.UserId,
+				resultId,
+				distance,
+				PetVisual.followVerdict(distance),
+				owner,
+				if #problems == 0 then "ok (no collide, massless, unanchored)" else table.concat(problems, "; ")
+			)
+		)
+	end)
+end
 
 -- A pet that follows: its parts are welded to one main part, which glides to a point beside
 -- the character (AlignPosition / AlignOrientation), so it trails a little when the player
@@ -85,6 +160,15 @@ end
 function EquipVisuals.apply(player: Player, resultId: string)
 	local character = player.Character
 	if not character then
+		if resultId ~= "" then
+			print(
+				string.format(
+					"[PetEquip] %s equip %s: no character yet (applied on spawn)",
+					"user " .. player.UserId,
+					resultId
+				)
+			)
+		end
 		return
 	end
 	local old = character:FindFirstChild(VISUAL_NAME)
@@ -95,6 +179,16 @@ function EquipVisuals.apply(player: Player, resultId: string)
 	local info = Catalog.Results[resultId]
 	local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if resultId == "" or not info or not rootPart then
+		if resultId ~= "" then
+			warn(
+				string.format(
+					"[PetEquip] %s equip %s skipped: %s",
+					"user " .. player.UserId,
+					resultId,
+					if not info then "unknown result" else "no HumanoidRootPart"
+				)
+			)
+		end
 		return
 	end
 
@@ -102,10 +196,36 @@ function EquipVisuals.apply(player: Player, resultId: string)
 	local size = Models.sizeFor(resultId) * math.clamp(info.visual.scale, 0.6, 1.6)
 	if isPet then
 		local model = follow(rootPart, resultId, size)
+		local source = if Models.get(resultId) then "Studio model" else "placeholder"
 		if model then
 			model.Name = VISUAL_NAME
+			model:SetAttribute("PetId", resultId)
+			model:SetAttribute("PetSource", source)
 			model.Parent = character
 			setOwner(player, model)
+			local ids = meshIds(model)
+			print(
+				string.format(
+					"[PetEquip] %s equipped %s: model created (%s), parent %s, at %s, %d parts, meshes: %s",
+					"user " .. player.UserId,
+					resultId,
+					source,
+					model.Parent and model.Parent:GetFullName() or "nil",
+					tostring(model:GetPivot().Position),
+					partCount(model),
+					if #ids == 0 then "none" else table.concat(ids, ", ")
+				)
+			)
+			followCheck(player, model, rootPart, resultId)
+		else
+			warn(
+				string.format(
+					"[PetEquip] %s equipped %s: NO model could be made (%s)",
+					"user " .. player.UserId,
+					resultId,
+					source
+				)
+			)
 		end
 		return
 	end

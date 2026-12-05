@@ -60,4 +60,21 @@ function AssetRules.problem(property: string, content: unknown): string?
 	return nil
 end
 
+-- Mesh ids that do not load on the Studio network here (company proxy: NetFail). Only a marker
+-- for the [AssetMeshes] report; the ids themselves are fine on Roblox.
+AssetRules.BLOCKED_PREFIXES = { "7430071" }
+
+function AssetRules.isBlockedSeries(content: string): boolean
+	local id = string.match(content, "(%d+)")
+	if not id then
+		return false
+	end
+	for _, prefix in AssetRules.BLOCKED_PREFIXES do
+		if string.sub(id, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
+
 return AssetRules

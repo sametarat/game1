@@ -11,6 +11,7 @@ local World = require(script.World)
 
 -- Wrong asset ids in hand-placed or Studio models are cleared before anything is cloned.
 AssetAudit.run()
+AssetAudit.meshReport() -- which Studio model needs which mesh (docs/ASSETS.md)
 World.start()
 SpawnAudit.run() -- only MixWorld.PlayerSpawn may spawn players
 SecretService.start(World.getRoot())
