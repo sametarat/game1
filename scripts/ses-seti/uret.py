@@ -182,15 +182,7 @@ def sneeze():
     return place([(0, inhale, 1.0), (0.5, burst, 1.0), (0.5, marimba(hz("C", 4), 0.4, 0.15), 0.6)])
 
 
-KIT.update({
-    "kis.jingle": lambda: sleigh_bells(),
-    "kis.motif": lambda: place([(0, sleigh_bells(0.6, 3), 0.6), (0.1, arp([("G", 5), ("A", 5), ("C", 6), ("E", 6)], 0.14, bell, decay=0.35), 0.9)]),
-    "kis.giggle": lambda: arp([("E", 5), ("G", 5), ("A", 5), ("G", 5), ("A", 5), ("C", 6)], 0.07, marimba, decay=0.08),
-    "kis.sneeze": lambda: sneeze(),
-    "kis.grow": lambda: arp([("C", 5), ("D", 5), ("E", 5), ("G", 5), ("A", 5), ("C", 6)], 0.09, bell, decay=0.3),
-    "kis.gift": lambda: place([(0, boing(hz("G", 4), 0.25), 0.5), (0.12, arp([("C", 6), ("E", 6), ("G", 6), ("C", 7)], 0.05, bell, decay=0.3), 0.9)]),
-    "kis.tree": lambda: place([(0, sleigh_bells(0.8, 4), 0.5), (0.05, bell(hz("C", 5), 2.0, 1.0), 0.5), (0.05, bell(hz("E", 5), 2.0, 1.0), 0.5), (0.05, bell(hz("G", 5), 2.0, 1.0), 0.5), (0.3, arp([("C", 6), ("E", 6), ("G", 6), ("C", 7)], 0.08, bell), 0.7)]),
-})
+# Winter sounds come from recorded library sounds (see docs/SES.md), not from this kit.
 
 # Loudness by role: interface quiet, reveals loud (peak values, before the game's own groups).
 PEAK = {"ui": 0.45, "coin": 0.55, "purchase": 0.6, "mix": 0.5, "rarity": 0.8, "discovery": 0.7,
