@@ -27,9 +27,11 @@ local IntroTourView = require(script.IntroTourView)
 local L = require(script.L)
 local Prompts = require(script.Prompts)
 local Pets = require(script.Pets)
+local SoundMeter = require(script.SoundMeter)
 local QualityView = require(script.QualityView)
 local SecretSpotsView = require(script.SecretSpotsView)
 local Sfx = require(script.Sfx)
+local SoundMixer = require(ReplicatedStorage.Shared.SoundMixer)
 local Ui = require(script.Ui)
 local SkyController = require(script.SkyController)
 
@@ -231,7 +233,7 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 	local isGloop = outcome.resultId == Catalog.GLOOP
 	local info = Catalog.Results[outcome.resultId]
 	local rarity = if info then info.rarity else "Common"
-	Sfx.play("mix.explode")
+	Sfx.play(SoundMixer.burstKey(outcome.mixEffect)) -- a worn Mix Effect replaces the normal burst
 	-- Cinematic camera on the cauldron and billboard (shorter after the first few mixes), then
 	-- silhouette first and the colour reveal; the result card appears at that moment.
 	-- A known recipe skips the camera move and the silhouette (Reveal.intro): flash, card, flight.
@@ -443,7 +445,8 @@ end)
 remote(R.Notice).OnClientEvent:Connect(function(code: any, params: any)
 	if type(code) == "string" then
 		local itemId = if type(params) == "table" then params.itemId or params.set else nil
-		Sfx.play(if code == "Bought" or code == "AchievementUnlocked" then "ui.pop" else "ui.boop")
+		-- One ka-ching for a purchase (the wear pop comes when the player puts it on).
+		Sfx.play(if code == "Bought" then "purchase" elseif code == "AchievementUnlocked" then "ui.pop" else "ui.boop")
 		local price = if type(params) == "table" and type(params.price) == "number" then params.price else nil
 		local state = hud.getState()
 		if code == "NotEnoughCoins" and price and state then
@@ -504,6 +507,39 @@ end)
 QualityView.start() -- particle and light budget by graphics quality (Shared.Quality)
 CosmeticLod.start() -- other players' far-away auras/trails thinned out
 Pets.start() -- every player's pet, drawn and moved on this client (G14)
+SoundMeter.start() -- Studio only: workspace:SetAttribute("MeasureSounds", true) measures every sound
+
+-- Trail: a short, quiet whoosh when you start running while wearing one (at most every 3 s;
+-- SoundMixer.trailWhoosh). Auras and capes make no sound (G14c).
+do
+	local wasRunning, lastWhoosh = false, -math.huge
+	local function watch(character: Model)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if not humanoid or not humanoid:IsA("Humanoid") then
+			return
+		end
+		wasRunning = false
+		humanoid.Running:Connect(function(speed: number)
+			local running = speed > 10
+			local state = hud.getState()
+			local now = os.clock()
+			if
+				state
+				and state.wearing
+				and state.wearing.Trail
+				and SoundMixer.trailWhoosh(wasRunning, running, lastWhoosh, now)
+			then
+				lastWhoosh = now
+				Sfx.play("equip.trail")
+			end
+			wasRunning = running
+		end)
+	end
+	player.CharacterAdded:Connect(watch)
+	if player.Character then
+		task.spawn(watch, player.Character)
+	end
+end
 IngredientBob.start(world:WaitForChild("IngredientSpawns"))
 SkyController.start(Cinematic.isPlaying, Sfx.setAmbience)
 EggHunt.start(world, function()

@@ -438,7 +438,7 @@ function BoutiqueView.create(deps: Deps)
 			shake(slot)
 			return
 		end
-		Sfx.play("ui.pop")
+		Sfx.play("equip.on")
 		local button = slotButtons[slot]
 		sparkle(button.AbsolutePosition + button.AbsoluteSize / 2)
 		slotScales[slot].Scale = 1.25
@@ -472,7 +472,7 @@ function BoutiqueView.create(deps: Deps)
 	end
 	takeOffButton.Activated:Connect(function()
 		if selectedSlot then
-			Sfx.play("ui.click")
+			Sfx.play("equip.off")
 			deps.onWear(selectedSlot, "")
 			takeOffButton.Visible = false
 			infoLabel.Text = L.t("character.hint")
@@ -740,7 +740,7 @@ function BoutiqueView.create(deps: Deps)
 		confirm.Visible = false
 		confirmId = nil
 		if id then
-			Sfx.play("ui.click")
+			-- No click here: the purchase sound comes when the server confirms ("Bought").
 			deps.onEvent("PurchaseStarted", id)
 			deps.onBuyCoins(id)
 		end
@@ -866,7 +866,7 @@ function BoutiqueView.create(deps: Deps)
 			local b =
 				bottomButton(frame, L.t(if worn then "character.takeOff" else "character.wear"), Ui.Colors.blue, true)
 			b.Activated:Connect(function()
-				Sfx.play("ui.click")
+				Sfx.play(if worn then "equip.off" else "equip.on")
 				deps.onWear(item.slot, if worn then "" else item.id)
 			end)
 		elseif card.status == "locked" then

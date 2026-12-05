@@ -18,6 +18,7 @@ export type Entry = {
 	cooldown: number, -- seconds before the same key may play again (no spam)
 	loop: boolean,
 	pitchJitter: number, -- random pitch +/- this fraction on each play
+	gain: number, -- loudness normalisation from the meter (SoundCatalog.GAINS; 1 = not measured)
 }
 
 SoundCatalog.GROUPS = { "Music", "SFX", "UI", "Ambience" } :: { Group }
@@ -43,6 +44,11 @@ SoundCatalog.AMBIENCE = { maxVolume = 0.08, rollOffMin = 15, rollOffMax = 60, fa
 SoundCatalog.LOOP_SPEED = {} :: { [string]: number }
 SoundCatalog.PITCH_JITTER = 0.05
 
+-- Measured gains (Client.SoundMeter in Studio -> docs/SES_SEVIYELERI.md). Keys not listed: 1.
+SoundCatalog.GAINS = {} :: { [string]: number }
+-- Ambience with a melody (chimes, music boxes) clashes with the tonal kit: half level (G14c).
+SoundCatalog.MUSICAL_AMBIENCE = { ["ambience.ToyMarket"] = true } :: { [string]: boolean }
+
 local function entry(
 	group: Group,
 	volume: number,
@@ -60,6 +66,7 @@ local function entry(
 		loop = loop,
 		-- Loops (music, ambience) keep their pitch.
 		pitchJitter = if loop then 0 else SoundCatalog.PITCH_JITTER,
+		gain = 1,
 	}
 end
 
@@ -116,6 +123,8 @@ SoundCatalog.Sounds = {
 	["mix.riser"] = entry("SFX", 0.45, { "rbxassetid://132381858621446" }, false, 1, false),
 	["mix.drumroll"] = entry("SFX", 0.45, { "rbxassetid://1840444182" }, false, 1, false),
 	["mix.explode"] = entry("SFX", 0.25, { "rbxassetid://9116406610", "rbxassetid://9116405618" }, false, 0.5, false),
+	-- A worn Mix Effect's burst: replaces mix.explode, never on top of it (SoundMixer.burstKey).
+	["mix.effect"] = entry("SFX", 0.25, { "rbxassetid://9116405618" }, false, 0.5, false),
 	["rarity.Common"] = entry("SFX", 0.7, { "rbxassetid://9116395089" }, false, 0.5, false),
 	["rarity.Rare"] = entry("SFX", 0.75, { "rbxassetid://1840076509" }, false, 0.5, false),
 	["rarity.Epic"] = entry("SFX", 0.8, { "rbxassetid://1844584698" }, false, 0.5, false),
@@ -157,6 +166,12 @@ SoundCatalog.Sounds = {
 	["egg.hint"] = entry("SFX", 0.45, { "rbxassetid://6011559008" }, false, 0.15, false),
 	["egg.crack"] = entry("SFX", 0.7, { "rbxassetid://9113959071", "rbxassetid://9113958797" }, false, 0.1, false),
 	["egg.break"] = entry("SFX", 0.7, { "rbxassetid://9125640290" }, false, 0.5, false),
+	-- Equipment (G14c): one short soft sound for your own wear / take off; never for items
+	-- put on by themselves (join, respawn, save load). Trail: a quiet whoosh when you start
+	-- running (at most every 3 s); auras and capes are silent.
+	["equip.on"] = entry("SFX", 0.4, { "rbxasset://sounds/clickfast.wav" }, false, 0.15, false),
+	["equip.off"] = entry("SFX", 0.35, { "rbxasset://sounds/clickfast.wav" }, false, 0.15, false),
+	["equip.trail"] = entry("SFX", 0.15, { "rbxasset://sounds/swoosh.wav" }, false, 3, false),
 } :: { [string]: Entry }
 
 -- Keys that stay silent on purpose for now (no id chosen yet); no Studio warning for them.
@@ -171,12 +186,20 @@ SoundCatalog.OPTIONAL = {
 -- with its playback speed; a zone whose sound is not chosen yet stays quiet without a warning.
 for _, zone in Zones.list do
 	local key = "ambience." .. zone.id
-	SoundCatalog.Sounds[key] = entry("Ambience", SoundCatalog.AMBIENCE.maxVolume, zone.ambience.ids, false, 0, true)
+	local level = SoundCatalog.AMBIENCE.maxVolume * (if SoundCatalog.MUSICAL_AMBIENCE[key] then 0.5 else 1)
+	SoundCatalog.Sounds[key] = entry("Ambience", level, zone.ambience.ids, false, 0, true)
 	if zone.ambience.speed then
 		SoundCatalog.LOOP_SPEED[key] = zone.ambience.speed
 	end
 	if #zone.ambience.ids == 0 then
 		SoundCatalog.OPTIONAL[key] = true
+	end
+end
+
+for key, gain in SoundCatalog.GAINS do
+	local e = SoundCatalog.Sounds[key]
+	if e then
+		e.gain = gain
 	end
 end
 

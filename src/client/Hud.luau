@@ -887,6 +887,7 @@ function Hud.create(callbacks: Callbacks)
 				Parent = row,
 			})
 			equip.Activated:Connect(function()
+				Sfx.play(if isEquipped then "equip.off" else "equip.on")
 				callbacks.onEquip(itemSlot, if isEquipped then "" else id)
 			end)
 			-- Two taps to sell, so nothing is sold by accident.
@@ -1188,7 +1189,7 @@ function Hud.create(callbacks: Callbacks)
 	mixButton.Activated:Connect(hud.tryMix)
 	equipNowButton.Activated:Connect(function()
 		if equipNowId then
-			Sfx.play("ui.click")
+			Sfx.play("equip.on")
 			callbacks.onEquip(Slots.slotOf(equipNowId) or "Follower", equipNowId)
 			resultFrame.Visible = false
 		end

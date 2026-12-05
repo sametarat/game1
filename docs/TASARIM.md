@@ -286,6 +286,13 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
 - Developer Product: "Ingredient Pack" (içeriği sabit ve önceden belli, şansa dayalı değil). Artık "Malzeme Paketi".
 - Ücretsiz oyuncu her tarifi keşfedebilir; para sadece hızlandırır.
 
+## Ses dengesi (G14c)
+- Kurallar `Shared.SoundMixer`'da (saf, testli); ayrıntı `docs/SES.md` → "Ses dengesi".
+- **Öncelik ve sınır:** Aynı anda en fazla 12 ses. Sıra: nadirlik > mix/ödül > ekipman > malzeme > UI > ortam. Sınır dolunca en önemsiz ses kesilir.
+- **Kazanç:** Her ses anahtarının ölçüme dayalı bir `gain` çarpanı var. Studio'daki ölçüm aracı (`workspace:SetAttribute("MeasureSounds", true)`) bu çarpanı öneriyor; `docs/SES_SEVIYELERI.md`.
+- **Ortam:** Tek bölge ortamı, 2B, 1,5 sn çapraz geçiş. Döngü rastgele noktadan başlıyor, melodili ortam yarım seviyede.
+- **Ekipman:** Sadece oyuncunun kendi eylemi ses çıkarıyor. Aura ve pelerin sessiz; iz koşmaya başlarken kısık bir "vınn" (en az 3 sn arayla). Mix Efekti patlama sesinin yerini alıyor. Satın almada tek "ka-ching".
+
 ## Dönen billboard (G12f)
 - **Sayfalar:** Pano kayarak sayfa değiştiriyor. Süreler okunabilsin diye sayfaya göre değişiyor: mixler 10 sn, keşif / en çok keşfeden / sayaç 7 sn, slogan 5 sn. Boş sayfa atlanıyor; slogan her zaman var.
   1. Son ilk keşif (G10b görünümü ve son keşifler listesi).

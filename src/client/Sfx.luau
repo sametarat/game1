@@ -12,8 +12,8 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local SoundCatalog = require(ReplicatedStorage.Shared.SoundCatalog)
+local SoundMixer = require(ReplicatedStorage.Shared.SoundMixer)
 
 local Sfx = {}
 
@@ -21,6 +21,7 @@ export type PlayOptions = {
 	pitch: number?, -- multiplies the random pitch (e.g. a rising countdown)
 	volume: number?, -- multiplies the base volume
 	at: (BasePart | Vector3)?, -- 3D position for spatial sounds
+	otherDistance: number?, -- caused by another player's equipment this far away (20 studs, half volume)
 }
 
 local groups: { [string]: SoundGroup } = {}
@@ -31,6 +32,8 @@ local settings = SoundCatalog.sanitizeVolumes(nil) -- the player's sliders
 local duckUntil = 0 -- music and ambience are ducked until this os.clock() time
 local failed: { [string]: boolean } = {} -- keys whose id did not load (SoundCatalog.FALLBACK used)
 local playing: { [string]: { [Sound]: boolean } } = {} -- one-shot sounds still playing, per key
+-- Voices now playing (one-shots), for the MAX_VOICES limit (SoundMixer.admit).
+local voices: { SoundMixer.Voice & { sound: Sound } } = {}
 
 -- The id to play for `key`: its own, or its fallback when the own id failed to load.
 local function pick(key: string, rollId: number, rollPitch: number): (string?, number)
@@ -116,7 +119,7 @@ local function makeSound(key: string, entry: SoundCatalog.Entry, id: string, pit
 	local sound = Instance.new("Sound")
 	sound.Name = key
 	sound.SoundId = id
-	sound.Volume = entry.volume * volume
+	sound.Volume = entry.volume * entry.gain * volume
 	sound.PlaybackSpeed = pitch
 	sound.Looped = entry.loop
 	sound.SoundGroup = groups[entry.group]
@@ -137,7 +140,25 @@ function Sfx.play(key: string, options: PlayOptions?)
 		return
 	end
 	local opts: PlayOptions = options or {}
-	local sound = makeSound(key, entry, id, pitch * (opts.pitch or 1), opts.volume or 1)
+	local volume = opts.volume or 1
+	if opts.otherDistance then
+		volume *= SoundMixer.otherPlayerFactor(opts.otherDistance)
+		if volume <= 0 then
+			return
+		end
+	end
+	-- Voice limit: the least important sound gives way, or this one is skipped.
+	local room, victim = SoundMixer.admit(voices, key)
+	if not room then
+		return
+	end
+	if victim then
+		local v = table.remove(voices, victim)
+		if v then
+			v.sound:Stop()
+		end
+	end
+	local sound = makeSound(key, entry, id, pitch * (opts.pitch or 1), volume)
 	local holder: Instance? = nil
 	local at = opts.at
 	if entry.spatial and at then
@@ -158,14 +179,21 @@ function Sfx.play(key: string, options: PlayOptions?)
 	local set = playing[key] or {}
 	playing[key] = set
 	set[sound] = true
+	local voice = { key = key, priority = SoundMixer.priority(key), started = os.clock(), sound = sound }
+	table.insert(voices, voice)
 	local function cleanup()
 		set[sound] = nil
+		local index = table.find(voices, voice)
+		if index then
+			table.remove(voices, index)
+		end
 		sound:Destroy()
 		if holder and holder:IsA("Attachment") then
 			holder:Destroy()
 		end
 	end
 	sound.Ended:Once(cleanup)
+	sound.Stopped:Once(cleanup)
 	task.delay(12, function()
 		if sound.Parent then
 			cleanup()
@@ -195,30 +223,8 @@ function Sfx.coin(amount: number)
 	Sfx.play(SoundCatalog.coinKey(amount))
 end
 
--- Where a zone's ambience sits: an attachment at the zone centre, a little above the ground.
-local function ambienceHolder(key: string): Attachment?
-	local zoneId = string.match(key, "^ambience%.(.+)$")
-	local function at(x: number, z: number): Attachment
-		local attachment = Instance.new("Attachment")
-		attachment.Name = key
-		attachment.WorldPosition = Vector3.new(x, 4, z)
-		attachment.Parent = workspace.Terrain
-		return attachment
-	end
-	if zoneId == "Plaza" then
-		return at(0, 0)
-	end
-	for zoneIndex, zone in MapLayout.Zones do
-		if zone.id == zoneId then
-			local x, z = MapLayout.getZoneCenter(zoneIndex)
-			return at(x, z)
-		end
-	end
-	return nil
-end
-
 -- Starts (once) a looping sound and fades it to `level` (0-1 of its base volume) in the
--- ambience fade time. Zone ambience is 3D at its zone and fades out with distance.
+-- ambience fade time.
 function Sfx.loop(key: string, level: number)
 	ensureStarted()
 	local entry = SoundCatalog.get(key)
@@ -232,15 +238,18 @@ function Sfx.loop(key: string, level: number)
 			return
 		end
 		local made = makeSound(key, entry, id, SoundCatalog.LOOP_SPEED[key] or 1, 0)
-		local holder = if entry.group == "Ambience" then ambienceHolder(key) else nil
-		if holder then
-			made.RollOffMode = Enum.RollOffMode.InverseTapered
-			made.RollOffMinDistance = SoundCatalog.AMBIENCE.rollOffMin
-			made.RollOffMaxDistance = SoundCatalog.AMBIENCE.rollOffMax
-		end
+		-- Ambience is 2D now (G14c): only the zone you are in plays (SoundMixer.ambienceLevels),
+		-- so several 3D loops never pile up.
 		made.Looped = true
-		made.Parent = holder or SoundService
+		made.Parent = SoundService
 		made:Play()
+		-- Start somewhere random in the loop, so the seam is not heard at the same moment.
+		task.spawn(function()
+			if not made.IsLoaded then
+				made.Loaded:Wait()
+			end
+			made.TimePosition = SoundMixer.loopStart(made.TimeLength, math.random())
+		end)
 		loops[key] = made
 		sound = made
 	end
@@ -251,12 +260,21 @@ function Sfx.loop(key: string, level: number)
 	):Play()
 end
 
--- Zone ambience follows the sky blend weights (Shared.ZoneSky), so it crossfades the same way.
+-- Zone ambience follows the sky (Shared.ZoneSky): only the strongest zone plays, and the change
+-- crossfades over AMBIENCE.fadeSeconds, together with the sky.
 function Sfx.setAmbience(weights: { [string]: number })
+	local all = {}
 	for key in SoundCatalog.Sounds do
 		local zone = string.match(key, "^ambience%.(.+)$")
 		if zone then
-			Sfx.loop(key, weights[zone] or 0)
+			all[zone] = weights[zone] or 0
+		end
+	end
+	local levels = SoundMixer.ambienceLevels(all)
+	for zone, level in levels do
+		local key = "ambience." .. zone
+		if level > 0 or loops[key] then
+			Sfx.loop(key, level)
 		end
 	end
 end

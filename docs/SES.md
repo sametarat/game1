@@ -9,62 +9,66 @@ Hedef: Gözü kapalı oynayan bir çocuk bile ne olduğunu sesten anlasın ve he
 - **Ses seviyesi:** 0–1 arası taban değerdir. Oyuncunun grup ayarıyla (Music / SFX / UI / Ambience) çarpılır, ana grupta compressor vardır.
 - **Senkron:** Mix anı sırası G10f ile senkron: beep → pipe → bubble → tick ×3 → explode → riser (sinematik) → drumroll (siluet) → iki malzeme imzası üst üste → nadirlik vuruşu (Epic'te + crowd.wow).
 
-| anahtar | an | istenen his | süre | grup | ses seviyesi | Creator Store'da aranacak kelimeler | asset ID |
-|---|---|---|---|---|---|---|---|
-| `ingredient.Kitten` | Kitten toplanır / kazana düşer | sevimli, kısa miyav | 0,5 sn | SFX | 0.7 | cute kitten meow short | 134699420140804 |
-| `ingredient.Shark` | Shark toplanır / kazana düşer | komik ısırık "çomp" | 0,4 sn | SFX | 0.7 | cartoon chomp bite | 115878657073501 |
-| `ingredient.Slime` | Slime toplanır / kazana düşer | vıcık "squish" | 0,4 sn | SFX | 0.7 | slime squish wet | 123010080760049, 136245657785120 |
-| `ingredient.BubbleTea` | BubbleTea toplanır / kazana düşer | pipetten "slurp" | 0,6 sn | SFX | 0.7 | straw slurp drink | 140468384563217 |
-| `ingredient.Rocket` | Rocket toplanır / kazana düşer | "fşşşuu" kalkış | 0,7 sn | SFX | 0.6 | cartoon rocket whoosh | 9126010351, 9126009951 |
-| `ingredient.Pearl` | İnci toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | magic pickup sparkle | (geçici) |
-| `ingredient.RainbowDust` | Gökkuşağı Tozu toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | magic pickup sparkle | (geçici) |
-| `ingredient.LavaCrystal` | Lav Kristali toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | crystal pickup chime | (geçici) |
-| `ingredient.SlimeCore` | Slime Çekirdeği toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | gooey magic pickup | (geçici) |
-| `ingredient.CloudPuff` | Bulut Pofu toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | soft fluffy pickup | (geçici) |
-| `secret.hint` | Gizli elementin yanında (3B, 2 sn arayla) | hafif ışıltı | 0,5 sn | SFX | 0.25 | soft magic twinkle | (geçici) |
-| `secret.found` | Bir element türü ilk kez bulununca | kısa zafer | 1,5 sn | SFX | 0.45 | secret found jingle kids | (geçici) |
-| `ingredient.DinoEgg` | DinoEgg toplanır / kazana düşer | yumurta çatlaması | 0,5 sn | SFX | 0.7 | egg crack cartoon | 9113959343, 9113959332 |
-| `ingredient.Glitter` | Glitter toplanır / kazana düşer | parıltı ışıltısı | 0,6 sn | SFX | 0.6 | magic sparkle twinkle | 117011707307950 |
-| `ingredient.Rainbow` | Rainbow toplanır / kazana düşer | tatlı arp glissando | 0,8 sn | SFX | 0.6 | harp glissando short magic | 9116394545 |
-| `ingredient.Plushie` | Plushie toplanır / kazana düşer | oyuncak "squeak" | 0,4 sn | SFX | 0.7 | squeaky toy squeak | 9125994570, 9125994553 |
-| `ingredient.Squishy` | Squishy toplanır / kazana düşer | yumuşak sıkma | 0,5 sn | SFX | 0.7 | squishy toy squeeze soft | 87295773843957, 128710847750782 |
-| `mix.beep` | Mix'e basılır, bilgisayar | neşeli bilgisayar bipleri | 0,6 sn | SFX | 0.25 | retro computer beeps cute | 140006631574809 |
-| `mix.pipe` | Malzeme borudan akar | boruda kayma + fokurtu | 0,8 sn | SFX | 0.6 | pipe whoosh bubbles tube | 9113604979 |
-| `mix.bubble` | Kazan kaynar | kalın fokurtu | 2–4 sn | SFX | 0.6 | cauldron bubbling potion | 9120308662 |
-| `mix.tick` | 3-2-1 geri sayım | tik-tak, giderek tizleşen | 0,2 sn | SFX | 0.6 | clock tick single cartoon | 134410911353980 |
-| `mix.riser` | Sinematik kamera başlar | yükselen gerilim | 1,5–3 sn | SFX | 0.45 | cartoon riser tension build up short | 132381858621446 |
-| `mix.drumroll` | Siluet görünür | davul trampeti | 0,6 sn | SFX | 0.45 | drum roll short snare | 1840444182 (8,3 sn; sonuç açılınca durdurulur) |
-| `mix.explode` | Kazan patlar | yumuşak "puf" + konfeti | 0,8 sn | SFX | 0.25 | magic poof puff confetti pop | 9116406610, 9116405618 |
-| `rarity.Common` | Common açılış | kısa tatlı çan | 0,6 sn | SFX | 0.7 | single bell ding cute | 9116395089 |
-| `rarity.Rare` | Rare açılış | parıltılı arpej | 1,2 sn | SFX | 0.75 | sparkle arpeggio magic win | 1840076509 |
-| `rarity.Epic` | Epic açılış (başkalarına da kısık duyulur) | büyük fanfar | 2,5 sn | SFX | 0.8 | fanfare short orchestral win kids | 1844584698 |
-| `crowd.wow` | Epic açılışa ek | kalabalık "vaaay" | 1,5 sn | SFX | 0.45 | crowd wow amazed kids | 126615573673174 |
-| `gloop` | Gloop çıkar | komik "blorp" + boing (ceza gibi değil) | 1 sn | SFX | 0.7 | cartoon blorp boing funny | 2772396665 |
-| `mix.other` | Başka oyuncu karıştırır (3D, kazandan) | uzaktan fokurtu | 1 sn | SFX | 0.4 | cauldron bubble short | 9120308662 |
-| `coin.small` | Az coin gelir | tek şıngırtı | 0,2 sn | SFX | 0.5 | coin pickup single cartoon | 135483737426662 |
-| `coin.big` | Çok coin gelir | dolu şıngırtı yağmuru | 0,8 sn | SFX | 0.6 | coins shower jackpot short | 133570405319995 |
-| `purchase` | Dükkândan alım | "ka-ching" kasa | 0,6 sn | SFX | 0.6 | cash register ka ching | 134810204798705 |
-| `discovery.reward` | İlk keşif ödülü | küçük zafer jingle'ı | 1,5 sn | SFX | 0.7 | achievement unlocked jingle kids | 105193542038988 |
-| `billboard.drop` | Billboard'a isim düşer | "tıng" + konfeti | 0,6 sn | SFX | 0.5 | notification pop chime | 17669542615 |
-| `ui.click` | Buton tıklama | yumuşak tık | 0,1 sn | UI | 0.5 | ui click soft bubble | 15675059323 |
-| `ui.open` | Panel açılır | "vuup" yukarı | 0,25 sn | UI | 0.25 | ui pop open whoosh soft | 82845990304289 |
-| `ui.close` | Panel kapanır | "vuup" aşağı | 0,25 sn | UI | 0.25 | ui close swoosh soft | 116271631941040 |
-| `ui.pop` | Malzeme yuvaya oturur | tatlı "pop" | 0,15 sn | UI | 0.6 | bubble pop cute ui | (geçici) |
-| `ui.boop` | Yanlış/eksik seçim | yumuşak "boop" (asla sert hata değil) | 0,2 sn | UI | 0.25 | soft boop ui negative cute | 17208204604 |
-| `ui.whoosh` | "+1" uçuşu: eşya ikonu hedef butona uçar | yumuşak, kısa "vuş" | 0,3 sn | UI | 0.35 | soft whoosh swish ui cute | (geçici) |
-| `ambience.Plaza` | Meydan | kuşlar + hafif rüzgâr | döngü | Ambience | 0.08 | cauldron bubbling loop ambience | (bilerek boş, uyarı yok) |
-| `ambience.Volcano` | Volkan | kabarcık/fokurdama, daha pes (hız 0.85) | döngü | Ambience | 0.08 | volcano rumble lava crackle loop | 318794788 |
-| `ambience.Ocean` | Okyanus | dalgalar | döngü | Ambience | 0.08 | ocean waves seagulls loop | 137826155053556 |
-| `ambience.SlimeLab` | Slime Lab | kabarcık/fokurdama | döngü | Ambience | 0.08 | lab bubbling hum loop sci fi | 318794788 |
-| `ambience.ToyMarket` | Oyuncak Pazarı | rüzgâr çanları | döngü | Ambience | 0.08 | music box loop market crowd light | (bilerek boş, uyarı yok) |
-| `jingle.discover` | Yeni keşif anı (crowd.wow ve keşif fanfarıyla birlikte) | kısa, neşeli müzik parçası | 1–2 sn | Music | 0.45 | happy short jingle kids success | (boş, kullanıcı seçecek) |
-| `music.event` | Saat başı etkinlik süresince (ileride) | neşeli etkinlik müziği | döngü | Music | 0.3 | upbeat happy kids event loop | (boş, kullanıcı seçecek) |
-| `pet.idle` | Takipçi pet arada bir | çok kısık mini ses (pet'in malzemesine göre) | 0,3 sn | SFX | 0.15 | (malzeme imzaları kısık çalınır, ayrı ID gerekmez) | (bilerek boş, uyarı yok) |
-| `egg.fly` | Gizemli yumurta haritaya uçar | "vuuuş" uzaklaşan | 1,2 sn | SFX | 0.6 | magic whoosh fly away sparkle | 15675024286 |
-| `egg.land` | Yumurta yere iner | yumuşak "tok" | 0,3 sn | SFX | 0.5 | soft thud cartoon land | 17208204604 (132948338000932 bir ses değil: "Asset type does not match", kaldırıldı) |
-| `egg.hint` | Sıcak-soğuk ipucu (yaklaştıkça sıklaşır) | "bip" sonar | 0,15 sn | SFX | 0.45 | sonar ping soft cute | 6011559008 |
-| `egg.crack` | Yumurtaya vuruş (3 kez) | çatlama, giderek büyük | 0,3 sn | SFX | 0.7 | egg crack hit cartoon | 9113959071, 9113958797 |
-| `egg.break` | Yumurta kırılır | patlama + konfeti | 0,8 sn | SFX | 0.7 | egg shatter magic pop | 9125640290 |
+| anahtar | an | istenen his | süre | grup | ses seviyesi | ölçülen seviye | Creator Store'da aranacak kelimeler | asset ID |
+|---|---|---|---|---|---|---|---|---|
+| `ingredient.Kitten` | Kitten toplanır / kazana düşer | sevimli, kısa miyav | 0,5 sn | SFX | 0.7 | ölçülmedi | cute kitten meow short | 134699420140804 |
+| `ingredient.Shark` | Shark toplanır / kazana düşer | komik ısırık "çomp" | 0,4 sn | SFX | 0.7 | ölçülmedi | cartoon chomp bite | 115878657073501 |
+| `ingredient.Slime` | Slime toplanır / kazana düşer | vıcık "squish" | 0,4 sn | SFX | 0.7 | ölçülmedi | slime squish wet | 123010080760049, 136245657785120 |
+| `ingredient.BubbleTea` | BubbleTea toplanır / kazana düşer | pipetten "slurp" | 0,6 sn | SFX | 0.7 | ölçülmedi | straw slurp drink | 140468384563217 |
+| `ingredient.Rocket` | Rocket toplanır / kazana düşer | "fşşşuu" kalkış | 0,7 sn | SFX | 0.6 | ölçülmedi | cartoon rocket whoosh | 9126010351, 9126009951 |
+| `ingredient.Pearl` | İnci toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | ölçülmedi | magic pickup sparkle | (geçici) |
+| `ingredient.RainbowDust` | Gökkuşağı Tozu toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | ölçülmedi | magic pickup sparkle | (geçici) |
+| `ingredient.LavaCrystal` | Lav Kristali toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | ölçülmedi | crystal pickup chime | (geçici) |
+| `ingredient.SlimeCore` | Slime Çekirdeği toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | ölçülmedi | gooey magic pickup | (geçici) |
+| `ingredient.CloudPuff` | Bulut Pofu toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | ölçülmedi | soft fluffy pickup | (geçici) |
+| `secret.hint` | Gizli elementin yanında (3B, 2 sn arayla) | hafif ışıltı | 0,5 sn | SFX | 0.25 | ölçülmedi | soft magic twinkle | (geçici) |
+| `secret.found` | Bir element türü ilk kez bulununca | kısa zafer | 1,5 sn | SFX | 0.45 | ölçülmedi | secret found jingle kids | (geçici) |
+| `ingredient.DinoEgg` | DinoEgg toplanır / kazana düşer | yumurta çatlaması | 0,5 sn | SFX | 0.7 | ölçülmedi | egg crack cartoon | 9113959343, 9113959332 |
+| `ingredient.Glitter` | Glitter toplanır / kazana düşer | parıltı ışıltısı | 0,6 sn | SFX | 0.6 | ölçülmedi | magic sparkle twinkle | 117011707307950 |
+| `ingredient.Rainbow` | Rainbow toplanır / kazana düşer | tatlı arp glissando | 0,8 sn | SFX | 0.6 | ölçülmedi | harp glissando short magic | 9116394545 |
+| `ingredient.Plushie` | Plushie toplanır / kazana düşer | oyuncak "squeak" | 0,4 sn | SFX | 0.7 | ölçülmedi | squeaky toy squeak | 9125994570, 9125994553 |
+| `ingredient.Squishy` | Squishy toplanır / kazana düşer | yumuşak sıkma | 0,5 sn | SFX | 0.7 | ölçülmedi | squishy toy squeeze soft | 87295773843957, 128710847750782 |
+| `mix.beep` | Mix'e basılır, bilgisayar | neşeli bilgisayar bipleri | 0,6 sn | SFX | 0.25 | ölçülmedi | retro computer beeps cute | 140006631574809 |
+| `mix.pipe` | Malzeme borudan akar | boruda kayma + fokurtu | 0,8 sn | SFX | 0.6 | ölçülmedi | pipe whoosh bubbles tube | 9113604979 |
+| `mix.bubble` | Kazan kaynar | kalın fokurtu | 2–4 sn | SFX | 0.6 | ölçülmedi | cauldron bubbling potion | 9120308662 |
+| `mix.tick` | 3-2-1 geri sayım | tik-tak, giderek tizleşen | 0,2 sn | SFX | 0.6 | ölçülmedi | clock tick single cartoon | 134410911353980 |
+| `mix.riser` | Sinematik kamera başlar | yükselen gerilim | 1,5–3 sn | SFX | 0.45 | ölçülmedi | cartoon riser tension build up short | 132381858621446 |
+| `mix.drumroll` | Siluet görünür | davul trampeti | 0,6 sn | SFX | 0.45 | ölçülmedi | drum roll short snare | 1840444182 (8,3 sn; sonuç açılınca durdurulur) |
+| `mix.explode` | Kazan patlar | yumuşak "puf" + konfeti | 0,8 sn | SFX | 0.25 | ölçülmedi | magic poof puff confetti pop | 9116406610, 9116405618 |
+| `rarity.Common` | Common açılış | kısa tatlı çan | 0,6 sn | SFX | 0.7 | ölçülmedi | single bell ding cute | 9116395089 |
+| `rarity.Rare` | Rare açılış | parıltılı arpej | 1,2 sn | SFX | 0.75 | ölçülmedi | sparkle arpeggio magic win | 1840076509 |
+| `rarity.Epic` | Epic açılış (başkalarına da kısık duyulur) | büyük fanfar | 2,5 sn | SFX | 0.8 | ölçülmedi | fanfare short orchestral win kids | 1844584698 |
+| `crowd.wow` | Epic açılışa ek | kalabalık "vaaay" | 1,5 sn | SFX | 0.45 | ölçülmedi | crowd wow amazed kids | 126615573673174 |
+| `gloop` | Gloop çıkar | komik "blorp" + boing (ceza gibi değil) | 1 sn | SFX | 0.7 | ölçülmedi | cartoon blorp boing funny | 2772396665 |
+| `mix.other` | Başka oyuncu karıştırır (3D, kazandan) | uzaktan fokurtu | 1 sn | SFX | 0.4 | ölçülmedi | cauldron bubble short | 9120308662 |
+| `coin.small` | Az coin gelir | tek şıngırtı | 0,2 sn | SFX | 0.5 | ölçülmedi | coin pickup single cartoon | 135483737426662 |
+| `coin.big` | Çok coin gelir | dolu şıngırtı yağmuru | 0,8 sn | SFX | 0.6 | ölçülmedi | coins shower jackpot short | 133570405319995 |
+| `purchase` | Dükkândan alım | "ka-ching" kasa | 0,6 sn | SFX | 0.6 | ölçülmedi | cash register ka ching | 134810204798705 |
+| `discovery.reward` | İlk keşif ödülü | küçük zafer jingle'ı | 1,5 sn | SFX | 0.7 | ölçülmedi | achievement unlocked jingle kids | 105193542038988 |
+| `billboard.drop` | Billboard'a isim düşer | "tıng" + konfeti | 0,6 sn | SFX | 0.5 | ölçülmedi | notification pop chime | 17669542615 |
+| `ui.click` | Buton tıklama | yumuşak tık | 0,1 sn | UI | 0.5 | ölçülmedi | ui click soft bubble | 15675059323 |
+| `ui.open` | Panel açılır | "vuup" yukarı | 0,25 sn | UI | 0.25 | ölçülmedi | ui pop open whoosh soft | 82845990304289 |
+| `ui.close` | Panel kapanır | "vuup" aşağı | 0,25 sn | UI | 0.25 | ölçülmedi | ui close swoosh soft | 116271631941040 |
+| `ui.pop` | Malzeme yuvaya oturur | tatlı "pop" | 0,15 sn | UI | 0.6 | ölçülmedi | bubble pop cute ui | (geçici) |
+| `ui.boop` | Yanlış/eksik seçim | yumuşak "boop" (asla sert hata değil) | 0,2 sn | UI | 0.25 | ölçülmedi | soft boop ui negative cute | 17208204604 |
+| `ui.whoosh` | "+1" uçuşu: eşya ikonu hedef butona uçar | yumuşak, kısa "vuş" | 0,3 sn | UI | 0.35 | ölçülmedi | soft whoosh swish ui cute | (geçici) |
+| `ambience.Plaza` | Meydan | kuşlar + hafif rüzgâr | döngü | Ambience | 0.08 | ölçülmedi | cauldron bubbling loop ambience | (bilerek boş, uyarı yok) |
+| `ambience.Volcano` | Volkan | kabarcık/fokurdama, daha pes (hız 0.85) | döngü | Ambience | 0.08 | ölçülmedi | volcano rumble lava crackle loop | 318794788 |
+| `ambience.Ocean` | Okyanus | dalgalar | döngü | Ambience | 0.08 | ölçülmedi | ocean waves seagulls loop | 137826155053556 |
+| `ambience.SlimeLab` | Slime Lab | kabarcık/fokurdama | döngü | Ambience | 0.08 | ölçülmedi | lab bubbling hum loop sci fi | 318794788 |
+| `ambience.ToyMarket` | Oyuncak Pazarı | rüzgâr çanları (melodili: yarım seviye) | döngü | Ambience | 0.04 | ölçülmedi | music box loop market crowd light | (bilerek boş, uyarı yok) |
+| `jingle.discover` | Yeni keşif anı (crowd.wow ve keşif fanfarıyla birlikte) | kısa, neşeli müzik parçası | 1–2 sn | Music | 0.45 | ölçülmedi | happy short jingle kids success | (boş, kullanıcı seçecek) |
+| `music.event` | Saat başı etkinlik süresince (ileride) | neşeli etkinlik müziği | döngü | Music | 0.3 | ölçülmedi | upbeat happy kids event loop | (boş, kullanıcı seçecek) |
+| `pet.idle` | Takipçi pet arada bir | çok kısık mini ses (pet'in malzemesine göre) | 0,3 sn | SFX | 0.15 | ölçülmedi | (malzeme imzaları kısık çalınır, ayrı ID gerekmez) | (bilerek boş, uyarı yok) |
+| `egg.fly` | Gizemli yumurta haritaya uçar | "vuuuş" uzaklaşan | 1,2 sn | SFX | 0.6 | ölçülmedi | magic whoosh fly away sparkle | 15675024286 |
+| `egg.land` | Yumurta yere iner | yumuşak "tok" | 0,3 sn | SFX | 0.5 | ölçülmedi | soft thud cartoon land | 17208204604 (132948338000932 bir ses değil: "Asset type does not match", kaldırıldı) |
+| `egg.hint` | Sıcak-soğuk ipucu (yaklaştıkça sıklaşır) | "bip" sonar | 0,15 sn | SFX | 0.45 | ölçülmedi | sonar ping soft cute | 6011559008 |
+| `egg.crack` | Yumurtaya vuruş (3 kez) | çatlama, giderek büyük | 0,3 sn | SFX | 0.7 | ölçülmedi | egg crack hit cartoon | 9113959071, 9113958797 |
+| `egg.break` | Yumurta kırılır | patlama + konfeti | 0,8 sn | SFX | 0.7 | ölçülmedi | egg shatter magic pop | 9125640290 |
+| `mix.effect` | Mix Efekti giyiliyken kazan patlar (mix.explode'un yerine) | parıltılı "puf" | 0,8 sn | SFX | 0.25 | ölçülmedi | magic sparkle poof | 9116405618 |
+| `equip.on` | Oyuncu kendisi bir şey giyer | kısa, yumuşak "pop" | 0,2 sn | SFX | 0.4 | ölçülmedi | soft equip pop cute | (geçici) |
+| `equip.off` | Oyuncu kendisi bir şey çıkarır | kısa, yumuşak, aşağı | 0,2 sn | SFX | 0.35 | ölçülmedi | soft unequip pop | (geçici) |
+| `equip.trail` | İzle koşmaya başlayınca (en az 3 sn arayla) | kısık "vınn" | 0,3 sn | SFX | 0.15 | ölçülmedi | soft whoosh short | (geçici) |
 
 ## Aday ses ID'leri (2026-12-05) – Studio'da dinleyip seçilecek
 Bu sesler Roblox'un açık Toolbox API'si ile bulundu. Her birinde şunlar API'den doğrulandı:
@@ -111,3 +115,35 @@ Bu sesler Roblox'un açık Toolbox API'si ile bulundu. Her birinde şunlar API'd
 - **Ducking:** Karıştırma ve sonuç gösterisi boyunca ortam sesleri 0,4 sn'de %40'a iner, bitince 1 sn'de geri gelir.
 - **Ayarlar:** İki kaydırıcı var: **Ortam** (varsayılan 60) ve **Efektler** (varsayılan 100; SFX, UI ve anlık müzik).
 - **Tek yerden ayar:** Bütün seviyeler `SoundCatalog.luau`'da: ses başına `entry(...)` satırı, ayrıca `DEFAULT_SETTINGS`, `DUCK`, `AMBIENCE`, `LOOP_SPEED` tabloları.
+
+
+## Ses dengesi (G14c, 2026-12-05)
+Hedef: Ses dengeli ve yorucu değil, her an ne olduğunu anlatıyor; hiçbir ses diğerini bastırmıyor. Kurallar saf `Shared.SoundMixer` modülünde (testli), uygulayan `Client.Sfx`.
+
+**Ölçüm**
+- **Araç:** Studio'da Play'e bas ve komut satırına `workspace:SetAttribute("MeasureSounds", true)` yaz.
+  - Her ses sırayla, tek başına ve oyundaki seviyesinde çalar (ayar kaydırıcıları hariç).
+  - Çalarken `PlaybackLoudness` örneklenir.
+  - Output'a her ses için `[SoundLevel] key avg peak gain şimdi -> önerilen` satırı yazılır. Sonunda `docs/SES_SEVIYELERI.md` için bir tablo ve `SoundCatalog.GAINS` satırları basılır.
+- **Hedef seviyeler** (ortalama PlaybackLoudness, `SoundMixer.TARGET`), yüksekten kısığa: nadirlik 220 > ödül/coin 190 > mix 160 > malzeme 140 > ekipman 120 > UI 90 > ortam 40.
+- **Kazanç:** Her anahtarın bir `gain` çarpanı var (0,25–3). Ölçülene kadar 1. Ajan sesleri dinleyemediği ve ölçemediği için kütüphane seslerinin `gain`'leri Studio ölçümünden sonra yazılacak; tablodaki "ölçülen seviye" sütunu o zaman dolar.
+
+**Ortam**
+- Aynı anda tek bölge ortamı duyulur: gökyüzü ağırlığı en büyük olan bölge (`SoundMixer.ambienceLevels`).
+- Ortam sesleri artık 2B; 3B döngülerin üst üste binmesi kalktı.
+- Bölge değişince 1,5 sn'de, gökyüzü geçişiyle aynı anda kayarak değişir.
+- Döngü rastgele bir noktadan başlar; ek yeri herkeste aynı anda duyulmaz.
+- Melodili ortamlar (`SoundCatalog.MUSICAL_AMBIENCE`, şimdilik Oyuncak Pazarı'nın çanları) ortam seviyesinin yarısında çalar.
+- Karıştırma ve sonuç gösterisinde ortam kısılır (ducking), sonra yavaşça geri gelir.
+
+**Ekipman**
+- Giy/çıkar: tek, kısa, yumuşak ses (`equip.on` / `equip.off`). Sadece oyuncunun kendi eylemi ses çıkarır; girişte, yeniden doğuşta ya da kayıt yüklenince kendiliğinden giyilenler sessizdir.
+- Aura ve pelerin sessiz. İz: koşmaya başlarken kısık bir "vınn" (`equip.trail`), en az 3 sn arayla.
+- Mix Efekti kazandaki patlama sesinin **yerine** çalar (`mix.effect`); iki patlama üst üste çalmaz.
+- Başka oyuncuların ekipman sesleri sadece 20 stud içinde ve %50 kısık duyulur (`Sfx.play(..., { otherDistance = d })`).
+- Satın alma: sunucu onaylayınca tek bir "ka-ching" (`purchase`). Coin onay düğmesinde tık sesi çalmaz. Ürünü giyince `equip.on` gelir.
+
+**Genel**
+- Aynı anda en fazla 12 ses. Sınır dolunca en düşük öncelikli (eşitse en eski) ses kesilir; yeni ses hepsinden önemsizse çalmaz.
+- Öncelik: nadirlik > mix (ödül, coin, satın alma dahil) > ekipman > malzeme > UI > ortam.
+- Her tek seferlik sesin bekleme süresi var (spam önleme; test kontrol ediyor).

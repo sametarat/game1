@@ -56,7 +56,8 @@ return T.describe("Zone files (8)", function()
 			local sound = SoundCatalog.Sounds["ambience." .. zone.id]
 			T.expectTrue(sound ~= nil, zone.id .. " ambience entry")
 			T.expectEqual(sound.ids, zone.ambience.ids)
-			T.expectEqual(sound.volume, SoundCatalog.AMBIENCE.maxVolume)
+			local musical = SoundCatalog.MUSICAL_AMBIENCE["ambience." .. zone.id]
+			T.expectEqual(sound.volume, SoundCatalog.AMBIENCE.maxVolume * (if musical then 0.5 else 1))
 			T.expectEqual(SoundCatalog.LOOP_SPEED["ambience." .. zone.id], zone.ambience.speed)
 			T.expectEqual(Strings.Tables.en["zone." .. zone.id], zone.names.en)
 			T.expectEqual(Strings.Tables.tr["zone." .. zone.id], zone.names.tr)
