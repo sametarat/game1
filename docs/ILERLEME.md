@@ -629,3 +629,31 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
   - Rare veya Epic bir keşif yumurtaya girdiğinde mesaj artık "keşfin (pet bile olsa) içinde" diyor.
 - **Motor testi:** "Pet: PlushShark R15/R6 ... görünür ve takibe hazır" kontrolleri eklendi.
 - **Hâlâ açık:** Fizik bu testte adım atmadığı için takibin kendisi ancak Studio'daki `follow check` satırıyla kanıtlanabilir.
+
+### G12 – Butik ve satışlar
+- **Tasarım:** `docs/TASARIM.md` "Butik ve satışlar". Oluşturulacak ürünler: `docs/URUNLER.md` (19 Developer Product ve 1 Game Pass).
+- **Yuvalar ve sahiplik:**
+  - 7 yuva: Şapka, Sırt, Aura, İz, Mix Efekti, Takipçi, El. Takipçi ve El sadece mix sonuçlarıyla doluyor.
+  - Kayıtta `wearing`, `owned`, `purchases`, `quickBrew`, `stash`, `reduceEffects` ve `eggsBroken` alanları var. Eski `equipped` alanı yükleme sırasında yuvasına taşınıyor.
+  - Takipçi yuvası boşken yeni pet kendiliğinden giyiliyor (G12a).
+- **Satın almalar:**
+  - `Server.Receipts` saf ve testli; makbuz idempotent işleniyor.
+  - `Server.Monetization`: `PurchaseGranted` sadece PurchaseId'yi içeren kayıt tamamlanınca dönüyor (`DataService.saveAndWait`, 15 sn).
+  - Hızlı Kazan Game Pass'i mix süresini yarıya indiriyor.
+  - Coin alımı sadece sunucuda ve bakiye kontrolüyle yapılıyor.
+  - Başarı ödülleri hiçbir yoldan satın alınamıyor; oyuncu girişte de kontrol ediliyor.
+- **Görünüm:**
+  - `Shared.CosmeticLooks` (saf) ve `Shared.Cosmetics` şapka, pelerin, aura ve iz kuruyor; mesh yok. 5 parçalık tam sette parıltı var.
+  - Mix Efekti kazan patlamasını boyuyor ve herkes görüyor.
+  - Uzaktaki efektler kısılıyor (`Client.CosmeticLod`). "Efektleri azalt" ayarı kaydediliyor.
+- **Arayüz (`Client.BoutiqueView`):**
+  - Karakter ekranında 3D önizleme, 7 yuva ve eşya şeridi var. Sürükle-bırak (parlama, mıknatıs, pop, sallanma) ve dokun-dokun çalışıyor.
+  - Butik panelinde her yuva için bir sekme ve Ekstralar var. "Dene" kartın üstünde, "Satın Al" altında. Coin alımı onay istiyor; ID'si olmayan ürün "Yakında" gösteriyor.
+  - "Dene" 20 sn boyunca ürünü sadece oyuncunun kendisinde gösteriyor.
+- **Harita:** Fiziksel butik pazar yolunun yanında: 62 parça, 3 manken, 2 reyon ve ayna.
+  - Motor testi 20/20 geçti. Butiğe ve aynaya yol var.
+  - Tente katıyken çatının altında yol bulunamıyordu; tente çarpışmasız yapıldı.
+- **Analitik:**
+  - `Boutique` hunisi: açıldı → denendi → satın alma başladı → tamamlandı.
+  - Ayrıca `Purchase` özel olayı.
+- **Testler:** 273 test geçiyor. Yeni test dosyaları: `purchases`, `cosmetics` ve `boutiquecards`; `playerdata` ve `petequip` güncellendi.
