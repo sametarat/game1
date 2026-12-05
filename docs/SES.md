@@ -188,4 +188,14 @@ Kullanıcı sentezlenmiş ortam ve kış seslerini reddetti ("kışı ve kardan 
 - Ortam grubu müzikten en az 6 dB kısık. Kış döngüleri (çıngırak, kızak) 3B ve uzakta kaybolur; meydanda üst üste binmez (aynı anda tek çıngırak).
 - Yukarıdaki seviyeler başlangıç değerleri; kesin denge Studio'da dinlenerek `docs/SES_SEVIYELERI.md`'ye yazılır.
 
-**Henüz bulunamayanlar (ikinci arama gerekli):** karda yürüme çıtırtısı, hafif kış rüzgârı (tek aday "Snowstorm" 551546110 çocuklar için sert, kullanılmıyor), Kar Dede'nin gür kahkahası, sevimli hapşırık ve "brrr" titreme, uzaktan havai fişek, kartopu yuvarlama sesi. Bulunana kadar bu anahtarlar boş kalır ve ses çalmaz.
+**İkinci arama sonucu (2026-12-05):**
+| Anahtar | Asset ID | Kayıt | Kullanım ve seviye |
+|---|---|---|---|
+| `kis.roll` | 9120077708 (+ 9120077922 uzun) | Tire Snow Downhill Roll 1 / 2 (PSE) | Kartopu yuvarlarken döngü; hız = kartopu boyuna göre 1.1 → 0.8 (büyüdükçe kalınlaşır), seviye yürüme hızıyla 0 → 0.35 |
+| `kis.step` (aday) | 128551000876862, 104023118530628, 123155171379155 | Snow Footstep 2 / 3 / 5 (kullanıcı yüklemesi) | Karlı zeminde adım, rastgele biri, 0.25. Lisanslı kütüphane karşılığı yok; Studio'da dinleyip onayla, kötüyse boş bırak |
+
+**Kullanılmayanlar ve nedeni:**
+- Rüzgâr: lisanslı hafif rüzgâr yok ("Snowstorm" çocuklar için sert). Kar yağışı sessiz kalır; kış hissini çıngırak, kar ve kuşlar verir.
+- Havai fişek: sadece kaynağı belirsiz kullanıcı yüklemeleri var. Kar Dede 5. boy kutlamasında havai fişek yerine `kis.bellShake` + ton setinden `rarity.Legendary` çalar.
+- Parıltı / buz: ton setindeki `rarity.*` ve `egg.hint` çanları zaten bu işi görüyor ve aynı tonda.
+- **Kar Dede'nin sesi** (kahkaha "ho ho", hapşırık, "brrr" titreme): Bulunan sesler ya başka karakterlerden alınmış ya da kaynağı belirsiz. Plan: kullanıcı telefonla kendi sesini kaydeder, planlayıcı perde, reverb ve seviye işleyip yükler. Böylece ses özgün olur ve telif riski kalmaz. Anahtarlar `kis.laugh`, `kis.sneeze`, `kis.shiver`; dosyalar gelene kadar boş kalır.

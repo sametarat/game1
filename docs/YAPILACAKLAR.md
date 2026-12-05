@@ -568,6 +568,7 @@ Amaç: "Bir daha vereyim, arkadaşım da görsün" dedirten bir gösteri. Hediye
 ## G18l – Gerçek kış ve ortam seslerini bağla (planlayıcı, 2026-12-05)
 - `docs/SES.md` → "Gerçek kayıtlar: kış ve bölge ortamları" tablosundaki ID'leri bağla: bölge dosyalarında `ambience.ids` (Slime Lab'dan lav döngüsünü çıkar, Oyuncak Pazarı'nı `MUSICAL_AMBIENCE`'tan çıkar), meydan kuşları + kazan üstünde 3B fokurtu, `kis.*` anahtarları.
 - Ortak `Winter` SoundGroup kur (SFX zinciri + alçak kesme EQ). Ortam grubu müzikten ≥ 6 dB kısık.
+- İkinci tablo: `kis.roll` (kartopu yuvarlama döngüsü, hız/seviye boya ve yürüme hızına bağlı), `kis.step` (karlı zeminde adım, sadece kar materyalinde; aday ID'ler, boş bırakılabilir). `kis.laugh/sneeze/shiver` şimdilik boş; Kar Dede titreme ve büyüme anları sessiz değil, `kis.stomp` + ton seti ile çalışsın.
 - `kis.motif` ve synth kış sesleriyle ilgili ne kaldıysa sil. Tabloda "henüz bulunamayanlar" listesindeki anahtarlar boş kalsın (boş anahtar sessiz, hata yok; test).
 - Test: her `kis.*` ve `ambience.*` anahtarının ID'si sayısal, bekleme süresi var, ortam seviyesi < müzik seviyesi.
 
