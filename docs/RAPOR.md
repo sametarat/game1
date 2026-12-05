@@ -724,3 +724,21 @@ Her kontrolü hem ilk giriş hem tekrar giriş durumunda yap. İlk giriş için 
 - **Yapılan:** `egg.land` artık doğrudan `17208204604` kullanıyor. Eski ID `src` altında hiçbir yerde yok; bunu bir test kontrol ediyor.
 - **Yedek mekanizması:** `SoundCatalog.FALLBACK` şimdilik boş ama mekanizma duruyor.
 - **Belge:** `docs/SES.md` güncellendi.
+
+## Özellik dondurma: yayına hazır (2026-12-05)
+- **Yayına kadar yapılanlar:** Sadece üç düzeltme:
+  - tur gecikmesi (`d5a2bbe`)
+  - pet görünürlüğü: loglar ve yedek görünüm (`9329bd9`)
+  - egg.land sesi (`d2b4126`)
+- **Yayından sonraya kalanlar:** Ekonomi değişikliği (karıştırma 5 coin, ücretsiz karıştırma) ve malzeme yeniden doğma. Bunlar için hiçbir kod yazılmadı.
+- **Son durum:**
+  - `lune run tests/run`: 243 geçti, 0 kaldı
+  - `scripts/analyze.sh`: hatasız
+  - `rojo build`: sorunsuz
+- **Studio'da kontrol edilecek:**
+  - `[LoadTiming] screenClosed` ile `tourFirstFrame` arası ≤ 0,3 sn olmalı.
+  - `[PetEquip]` satırları: model oluşturuldu mu, `follow check` ne diyor, yedek görünüm devreye girdi mi.
+  - `[AssetMeshes]` satırlarını `docs/ASSETS.md`'deki tabloya kopyala.
+  - Yukarıdaki 18 maddelik elle kontrol listesi.
+- **Motor içi test:** Yine 2. adımda (kaydetme) 403 veriyor: "Scope not authorized". Anahtarın place kaydetme yetkisi yok.
+- **Push:** Yapılmadı.
