@@ -763,6 +763,14 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
   - **Geyikler ve kızak:** geyikler ve uçan kızak turu var.
 - **Kurallar:** Ücretli şans yok. Topluluk ödülleri o anda sunucuda olan herkese gider. Her sayaç sunucuda tutulur ve hız sınırlıdır.
 
+### Kış teaser alanı (etkinlikten önce)
+- Meydanın kenarında, Slime Lab ve Volkan yollarının arasında (−32, −17) buzdan bir kubbe var. Kubbenin yarıçapı 7 stud, malzemesi yarı saydam cam. İçinde kış modelleri donmuş hâlde duruyor: WinterTree, KarDede, SnowBuddy, Reindeer, Sleigh, FrostDragon, SnowKitty. Oyuncu kubbeye giremiyor ama içini görüyor (motor testi 12 yönden ışın atıyor).
+- Önünde, meydana bakan bir tabela var: "WINTER MIX · 19 Aralık'ta açılıyor · X gün kaldı". Tarih `Config.EventDates`'ten geliyor. Gün sayısı sunucu saatinden hesaplanıyor ve yukarı yuvarlanıyor, son gün "Yarın açılıyor!" yazıyor. Sahte geri sayım yok; tarih değişirse tabela da değişir.
+- Kubbe en fazla 30 gün önceden görünüyor.
+- **Başlangıç:** Etkinlik açıldığı anda buz üç çatlama sesiyle kırılıyor, parçalar saçılıyor ve 4 saniyede eriyip gidiyor. Geriye karlı zemin ve "Başladı! Ağacı, Kar Dede'yi ve kızağı bul · Bitmesine X gün var" tabelası kalıyor.
+- **Bitiş:** Etkinlik bitince alan tamamen kaldırılıyor.
+- Yer ve davranış saf `Shared.WinterTeaser` modülünde, testleri `tests/winterteaser.spec.luau`'da: yolların, nesnelerin ve görüş hatlarının dışında. Kurulumu `Server.WinterTeaserService`, tabela ve erime gösterisi `Client.WinterTeaserView` yapıyor. Studio'da `ForceEvent = "WinterMix"` verince erimiş hâli görünüyor.
+
 ## Büyüme (G18g)
 - **Günlük hediye (G18d, kod):** `Shared.DailyGift` saf ve testli; kayıtta `data.daily = {last, streak, weeks}`. Gün, sunucu saatine göre UTC.
   - **Ödüller:** 1. gün 50 coin, 2. gün 80 coin, 3. gün her malzemeden 1 (Malzeme Paketi gibi; sığmayan stash'e gider), 4. gün 120 coin, 5. gün 60 XP, 6. gün 150 coin, 7. gün Sıcak Bere. Bere zaten varsa 250 coin.

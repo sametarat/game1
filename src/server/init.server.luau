@@ -18,6 +18,7 @@ local SnowService = require(script.SnowService)
 local SpawnService = require(script.SpawnService)
 local TreeService = require(script.TreeService)
 local WinterDecor = require(script.WinterDecor)
+local WinterTeaserService = require(script.WinterTeaserService)
 local World = require(script.World)
 
 -- Wrong asset ids in hand-placed or Studio models are cleared before anything is cloned.
@@ -28,6 +29,7 @@ SpawnAudit.run() -- only MixWorld.PlayerSpawn may spawn players
 SecretService.start(World.getRoot())
 EventService.start(World.getRoot()) -- timed events (G18a): attributes + MixWorld.Events
 WinterDecor.start(World.getRoot()) -- Winter Mix look (G18b), only while the event is on
+WinterTeaserService.start(World.getRoot()) -- the frozen teaser before Winter Mix, melts at the start
 TreeService.start(World.getRoot()) -- the giant community tree (G18c)
 TreeService.setGiftGiver(GameService.giveGift)
 -- Event sets (G18f, the Frost set) are on sale only while their event runs.

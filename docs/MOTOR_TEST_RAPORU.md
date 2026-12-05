@@ -1,7 +1,7 @@
 # Motor içi harita testi raporu (G10l)
 
-- **Tarih:** 2026-12-05 22:23
-- **Test place sürümü:** 29
+- **Tarih:** 2026-12-05 22:59
+- **Test place sürümü:** 30
 - **Görev durumu:** COMPLETE
 - **Sonuç:** BAŞARILI
 
@@ -27,6 +27,10 @@
 | Kış: ışık zinciri ve ağaç ışıkları yerinde | ✅ |  |
 | Düşme: her malzeme ve saklanma noktasının altında 10 stud içinde zemin var | ✅ |  |
 | Sıkışma: hiçbir nokta bir objenin içinde değil | ✅ |  |
+| Kış teaser: buz kubbe, 7 donmuş model, ≤ 60 parça | ✅ | 37 parça, 3 model |
+| Kış teaser: kubbeye yürüyerek girilemiyor | ✅ |  |
+| Kış teaser: başlayınca buz eriyor, tabela kalıyor | ✅ |  |
+| Kış teaser: etkinlik bitince alan kaldırılıyor | ✅ |  |
 | Denetim: toplam parça < 800 | ✅ | 728 parça (malzeme modelleri hariç; onlar oyunda World ile gelir) |
 | Denetim: ışıklar Brightness ≤ 2 | ✅ |  |
 | Denetim: parçacık LightEmission ≤ 0.5 | ✅ |  |
@@ -68,6 +72,10 @@
 [OK] Kış: ışık zinciri ve ağaç ışıkları yerinde 
 [OK] Düşme: her malzeme ve saklanma noktasının altında 10 stud içinde zemin var 
 [OK] Sıkışma: hiçbir nokta bir objenin içinde değil 
+[OK] Kış teaser: buz kubbe, 7 donmuş model, ≤ 60 parça 37 parça, 3 model
+[OK] Kış teaser: kubbeye yürüyerek girilemiyor 
+[OK] Kış teaser: başlayınca buz eriyor, tabela kalıyor 
+[OK] Kış teaser: etkinlik bitince alan kaldırılıyor 
 [OK] Denetim: toplam parça < 800 728 parça (malzeme modelleri hariç; onlar oyunda World ile gelir)
 [OK] Denetim: ışıklar Brightness ≤ 2 
 [OK] Denetim: parçacık LightEmission ≤ 0.5 

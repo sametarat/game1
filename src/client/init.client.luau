@@ -40,6 +40,7 @@ local DailyGiftView = require(script.DailyGiftView)
 local SnowView = require(script.SnowView)
 local SleighView = require(script.SleighView)
 local WorldParts = require(script.WorldParts)
+local WinterTeaserView = require(script.WinterTeaserView)
 local GuestEntry = require(ReplicatedStorage.Shared.GuestEntry)
 local InviteView = require(script.InviteView)
 local KarDedeGiftView = require(script.KarDedeGiftView)
@@ -712,6 +713,7 @@ local snow = SnowView.start({ -- snow piles and snowballs (G18e)
 	end,
 })
 remote(R.SnowCollected).OnClientEvent:Connect(snow.scatter)
+WinterTeaserView.start(world) -- frozen Winter Mix teaser: countdown sign and the melt
 SleighView.start({ -- reindeer, the flying sleigh and Kar Dede's jingle (G18k)
 	world = world,
 	board = function()

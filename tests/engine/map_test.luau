@@ -18,6 +18,8 @@ local Sleigh = require(ReplicatedStorage.Shared.Sleigh)
 local SleighService = require(ServerScriptService.Server.SleighService)
 local WinterDecor = require(ServerScriptService.Server.WinterDecor)
 local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
+local WinterTeaser = require(ReplicatedStorage.Shared.WinterTeaser)
+local WinterTeaserService = require(ServerScriptService.Server.WinterTeaserService)
 local WinterTree = require(ServerScriptService.Server.WinterTree)
 
 local WALK_SPEED = 16 -- Roblox default Humanoid.WalkSpeed
@@ -463,6 +465,60 @@ check(
 	table.concat(fallFails, ", ")
 )
 check("Sıkışma: hiçbir nokta bir objenin içinde değil", #stuckFails == 0, table.concat(stuckFails, ", "))
+
+------------------------------------------------------------------ Winter Mix teaser
+-- Never on the map together with the winter content: built, checked and removed before the audit.
+do
+	WinterTeaserService.setPhase(root, "teaser")
+	local teaser = root:FindFirstChild("WinterTeaser")
+	local frozen = teaser and teaser:FindFirstChild("Frozen")
+	local ice = frozen and frozen:FindFirstChild("Ice")
+	local parts, models = 0, 0
+	if teaser then
+		for _, d in teaser:GetDescendants() do
+			if d:IsA("BasePart") then
+				parts += 1
+			elseif d:IsA("Model") and d.Parent == frozen then
+				models += 1
+			end
+		end
+	end
+	check(
+		"Kış teaser: buz kubbe, "
+			.. #WinterTeaser.MODELS
+			.. " donmuş model, ≤ "
+			.. WinterTeaser.MAX_PARTS
+			.. " parça",
+		ice ~= nil and parts <= WinterTeaser.MAX_PARTS and models >= 1,
+		parts .. " parça, " .. models .. " model"
+	)
+	-- From 12 directions at walking height, a ray towards the centre hits the ice: nobody walks in.
+	local leaks = {}
+	if ice then
+		local cx, cz = WinterTeaser.POSITION[1], WinterTeaser.POSITION[2]
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { ice }
+		for i = 0, 11 do
+			local a = i / 12 * math.pi * 2
+			local from = Vector3.new(cx + math.cos(a) * 12, ice.Position.Y + 3, cz + math.sin(a) * 12)
+			local to = Vector3.new(cx, ice.Position.Y + 3, cz)
+			if not workspace:Raycast(from, to - from, params) then
+				table.insert(leaks, tostring(i * 30) .. "°")
+			end
+		end
+	end
+	check("Kış teaser: kubbeye yürüyerek girilemiyor", ice ~= nil and #leaks == 0, table.concat(leaks, ", "))
+	WinterTeaserService.setPhase(root, "open")
+	task.wait(WinterTeaser.MELT_SECONDS + 0.5)
+	local opened = root:FindFirstChild("WinterTeaser")
+	check(
+		"Kış teaser: başlayınca buz eriyor, tabela kalıyor",
+		opened ~= nil and opened:FindFirstChild("Frozen") == nil and opened:FindFirstChild("Sign") ~= nil
+	)
+	WinterTeaserService.setPhase(root, "gone")
+	check("Kış teaser: etkinlik bitince alan kaldırılıyor", root:FindFirstChild("WinterTeaser") == nil)
+end
 
 ------------------------------------------------------------------ 4) audit
 local partCount, neon, brightLights, brightParticles = 0, 0, {}, {}
