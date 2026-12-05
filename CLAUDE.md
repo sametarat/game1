@@ -7,6 +7,7 @@
 ## Proje yapısı (Rojo)
 - `src/server` → ServerScriptService, `src/client` → StarterPlayerScripts, `src/shared` → ReplicatedStorage.
 - Oyun mantığını (ekonomi, ödüller, tarifler) Roblox API'si kullanmadan `src/shared` altında saf modüller olarak yaz; böylece Lune ile test edilebilsin.
+- `fabrika/` klasörü bu oyunun parçası değil (ayrı üretim hatlarının araçları); ona dokunma, formatlama/lint/test kapsamına alma.
 - Tasarım kararları `docs/TASARIM.md` dosyasında. Bir özellik eklemeden önce oku, değiştirince güncelle.
 
 ## Her adımın sonunda
