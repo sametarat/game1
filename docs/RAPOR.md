@@ -231,3 +231,31 @@ Her madde ayrı commit edildi. Push yapılmadı.
   - Rehber çubuğu ilk dakikada panonun üst kenarına hâlâ değebilir.
   - Mağaza paneli açıkken sayacın sağ ucu panelin altında kalabilir.
 - **Testler:** 156 geçti, analiz hatasız.
+
+### Ek: Seçilen sesler, 203785492 hatası ve pano çakışması (2026-12-05)
+Her biri ayrı commit edildi. Push yapılmadı. Testler 160/160, analiz hatasız, `rojo build` başarılı.
+
+**1. Ses ID'leri işlendi (`f33cbe9`)**
+- **Kataloğa işlenenler:** Seçtiğin 12 ID `SoundCatalog.luau`'ya ve `docs/SES.md` tablosuna işlendi. Hepsinin **Audio** türünde olduğu Roblox API'sinden doğrulandı.
+- **`mix.drumroll`:** Sonuç açıldığı anda 0,12 sn'lik sönmeyle durduruluyor (yeni `Sfx.stop`).
+- **`music.plaza`:** Döngüde çalıyor, taban ses seviyesi 0.3.
+- **`egg.land`:** Oyun başında ID'si önceden yükleniyor. Yükleme başarısız olursa yerine `17208204604` çalıyor (`SoundCatalog.FALLBACK`).
+- **Boş kalanlar:** `ambience.Plaza`, `ambience.ToyMarket` ve `pet.idle` boş; Studio uyarısında artık listelenmiyorlar (`SoundCatalog.OPTIONAL`). Bir test, bunlar dışında boş ses kalmadığını kontrol ediyor.
+- **Not:** Bazı sesleri Roblox değil Creator Store kullanıcıları yüklemiş. Yayında oldukları için çalmaları beklenir; çalmayan olursa Output'ta "failed to load" görünür.
+
+**2. "rbxassetid://203785492 … Asset type does not match" (`0a9aa4c`)**
+- **Sebep:** 203785492 bir **ses** dosyası ("Pop Close Sound"). Kodda hiçbir yerde geçmiyor. Rojo'nun yönetmediği bir nesne onu resim ya da doku olarak kullanıyor. En olası yer, Studio'da `ReplicatedStorage.Assets.Models` içine konmuş bir Toolbox modeli; oyun bu modelleri klonluyor.
+- **Düzeltme:**
+  - Yeni `Server.AssetAudit` sunucu açılırken, dünya kurulmadan ve modeller klonlanmadan önce, place içindeki bütün resim/doku/mesh alanlarını tarıyor ve bu ID'yi temizliyor.
+  - Temizlediği yeri tam yoluyla Output'a yazıyor (`[AssetAudit] ...`).
+  - Ses alanında bu ID'ye dokunmuyor.
+  - Yanlış ID listesi saf `Shared.AssetRules` modülünde; testleri var.
+- **Senin yapacağın:** Studio'da Play'e basınca Output'ta `[AssetAudit]` satırı çıkacak. O nesneyi Studio'da kalıcı olarak düzelt (ya da sil); bu düzeltme sadece çalışma anında temizliyor.
+  - Satır çıkmaz ama hata sürerse kaynak bir **Studio eklentisidir**; oyun kodu ona erişemez. Eklentileri kapatıp dene.
+- **Doğrulanmadı:** Studio'da denenmedi; hatanın gerçekten kaybolduğu Play ile görülmeli.
+
+**3. Pano ile sayaç çakışması (`95bbf77` + `5a0f3c2`)**
+- **İlk düzeltme:** Coin sayacı sol kenara taşınmıştı (`95bbf77`). Ama "1/3" rehber çubuğu sayacın eski yerine geçmişti ve panonun "Be the first to discover something!" yazısını hâlâ kapatabiliyordu.
+- **Hesap:** Kamera açısına göre kabaca hesapladım: başlangıç noktasından ve kazandan bakınca pano ekranın üstten ~%3–19'luk şeridine denk geliyor.
+- **Şimdi:** Üst %20 boş tutuluyor (`BILLBOARD_CLEAR`). Rehber çubuğu ve duyuru yazısı panonun hemen altında.
+- **Doğrulanmadı:** Hesap varsayılan kamera mesafesine dayanıyor. Studio'da başlangıç noktasında ve kazanın önünde bir kez bakılmalı; gerekirse `BILLBOARD_CLEAR` değeri (Hud.luau) ayarlanabilir.
