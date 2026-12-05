@@ -159,6 +159,7 @@ export type BookEntry = {
 	resultId: string?, -- nil while not found
 	a: string?, -- ingredient ids, nil while not found
 	b: string?,
+	silhouetteId: string?, -- while not found: a result still to discover, drawn as a black shape
 }
 
 -- Discovery Book entries. The client only knows the recipes this player discovered
@@ -177,8 +178,21 @@ function Catalog.getBookEntries(discovered: { [string]: string }, totalCount: nu
 		local a, b = Catalog.parseKey(key)
 		table.insert(entries, { key = key, found = true, resultId = discovered[key], a = a, b = b })
 	end
+	-- Results not found yet, shown as silhouettes (their names stay hidden). Every result's look
+	-- is public in this catalogue anyway; which pair makes it is not.
+	local foundIds = {}
+	for _, entry in entries do
+		foundIds[entry.resultId :: string] = true
+	end
+	local hidden = {}
+	for id in Catalog.Results do
+		if id ~= Catalog.GLOOP and not foundIds[id] then
+			table.insert(hidden, id)
+		end
+	end
+	table.sort(hidden)
 	for i = #entries + 1, math.max(totalCount, #entries) do
-		table.insert(entries, { key = "?" .. i, found = false })
+		table.insert(entries, { key = "?" .. i, found = false, silhouetteId = hidden[i - #keys] })
 	end
 	return entries
 end

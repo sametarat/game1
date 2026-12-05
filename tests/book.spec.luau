@@ -21,6 +21,15 @@ return T.describe("Discovery Book entries (client side)", function()
 		T.expectEqual(entries[2].resultId, "AstroKitty")
 		T.expectEqual(entries[2].a, "Kitten")
 		T.expectEqual(entries[2].b, "Rocket")
+		-- Hidden entries carry a silhouette of a result not found yet, never a found one.
+		local seen = {}
+		for i = 3, #entries do
+			local id = entries[i].silhouetteId
+			T.expectTrue(id ~= nil, "entry " .. i .. " has no silhouette")
+			T.expectTrue(id ~= "AstroKitty" and id ~= "BobaCat" and id ~= "Gloop", "silhouette of a found result")
+			T.expectTrue(not seen[id], "duplicate silhouette " .. tostring(id))
+			seen[id] = true
+		end
 		T.expectTrue(not entries[3].found)
 	end)
 

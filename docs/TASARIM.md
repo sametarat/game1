@@ -124,6 +124,16 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
   - Malzeme noktalarının üstünde büyük emoji ikonları var (🐱🚀🍕🌋👻🛹🧊⚡🟢🍌, `IngredientInfo.icon`); uzaktan görünür.
   - İsim etiketi sadece 22 stud içinde ve ikonun üstünde görünür. Noktalar en az 5 stud aralıklıdır; isimler yalnızca yakında göründüğü için etiketler üst üste binmez.
 
+## Sonuç açılışı (G10e)
+- **Merak anı:** Patlamadan sonra sonuç kazanın üstündeki ışıklı küçük kaidede önce 0,6 sn siyah siluet ve büyük "?" olarak görünür. Siluetin kenarındaki hafif hale nadirlik rengindedir.
+- **Açılış:** Sonra renkli haline geçer: ölçek zıplaması ve sonuç kartında harf harf yazılan isim.
+- **Gösterim:** Yaklaşık 3 sn yavaşça döner, sonra oyuncunun yanına (Pet) ya da eline (Gear) uçar.
+- **Keşif Kitabı:** Keşfedilmemiş sonuçlar siyah siluet olarak görünür; adları "???" kalır. Bulunanlar renkli küçük 3D resimle görünür. Sonuçların görünüşü zaten paylaşılan katalogda; gizli olan, hangi çiftin hangi sonucu verdiği.
+- **Parlaklık:**
+  - Konfeti renkli ve az: 30 parçacık, LightEmission 0,2. Flaş tek parçacıklı.
+  - Kazan ışığı en fazla 2.
+  - Ekran flaşı yerel bir ColorCorrection ile en fazla +0,08 parlaklık ve 0,2 sn.
+
 ## Veri (ProfileStore)
 - **Alanlar:** coins, inventory (malzeme listesi), collection (sonuç → adet), equipped, discovered (tarif anahtarı → true), stats (totalMixes, discoveries, gloops, coinsEarned), pendingBrew.
 - **Pişirme kaybolmaz:** Pişirme başlarken malzemeler düşülür ve `pendingBrew` kaydedilir; ikisi aynı adımda olur. Oyuncu pişirme sırasında çıkarsa ya da sunucu kapanırsa, sonuç son kayıttan hemen önce (`OnLastSave`) anında verilir ve kaydedilir. Sunucu çökerse yarım pişirme bir sonraki girişte tamamlanır.

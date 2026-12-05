@@ -3,6 +3,7 @@
 -- shifts, the explosion, the spinning result reveal and the short camera zoom.
 -- Nothing here changes game state; the server already decided the result.
 
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,6 +11,9 @@ local TweenService = game:GetService("TweenService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Models = require(ReplicatedStorage.Shared.Models)
+local Ui = require(script.Parent.Ui)
+
+local RARITY_COLORS = Ui.RarityColors
 
 local Effects = {}
 
@@ -113,8 +117,8 @@ function Effects.setupCauldron(cauldronBody: BasePart, cauldronLiquid: BasePart)
 		ColorSequenceKeypoint.new(0.75, Color3.fromRGB(90, 160, 255)),
 		ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 110, 255)),
 	})
-	confetti.Size = NumberSequence.new(0.8, 0.2)
-	confetti.Lifetime = NumberRange.new(1, 2)
+	confetti.Size = NumberSequence.new(0.7, 0.2)
+	confetti.Lifetime = NumberRange.new(0.8, 1.4)
 	confetti.Speed = NumberRange.new(20, 35)
 	confetti.SpreadAngle = Vector2.new(70, 70)
 	confetti.Acceleration = Vector3.new(0, -30, 0)
@@ -209,8 +213,84 @@ function Effects.brew(a: string, b: string, seconds: number)
 	end)
 end
 
--- Explosion, then the result pops out of the cauldron, grows and spins, and flies to the player.
-function Effects.reveal(resultId: string)
+-- Short, soft screen flash for the explosion: a local ColorCorrection bump of at most +0.08
+-- brightness for 0.2 s (G8/G10e limits; nothing else in the scene gets brighter).
+local function softFlash()
+	local cc = Lighting:FindFirstChild("RevealFlash") :: ColorCorrectionEffect?
+	if not cc then
+		local made = Instance.new("ColorCorrectionEffect")
+		made.Name = "RevealFlash"
+		made.Brightness = 0
+		made.Parent = Lighting
+		cc = made
+	end
+	local effect = cc :: ColorCorrectionEffect
+	effect.Brightness = Effects.FLASH_BRIGHTNESS
+	tween(effect, 0.2, { Brightness = 0 })
+end
+
+Effects.FLASH_BRIGHTNESS = 0.08
+Effects.SILHOUETTE_SECONDS = 0.6
+Effects.SHOWCASE_SECONDS = 3
+
+-- Turns every part black (keeps the originals so they can be restored).
+type Saved = { color: Color3, material: Enum.Material, transparency: number }
+
+local function silhouette(model: Model): { [BasePart]: Saved }
+	local saved = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			saved[d] = { color = d.Color, material = d.Material, transparency = d.Transparency }
+			d.Color = Color3.fromRGB(12, 10, 18)
+			d.Material = Enum.Material.SmoothPlastic
+			if d.Transparency < 1 then
+				d.Transparency = 0
+			end
+		elseif d:IsA("Fire") or d:IsA("Sparkles") or d:IsA("Smoke") then
+			(d :: any).Enabled = false
+		end
+	end
+	return saved
+end
+
+local function restore(model: Model, saved: { [BasePart]: Saved })
+	for part, values in saved do
+		part.Color = values.color
+		part.Material = values.material
+		part.Transparency = values.transparency
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("Fire") or d:IsA("Sparkles") or d:IsA("Smoke") then
+			(d :: any).Enabled = true
+		end
+	end
+end
+
+-- Small lit plinth above the cauldron where the result is shown.
+local function makePlinth(at: Vector3): Part
+	local plinth = Instance.new("Part")
+	plinth.Name = "RevealPlinth"
+	plinth.Shape = Enum.PartType.Cylinder
+	plinth.Size = Vector3.new(0.6, 4, 4)
+	plinth.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90))
+	plinth.Color = Color3.fromRGB(70, 50, 105)
+	plinth.Material = Enum.Material.SmoothPlastic
+	plinth.Anchored = true
+	plinth.CanCollide = false
+	plinth.CanQuery = false
+	plinth.CanTouch = false
+	local glow = Instance.new("PointLight")
+	glow.Range = 10
+	glow.Brightness = 1
+	glow.Parent = plinth
+	plinth.Parent = workspace
+	return plinth
+end
+
+-- Explosion, then the result appears on a plinth above the cauldron: first a black silhouette
+-- with a big "?" and a faint rarity halo, then it "opens" into colour with a scale pop, spins
+-- for a few seconds and flies to the player. `onOpen` fires at the moment of the colour reveal.
+function Effects.reveal(resultId: string, onOpen: (() -> ())?)
 	localBrewing = false
 	if not body then
 		return
@@ -221,87 +301,104 @@ function Effects.reveal(resultId: string)
 	light.Color = LIQUID_GREEN
 	setIntensity(body:GetAttribute("Active") == true)
 
-	confetti:Emit(45)
-	flash:Emit(2)
-	light.Brightness = MAX_LIGHT
-	tween(light, 1, { Brightness = 1.2 })
+	-- Colourful confetti, few particles, no white burst.
+	confetti:Emit(30)
+	flash:Emit(1)
+	softFlash()
 
 	local info = Catalog.Results[resultId]
 	if not info then
+		if onOpen then
+			onOpen()
+		end
 		return
 	end
+	local rarityColor = RARITY_COLORS[info.rarity] or Color3.new(1, 1, 1)
+	local isGloop = resultId == Catalog.GLOOP
 
-	-- The thing that pops out: the Studio model if there is one, else a simple coloured part.
-	local obj = Models.place(resultId, CFrame.new(liquid.Position), 3, workspace, false)
-	if not obj then
-		local visual = info.visual
-		local isPet = info.kind == "Pet"
-		local size = 1.5 * visual.scale
-		local fallback = Instance.new("Model")
-		local ball = Instance.new("Part")
-		ball.Shape = if isPet then Enum.PartType.Ball else Enum.PartType.Block
-		ball.Size = if isPet then Vector3.new(size, size, size) else Vector3.new(size * 0.5, size * 0.5, size * 1.6)
-		ball.Color = rgb(visual.color)
-		ball.Material = Enum.Material.SmoothPlastic
-		ball.Anchored = true
-		ball.CanCollide = false
-		ball.CanQuery = false
-		ball.CanTouch = false
-		ball.CFrame = CFrame.new(liquid.Position)
-		ball.Parent = fallback
-		if visual.effect == "Fire" or visual.effect == "Smoke" or visual.effect == "Sparkles" then
-			Instance.new(visual.effect :: any).Parent = ball
+	local plinthAt = liquid.Position + Vector3.new(0, 6, 0)
+	local plinth = makePlinth(plinthAt)
+	local showAt = plinthAt + Vector3.new(0, 2.6, 0)
+	local size = Models.sizeFor(resultId) * 1.6
+	local model = Models.spawnAt(resultId, CFrame.new(showAt), size, workspace)
+	if not model then
+		plinth:Destroy()
+		if onOpen then
+			onOpen()
 		end
-		local baseIcon = Catalog.IngredientInfo[visual.base]
-		if baseIcon then
-			local gui = Instance.new("BillboardGui")
-			gui.Size = UDim2.fromScale(4, 4)
-			gui.StudsOffset = Vector3.new(0, size + 1.5, 0)
-			gui.LightInfluence = 0
-			gui.Parent = ball
-			local label = Instance.new("TextLabel")
-			label.Size = UDim2.fromScale(1, 1)
-			label.BackgroundTransparency = 1
-			label.TextScaled = true
-			label.Text = baseIcon.icon
-			label.Parent = gui
-		end
-		fallback.PrimaryPart = ball
-		fallback.Parent = workspace
-		obj = fallback
+		return
 	end
-	local model = obj :: Model
+	local saved = silhouette(model)
+	-- Rarity hint: a soft coloured outline around the black silhouette.
+	local halo = Instance.new("Highlight")
+	halo.FillTransparency = 1
+	halo.OutlineColor = rarityColor
+	halo.OutlineTransparency = if isGloop then 1 else 0.35
+	halo.DepthMode = Enum.HighlightDepthMode.Occluded
+	halo.Parent = model
+	local mark = Instance.new("BillboardGui")
+	mark.Size = UDim2.fromScale(3, 3)
+	mark.StudsOffset = Vector3.new(0, size * 0.9, 0)
+	mark.LightInfluence = 0
+	mark.AlwaysOnTop = true
+	mark.Parent = model
+	local markLabel = Instance.new("TextLabel")
+	markLabel.Size = UDim2.fromScale(1, 1)
+	markLabel.BackgroundTransparency = 1
+	markLabel.Font = Enum.Font.FredokaOne
+	markLabel.TextScaled = true
+	markLabel.TextColor3 = Color3.new(1, 1, 1)
+	markLabel.TextStrokeTransparency = 0
+	markLabel.Text = "?"
+	markLabel.Parent = mark
 
-	-- Pop out with overshoot, float and spin, then fly to the player and shrink.
 	local baseScale = model:GetScale()
-	local start = liquid.Position
-	local top = start + Vector3.new(0, 9, 0)
+	local opened = false
 	local t0 = os.clock()
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
-		local position, scale
-		if t < 0.6 then
-			local a = backOut(t / 0.6)
-			position = start:Lerp(top, a)
-			scale = 0.3 + 1.9 * a
-		elseif t < 2.6 then
-			position = top + Vector3.new(0, math.sin(t * 3) * 0.3, 0)
-			scale = 2.2
-		elseif t < 3.1 then
-			local a = (t - 2.6) / 0.5
-			local character = Players.LocalPlayer.Character
-			local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			local target = if rootPart then rootPart.Position else top
-			position = top:Lerp(target, a)
-			scale = 2.2 - 1.9 * a
+		local open = Effects.SILHOUETTE_SECONDS
+		local done = open + Effects.SHOWCASE_SECONDS
+		local position, scale = showAt, 1
+		if t < open then
+			-- Silhouette: wobble a little, waiting to be opened.
+			scale = 0.9 + 0.05 * math.sin(t * 20)
 		else
-			conn:Disconnect()
-			model:Destroy()
-			return
+			if not opened then
+				opened = true
+				restore(model, saved)
+				mark:Destroy()
+				tween(halo, 1.2, { OutlineTransparency = 1 })
+				if onOpen then
+					onOpen()
+				end
+			end
+			if t < open + 0.45 then
+				scale = 0.6 + 0.4 * backOut((t - open) / 0.45) + 0.15 * math.sin((t - open) / 0.45 * math.pi)
+			elseif t < done then
+				position = showAt + Vector3.new(0, math.sin(t * 2) * 0.25, 0)
+			elseif t < done + 0.5 then
+				local a = (t - done) / 0.5
+				local character = Players.LocalPlayer.Character
+				local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				-- Pets fly to the shoulder, gear to the hand.
+				local target = if rootPart
+					then (rootPart.CFrame * (if info.kind == "Pet"
+						then CFrame.new(2.5, 1.5, 0.5)
+						else CFrame.new(1.2, -0.3, -1.2))).Position
+					else showAt
+				position = showAt:Lerp(target, a)
+				scale = 1 - 0.6 * a
+			else
+				conn:Disconnect()
+				model:Destroy()
+				plinth:Destroy()
+				return
+			end
 		end
 		model:ScaleTo(baseScale * math.max(scale, 0.05))
-		model:PivotTo(CFrame.new(position) * CFrame.Angles(0, t * 3, 0))
+		model:PivotTo(CFrame.new(position) * CFrame.Angles(0, t * 1.2, 0))
 	end)
 end
 

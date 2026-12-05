@@ -115,9 +115,9 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 	showId += 1
 	local isGloop = outcome.resultId == Catalog.GLOOP
 	Sfx.play(if isGloop then "gloop" else "explode")
-	Effects.reveal(outcome.resultId)
-	Effects.zoom(1.5)
-	task.delay(0.35, function()
+	-- Silhouette first, then the colour reveal; the result card appears at that moment.
+	Effects.zoom(Effects.SILHOUETTE_SECONDS + 1.5)
+	Effects.reveal(outcome.resultId, function()
 		Sfx.play(if outcome.isNewDiscovery then "discovery" else "reveal")
 		hud.showResult(outcome)
 	end)

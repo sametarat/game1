@@ -19,5 +19,6 @@ Her çalıştırmada:
    - Performans: Haritadaki toplam parça sayısı (hedef < 800), parçacık yayıcı sayısı, şeffaf parça sayısı.
    - Okunabilirlik: Her bölge rengi ve silueti ile diğerlerinden ayrılıyor mu?
    - Dev Keşif Billboard'u doğma noktasından ve kazandan okunabiliyor mu? (ekran boyutu, yazı yüksekliği/mesafe, önünü kapatan obje)
+   - Patlama/açılış sırasında aşırı parlama var mı? (Effects.reveal: parçacık LightEmission ≤ 0.5, ışık ≤ 2, ekran flaşı ColorCorrection Brightness ≤ 0.1 ve ≤ 0.2 sn) Sonucu raporda ayrıca belirt.
 4. Raporu `docs/HARITA_RAPORU.md` dosyasına tarih ile yaz: özet, bulunan sorunlar (önem sırasına göre), önerilen düzeltmeler (dosya ve değer bazında).
 5. Ana ajana kısa bir özet döndür.

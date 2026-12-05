@@ -417,3 +417,25 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 3. İçeri gir: tezgâhın arkasında şapkalı satıcı el sallamalı. Tezgâhta "Open" ile dükkân açılmalı, uzaklaşınca kapanmalı.
 4. Satıcı animasyonu oynamazsa (animasyon ID'si yüklenemezse) Output'ta hata olmamalı; satıcı sadece durmalı.
 5. View → Stats ile toplam parça sayısına bak; harita ve dükkânla birlikte yaklaşık 300 parça olmalı.
+
+## G10e – Merak uyandıran sonuç açılışı (2026-12-05)
+
+**Yapılanlar** (ayrıntılar `docs/TASARIM.md` → "Sonuç açılışı")
+- **Gerçek görünüm:** Sonuç modeli `Models` registry'den geliyor. Studio modeli yoksa iki malzemenin şekli birleşiyor (G10c); örneğin AstroKitty, tepesinde küçük roket olan bir kedi.
+- **Siluetten açılışa:**
+  - Sonuç kazanın üstündeki kaidede 0,6 sn siyah siluet ve "?" olarak görünüyor. Kenarında nadirlik renginde hafif bir hale var.
+  - Sonra renkleniyor ve ölçek zıplaması yapıyor; sonuç kartında isim harf harf yazılıyor.
+  - Yaklaşık 3 sn dönerek gösteriliyor, ardından Pet omuza, Gear ele uçuyor.
+- **Keşif Kitabı:** Bulunmayanlar siyah siluetli 3D resimle, bulunanlar renkli resimle görünüyor. Siluetlerin hiçbir zaman bulunmuş bir sonucu göstermediği test ediliyor.
+- **Patlama parlaklığı:**
+  - Konfeti 80 → 30 parçacık, renkli; flaş 1 parçacık.
+  - Işık 10'a fırlamıyor, en fazla 2.
+  - Ekran flaşı en fazla +0,08 ve 0,2 sn.
+- **Alt ajan:** harita-testci kontrol listesine "patlama/açılış sırasında aşırı parlama" maddesi eklendi.
+- **Testler:** 101 test geçiyor, lint hatasız.
+
+**Studio'da elle test**
+1. **Açılış:** Karıştır. Patlamadan sonra kazanın üstündeki kaidede siyah bir şekil ve "?" görünmeli. Rare sonuçta mavi, Epic sonuçta mor kenar ışığı olmalı.
+2. **Renklenme:** Yaklaşık yarım saniye sonra şekil renklenip zıplamalı ve kart açılmalı; isim harf harf yazılmalı. Şekil 3 sn dönüp sana uçmalı.
+3. **Parlaklık:** Patlama anında ekran beyaza boğulmamalı, sadece çok kısa ve hafif bir aydınlanma olmalı.
+4. **Kitap:** Keşfedilmemiş kutularda siyah siluetler, bulunanlarda renkli küçük modeller görünmeli.

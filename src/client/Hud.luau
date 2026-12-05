@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Inventory = require(ReplicatedStorage.Shared.Inventory)
+local Models = require(ReplicatedStorage.Shared.Models)
 local ClientStateTypes = require(ReplicatedStorage.Shared.ClientState)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
@@ -596,6 +597,41 @@ function Hud.create(callbacks: Callbacks)
 		end
 	end
 
+	-- Small 3D picture of a result for the book: in colour when found, a black silhouette when not.
+	local function bookPicture(cell: Frame, resultId: string, found: boolean)
+		local view = Ui.make("ViewportFrame", {
+			Size = UDim2.fromOffset(50, 50),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -4, 0.5, 0),
+			BackgroundTransparency = 1,
+			Ambient = Color3.fromRGB(200, 200, 210),
+			LightColor = Color3.fromRGB(255, 255, 255),
+			ZIndex = 5,
+			Parent = cell,
+		})
+		local model = Models.make(resultId)
+		if not model then
+			return
+		end
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and not found then
+				d.Color = Color3.fromRGB(12, 10, 18)
+				d.Material = Enum.Material.SmoothPlastic
+			elseif d:IsA("Fire") or d:IsA("Sparkles") or d:IsA("Smoke") then
+				d:Destroy()
+			end
+		end
+		model:PivotTo(CFrame.new() * CFrame.Angles(0, math.rad(-25), 0))
+		model.Parent = view
+		local _, size = model:GetBoundingBox()
+		local camera = Instance.new("Camera")
+		camera.FieldOfView = 40
+		local distance = math.max(size.X, size.Y, size.Z) * 1.9
+		camera.CFrame = CFrame.lookAt(Vector3.new(0, size.Y * 0.15, -distance), Vector3.new())
+		camera.Parent = view
+		view.CurrentCamera = camera
+	end
+
 	local function renderBook()
 		clearList(bookList)
 		local discovered = if state then state.discovered else {}
@@ -615,8 +651,12 @@ function Hud.create(callbacks: Callbacks)
 			if entry.found and entry.resultId then
 				Ui.stroke(cell, RARITY_COLORS[Catalog.Results[entry.resultId].rarity], 2)
 			end
+			local pictureId = entry.resultId or entry.silhouetteId
+			if pictureId then
+				bookPicture(cell, pictureId, entry.found)
+			end
 			Ui.label({
-				Size = UDim2.new(1, -10, 0, 30),
+				Size = UDim2.new(1, -60, 0, 30),
 				Position = UDim2.fromOffset(5, 4),
 				Text = if entry.resultId then L.result(entry.resultId) else L.t("book.hidden"),
 				TextColor3 = if entry.found then Ui.Colors.text else Ui.Colors.textDim,
@@ -625,7 +665,7 @@ function Hud.create(callbacks: Callbacks)
 				Parent = cell,
 			})
 			Ui.label({
-				Size = UDim2.new(1, -10, 0, 18),
+				Size = UDim2.new(1, -60, 0, 18),
 				Position = UDim2.fromOffset(5, 36),
 				Text = if entry.a and entry.b
 					then L.t("book.pair", { a = L.ingredient(entry.a), b = L.ingredient(entry.b) })
@@ -928,6 +968,24 @@ function Hud.create(callbacks: Callbacks)
 			resultStroke.Color = RARITY_COLORS[info.rarity]
 		end
 
+		-- The name types itself out letter by letter.
+		local fullTitle = resultTitle.Text
+		local letters = {}
+		for _, code in utf8.codes(fullTitle) do
+			table.insert(letters, utf8.char(code))
+		end
+		task.defer(function()
+			for i = 1, #letters do
+				if not resultFrame.Visible then
+					break
+				end
+				resultTitle.Text = table.concat(letters, "", 1, i)
+				task.wait(0.04)
+			end
+			resultTitle.Text = fullTitle
+		end)
+		resultTitle.Text = ""
+
 		resultScale.Scale = 0.3
 		resultFrame.Visible = true
 		TweenService:Create(resultScale, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Scale = 1 }):Play()
@@ -938,7 +996,7 @@ function Hud.create(callbacks: Callbacks)
 			hud.holdCoins(false)
 		end
 
-		local shown = resultTitle.Text
+		local shown = fullTitle
 		task.delay(3.5, function()
 			if resultTitle.Text == shown then
 				resultFrame.Visible = false
