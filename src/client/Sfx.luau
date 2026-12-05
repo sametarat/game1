@@ -173,8 +173,20 @@ function Sfx.play(key: string, options: PlayOptions?)
 			v.sound:Stop()
 		end
 	end
-	-- Tonal kit sounds keep their exact pitch (they must stay in key).
+	-- Studio recordings marked tonal keep their exact pitch (G16c).
 	local sound = makeSound(key, entry, id, if entry.tonal then 1 else pitch * (opts.pitch or 1), volume)
+	-- Long recordings play only their region, with a short soft fade at the end.
+	local region = SoundCatalog.region(key)
+	if region then
+		sound.PlaybackRegionsEnabled = true
+		sound.PlaybackRegion = NumberRange.new(0, region)
+		local fadeAt = math.max(0, region - SoundCatalog.FADE_OUT) / math.max(sound.PlaybackSpeed, 0.01)
+		task.delay(fadeAt, function()
+			if sound.Parent then
+				TweenService:Create(sound, TweenInfo.new(SoundCatalog.FADE_OUT), { Volume = 0 }):Play()
+			end
+		end)
+	end
 	local holder: Instance? = nil
 	local at = opts.at
 	if entry.spatial and at then

@@ -357,6 +357,7 @@ function playMoment(gate: Built, index: number, camera: Camera)
 		local open = hinge * CFrame.Angles(0, side * math.rad(100), 0) * CFrame.new(-side * door.Size.X / 2, 0, 0)
 		TweenService:Create(door, TweenInfo.new(0.7, Enum.EasingStyle.Back), { CFrame = open }):Play()
 	end
+	Sfx.play("unlock") -- the lock clicks open (G16c)
 	Sfx.play("rarity.Rare")
 	confetti(target + Vector3.new(0, 6, 0))
 	-- The wall and fence sink away in a wave going round from the gate.

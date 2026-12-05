@@ -4,6 +4,9 @@ scripts/ses-seti/yukle.py) and puts each id into src/shared/SoundCatalog.luau as
 of that key (the old library sounds of that key are removed). Keys missing from the catalog
 stop the script without writing anything. Then the tables in docs/SES.md are updated too.
 
+Since G16c the UI and reward sounds are studio library recordings (SoundCatalog.STUDIO); the
+synthetic kit ids in the json are archived and skipped. Only the main theme (music.*) is bound.
+
 Usage:  python3 scripts/ses-idlerini-bagla.py
 """
 import json
@@ -21,6 +24,7 @@ def main():
     if not IDS.exists():
         sys.exit(f"{IDS} yok: önce scripts/ses-seti/yukle.py çalıştırılmalı (kullanıcı bekleniyor).")
     ids = json.loads(IDS.read_text())
+    ids = {k: v for k, v in ids.items() if k.startswith("music.")}  # G16c: kit ids archived
     src = CATALOG.read_text()
     problems = []
     for key, asset in ids.items():

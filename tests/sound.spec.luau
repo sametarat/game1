@@ -19,9 +19,19 @@ end
 local function sesKeys(): { [string]: boolean }
 	local keys = {}
 	for line in string.gmatch(fs.readFile("docs/SES.md"), "[^\n]+") do
-		local key = string.match(line, "^| `([^`]+)` |")
+		-- The key cell may carry a note ("`unlock` (bölge kilidi açılır)"), and "egg.crack1/2/3"
+		-- stands for three keys.
+		local key = string.match(line, "^| `([^`]+)`[^|]*|")
 		if key then
-			keys[key] = true
+			local stem, first, rest = string.match(key, "^(.-)(%d)(/[%d/]+)$")
+			if stem then
+				keys[stem .. first] = true
+				for n in string.gmatch(rest :: string, "%d") do
+					keys[(stem :: string) .. n] = true
+				end
+			else
+				keys[key] = true
+			end
 		end
 	end
 	return keys
@@ -234,7 +244,8 @@ return T.describe("SoundCatalog", function()
 	T.it("no sound ids outside the catalogue", function()
 		local bad = {}
 		for _, path in luaFiles("src", {}) do
-			if not string.find(path, "SoundCatalog", 1, true) then
+			-- The Studio audition panel plays SoundCatalog.STUDIO candidates only (G16c).
+			if not string.find(path, "SoundCatalog", 1, true) and not string.find(path, "SoundAudition", 1, true) then
 				local source = fs.readFile(path)
 				if string.find(source, "rbxasset://sounds", 1, true) or string.find(source, 'SoundId = "', 1, true) then
 					table.insert(bad, path)

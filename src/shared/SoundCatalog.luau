@@ -19,7 +19,7 @@ export type Entry = {
 	loop: boolean,
 	pitchJitter: number, -- random pitch +/- this fraction on each play
 	gain: number, -- loudness normalisation from the meter (SoundCatalog.GAINS; 1 = not measured)
-	tonal: boolean, -- from the one-key tonal kit (KIT_PEAK): its pitch is never changed
+	tonal: boolean, -- pitch never changes (studio recordings without jitter, G16c)
 }
 
 SoundCatalog.GROUPS = { "Music", "SFX", "UI", "Ambience" } :: { Group }
@@ -85,40 +85,48 @@ end
 SoundCatalog.LOOP_SPEED = {} :: { [string]: number }
 SoundCatalog.PITCH_JITTER = 0.05
 
--- The tonal kit (G14d): every pitched sound comes from one family in one key, C major
--- pentatonic (scripts/ses-seti/uret.py -> assets/sesler, ids in ~/oyunlar/ses-idleri.json,
--- bound by scripts/ses-idlerini-bagla.py). Value: the file's peak level (generator's PEAK).
--- These never get random or scripted pitch changes, so they always stay in key.
-SoundCatalog.KIT_PEAK = {
-	["ui.click"] = 0.45,
-	["ui.pop"] = 0.45,
-	["ui.open"] = 0.45,
-	["ui.close"] = 0.45,
-	["ui.boop"] = 0.45,
-	["coin.small"] = 0.55,
-	["coin.big"] = 0.55,
-	["purchase"] = 0.6,
-	["mix.beep"] = 0.5,
-	["mix.tick"] = 0.5,
-	["rarity.Common"] = 0.65,
-	["rarity.Rare"] = 0.8,
-	["rarity.Epic"] = 0.8,
-	["discovery.reward"] = 0.7,
-	["billboard.drop"] = 0.5,
-	["gloop"] = 0.42,
-	["egg.hint"] = 0.38,
-	["egg.crack1"] = 0.55,
-	["egg.crack2"] = 0.55,
-	["egg.crack3"] = 0.55,
-	["equip.on"] = 0.5,
-	["equip.off"] = 0.5,
-} :: { [string]: number }
+-- Studio recordings (G16c, docs/SES.md "Stüdyo kayıtlarına geçiş"): the synthetic tonal kit
+-- (G14d) was too harsh, so UI and reward sounds are ProSoundEffects / APM library recordings.
+-- ids: candidates; the 1st plays, the Studio audition panel (Client.SoundAudition, F8) lets the
+-- user hear 2 and 3 and print the picks. region: seconds from the start that play (the rest of
+-- a long recording is cut, with a FADE_OUT at the end). jitter: clicks, pops and shell cracks
+-- get +/- STUDIO_JITTER pitch so repeats never sound like a machine gun; every other one keeps
+-- its pitch exactly (tonal = true).
+export type Studio = { ids: { number }, region: number?, jitter: boolean? }
+SoundCatalog.STUDIO = {
+	["ui.click"] = { ids = { 9120917861, 9120917794, 9119719019 }, jitter = true },
+	["ui.boop"] = { ids = { 9120917438, 9120917605, 9114428166 } },
+	["ui.pop"] = { ids = { 9112872239, 9112872244, 9112872058 }, jitter = true },
+	["ui.open"] = { ids = { 9119377608, 9113842150 }, region = 0.6 },
+	["ui.close"] = { ids = { 9119377637, 9113842305 }, region = 0.5 },
+	["coin.small"] = { ids = { 9117885276, 9113728756 } },
+	["coin.big"] = { ids = { 9113728625, 9113728756 } },
+	["purchase"] = { ids = { 9113728049, 9113728042 } },
+	["mix.tick"] = { ids = { 9120917978, 9120917609 } },
+	["mix.beep"] = { ids = { 9120917604, 9120917813 } },
+	["gloop"] = { ids = { 9114519462, 9112872437 } },
+	["billboard.drop"] = { ids = { 9119377942, 9045190324 } },
+	["rarity.Common"] = { ids = { 1841210107, 1842312835 }, region = 1.5 },
+	["rarity.Rare"] = { ids = { 1840525338, 1840525342 }, region = 2.5 },
+	["rarity.Epic"] = { ids = { 1836860398, 9047103106, 1848016523 } },
+	["discovery.reward"] = { ids = { 1842312835, 1842312856 }, region = 1.5 },
+	["egg.hint"] = { ids = { 1842312856, 9117885276 }, region = 0.8 },
+	["egg.crack1"] = { ids = { 9113959343, 9120490790 }, jitter = true },
+	["egg.crack2"] = { ids = { 9113959071, 9120490790 }, jitter = true },
+	["egg.crack3"] = { ids = { 9113958649, 9120490790 }, jitter = true },
+	["equip.on"] = { ids = { 9113842305, 9119377608 } },
+	["equip.off"] = { ids = { 9113842150, 9119377637 }, region = 0.5 },
+	["unlock"] = { ids = { 9116324156, 9116323566 } }, -- a zone lock opens (played with rarity.Rare)
+	["level.up"] = { ids = { 9047103106, 1848016523 } },
+} :: { [string]: Studio }
+SoundCatalog.STUDIO_JITTER = 0.04
+SoundCatalog.FADE_OUT = 0.08 -- seconds of soft fade at the end of a cut region
 
 -- The shared "glue" on the SFX and UI groups (not ambience): a light small-room reverb and an
 -- EQ that softens harsh highs; the Master compressor stays on top of everything.
 SoundCatalog.GLUE = {
 	groups = { SFX = true, UI = true },
-	reverb = { DecayTime = 0.6, Density = 0.8, Diffusion = 0.8, DryLevel = 0, WetLevel = -16 },
+	reverb = { DecayTime = 0.6, Density = 0.8, Diffusion = 0.8, DryLevel = 0, WetLevel = -20 }, -- G16c: real recordings
 	eq = { HighGain = -4, MidGain = 0, LowGain = 0 },
 }
 
@@ -257,6 +265,14 @@ SoundCatalog.Sounds = {
 	["kis.stomp"] = entry("SFX", 0.6, { "rbxassetid://9125965296" }, true, 0.5, false),
 	["kis.giftOpen"] = entry("SFX", 0.6, { "rbxassetid://9113722325" }, false, 0.3, false),
 	["kis.roll"] = entry("SFX", 0.35, { "rbxassetid://9120077708" }, true, 0, true),
+	-- Steps on snow (G18l candidates, user uploads; the audition panel decides, may stay empty).
+	["kis.step"] = entry("SFX", 0.25, {
+		"rbxassetid://128551000876862",
+		"rbxassetid://104023118530628",
+		"rbxassetid://123155171379155",
+	}, false, 0.25, false),
+	["unlock"] = entry("SFX", 0.6, {}, false, 1, false),
+	["level.up"] = entry("SFX", 0.6, {}, false, 1, false),
 	-- Music only in moments (no background music): a short happy jingle on a new discovery, and
 	-- the hourly event's music (later).
 	["jingle.discover"] = entry("Music", 0.45, {}, false, 1, false),
@@ -305,12 +321,19 @@ for _, zone in Zones.list do
 	end
 end
 
-for key in SoundCatalog.KIT_PEAK do
+for key, studio in SoundCatalog.STUDIO do
 	local e = SoundCatalog.Sounds[key]
 	if e then
-		e.tonal = true
-		e.pitchJitter = 0
+		e.ids = { "rbxassetid://" .. tostring(studio.ids[1]) } -- candidate 1 plays
+		e.tonal = not studio.jitter
+		e.pitchJitter = if studio.jitter then SoundCatalog.STUDIO_JITTER else 0
 	end
+end
+
+-- Seconds of a studio recording that play (nil = all of it).
+function SoundCatalog.region(key: string): number?
+	local studio = SoundCatalog.STUDIO[key]
+	return studio and studio.region
 end
 
 for key, gain in SoundCatalog.GAINS do

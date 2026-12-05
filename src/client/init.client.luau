@@ -86,6 +86,10 @@ local function setHudVisible(visible: boolean)
 	end
 end
 PromptView.start() -- kit-style in-world prompts (G17a)
+if game:GetService("RunService"):IsStudio() then
+	-- Studio only (never loaded on live servers): F8 sound audition panel (G16c).
+	require(script.SoundAudition).start()
+end
 hud = Hud.create({
 	onMix = function(slotA: number, slotB: number)
 		if distanceToComputer() > Config.CAULDRON_PANEL_RANGE then

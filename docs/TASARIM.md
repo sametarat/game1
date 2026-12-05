@@ -602,6 +602,12 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
   - Kodla yazılmış süs parçaları yoksa, Studio modeli gelene kadar bölgenin ortasında basit bir işaret taşı durur.
   - Ada ve halka şu an 4 bölgeye göre ölçülü. 5. bölge eklenirken harita ölçüleri (yön, uzaklık, köprü) ayrıca ele alınmalı.
 
+## Stüdyo ses kayıtları (G16c)
+- Arayüz ve ödül seslerinin 24'ü sentez ton seti yerine gerçek stüdyo kayıtları (PSE/APM, `SoundCatalog.STUDIO`). 1. aday çalar.
+- Uzun kayıtlar bölgeyle kesilir ve 80 ms'de kısılır. Perdeleri sabit; sadece tıklama, pop ve kabuk sesleri ±%4 oynar.
+- Reverb gerçek kayıtlar için −20 dB. Seçim Studio'daki F8 dinleme panelinde yapılır; panel yayında hiç yüklenmez.
+- Coin yetmeyince yumuşak `ui.boop` çalar.
+
 ## Arayüz kiti (G17a)
 - Bütün ekranlar `docs/ARAYUZ.md` dilinde ("tıknaz şeker"). Ortak parçalar `Client.UiKit` içinde (kontur, sert gölge, basma animasyonu, hap, çubuk, ikon kutusu, kurdele, panel açılışı). `Client.Ui` bunlara yönlendiriyor.
 - Kurallar ve sayılar saf modülde, `Shared.UiLayout` (testli):

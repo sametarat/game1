@@ -28,29 +28,29 @@ Hedef: Gözü kapalı oynayan bir çocuk bile ne olduğunu sesten anlasın ve he
 | `ingredient.Rainbow` | Rainbow toplanır / kazana düşer | tatlı arp glissando | 0,8 sn | SFX | 0.6 | ölçülmedi | harp glissando short magic | 9116394545 |
 | `ingredient.Plushie` | Plushie toplanır / kazana düşer | oyuncak "squeak" | 0,4 sn | SFX | 0.7 | ölçülmedi | squeaky toy squeak | 9125994570, 9125994553 |
 | `ingredient.Squishy` | Squishy toplanır / kazana düşer | yumuşak sıkma | 0,5 sn | SFX | 0.7 | ölçülmedi | squishy toy squeeze soft | 87295773843957, 128710847750782 |
-| `mix.beep` | Mix'e basılır, bilgisayar | neşeli bilgisayar bipleri | 0,6 sn | SFX | 0.25 | dosya tepe 0.5 | retro computer beeps cute | 139269642352374 (ton seti) |
+| `mix.beep` | Mix'e basılır, bilgisayar | neşeli bilgisayar bipleri | 0,6 sn | SFX | 0.25 | dosya tepe 0.5 | retro computer beeps cute | 9120917604 (stüdyo kaydı, G16c) |
 | `mix.pipe` | Malzeme borudan akar | boruda kayma + fokurtu | 0,8 sn | SFX | 0.6 | ölçülmedi | pipe whoosh bubbles tube | 9113604979 |
 | `mix.bubble` | Kazan kaynar | kalın fokurtu | 2–4 sn | SFX | 0.6 | ölçülmedi | cauldron bubbling potion | 9120308662 |
-| `mix.tick` | 3-2-1 geri sayım | tik-tak, giderek tizleşen | 0,2 sn | SFX | 0.5 | dosya tepe 0.5 | clock tick single cartoon | 125928053976374 (ton seti) |
+| `mix.tick` | 3-2-1 geri sayım | tik-tak, giderek tizleşen | 0,2 sn | SFX | 0.5 | dosya tepe 0.5 | clock tick single cartoon | 9120917978 (stüdyo kaydı, G16c) |
 | `mix.riser` | Sinematik kamera başlar | yükselen gerilim | 1,5–3 sn | SFX | 0.45 | ölçülmedi | cartoon riser tension build up short | 132381858621446 |
 | `mix.drumroll` | Siluet görünür | davul trampeti | 0,6 sn | SFX | 0.45 | ölçülmedi | drum roll short snare | 1840444182 (8,3 sn; sonuç açılınca durdurulur) |
 | `mix.explode` | Kazan patlar | yumuşak "puf" + konfeti | 0,8 sn | SFX | 0.25 | ölçülmedi | magic poof puff confetti pop | 9116406610, 9116405618 |
-| `rarity.Common` | Common açılış | kısa tatlı çan | 0,6 sn | SFX | 0.8 | dosya tepe 0.65 | single bell ding cute | 77666493714433 (ton seti) |
-| `rarity.Rare` | Rare açılış | parıltılı arpej | 1,2 sn | SFX | 0.75 | dosya tepe 0.8 | sparkle arpeggio magic win | 114241729666925 (ton seti) |
-| `rarity.Epic` | Epic açılış (başkalarına da kısık duyulur) | büyük fanfar | 2,5 sn | SFX | 0.8 | dosya tepe 0.8 | fanfare short orchestral win kids | 120662265359505 (ton seti) |
+| `rarity.Common` | Common açılış | kısa tatlı çan | 0,6 sn | SFX | 0.8 | dosya tepe 0.65 | single bell ding cute | 1841210107 (stüdyo kaydı, G16c) |
+| `rarity.Rare` | Rare açılış | parıltılı arpej | 1,2 sn | SFX | 0.75 | dosya tepe 0.8 | sparkle arpeggio magic win | 1840525338 (stüdyo kaydı, G16c) |
+| `rarity.Epic` | Epic açılış (başkalarına da kısık duyulur) | büyük fanfar | 2,5 sn | SFX | 0.8 | dosya tepe 0.8 | fanfare short orchestral win kids | 1836860398 (stüdyo kaydı, G16c) |
 | `crowd.wow` | Epic açılışa ek | kalabalık "vaaay" | 1,5 sn | SFX | 0.45 | ölçülmedi | crowd wow amazed kids | 126615573673174 |
-| `gloop` | Gloop çıkar | komik "blorp" + boing (ceza gibi değil) | 1 sn | SFX | 0.7 | dosya tepe 0.42 | cartoon blorp boing funny | 105438390342339 (ton seti) |
+| `gloop` | Gloop çıkar | komik "blorp" + boing (ceza gibi değil) | 1 sn | SFX | 0.7 | dosya tepe 0.42 | cartoon blorp boing funny | 9114519462 (stüdyo kaydı, G16c) |
 | `mix.other` | Başka oyuncu karıştırır (3D, kazandan) | uzaktan fokurtu | 1 sn | SFX | 0.4 | ölçülmedi | cauldron bubble short | 9120308662 |
-| `coin.small` | Az coin gelir | tek şıngırtı | 0,2 sn | SFX | 0.6 | dosya tepe 0.55 | coin pickup single cartoon | 124858150141496 (ton seti) |
-| `coin.big` | Çok coin gelir | dolu şıngırtı yağmuru | 0,8 sn | SFX | 0.6 | dosya tepe 0.55 | coins shower jackpot short | 128160158311966 (ton seti) |
-| `purchase` | Dükkândan alım | "ka-ching" kasa | 0,6 sn | SFX | 0.6 | dosya tepe 0.6 | cash register ka ching | 94609764467827 (ton seti) |
-| `discovery.reward` | İlk keşif ödülü | küçük zafer jingle'ı | 1,5 sn | SFX | 0.65 | dosya tepe 0.7 | achievement unlocked jingle kids | 114856598544941 (ton seti) |
-| `billboard.drop` | Billboard'a isim düşer | "tıng" + konfeti | 0,6 sn | SFX | 0.5 | dosya tepe 0.5 | notification pop chime | 107736536055589 (ton seti) |
-| `ui.click` | Buton tıklama | yumuşak tık | 0,1 sn | UI | 0.4 | dosya tepe 0.45 | ui click soft bubble | 106850143734768 (ton seti) |
-| `ui.open` | Panel açılır | "vuup" yukarı | 0,25 sn | UI | 0.25 | dosya tepe 0.45 | ui pop open whoosh soft | 129480761868929 (ton seti) |
-| `ui.close` | Panel kapanır | "vuup" aşağı | 0,25 sn | UI | 0.25 | dosya tepe 0.45 | ui close swoosh soft | 122079322691370 (ton seti) |
-| `ui.pop` | Malzeme yuvaya oturur | tatlı "pop" | 0,15 sn | UI | 0.4 | dosya tepe 0.45 | bubble pop cute ui | 96535046335795 (ton seti) |
-| `ui.boop` | Yanlış/eksik seçim | yumuşak "boop" (asla sert hata değil) | 0,2 sn | UI | 0.25 | dosya tepe 0.45 | soft boop ui negative cute | 86065787319739 (ton seti) |
+| `coin.small` | Az coin gelir | tek şıngırtı | 0,2 sn | SFX | 0.6 | dosya tepe 0.55 | coin pickup single cartoon | 9117885276 (stüdyo kaydı, G16c) |
+| `coin.big` | Çok coin gelir | dolu şıngırtı yağmuru | 0,8 sn | SFX | 0.6 | dosya tepe 0.55 | coins shower jackpot short | 9113728625 (stüdyo kaydı, G16c) |
+| `purchase` | Dükkândan alım | "ka-ching" kasa | 0,6 sn | SFX | 0.6 | dosya tepe 0.6 | cash register ka ching | 9113728049 (stüdyo kaydı, G16c) |
+| `discovery.reward` | İlk keşif ödülü | küçük zafer jingle'ı | 1,5 sn | SFX | 0.65 | dosya tepe 0.7 | achievement unlocked jingle kids | 1842312835 (stüdyo kaydı, G16c) |
+| `billboard.drop` | Billboard'a isim düşer | "tıng" + konfeti | 0,6 sn | SFX | 0.5 | dosya tepe 0.5 | notification pop chime | 9119377942 (stüdyo kaydı, G16c) |
+| `ui.click` | Buton tıklama | yumuşak tık | 0,1 sn | UI | 0.4 | dosya tepe 0.45 | ui click soft bubble | 9120917861 (stüdyo kaydı, G16c) |
+| `ui.open` | Panel açılır | "vuup" yukarı | 0,25 sn | UI | 0.25 | dosya tepe 0.45 | ui pop open whoosh soft | 9119377608 (stüdyo kaydı, G16c) |
+| `ui.close` | Panel kapanır | "vuup" aşağı | 0,25 sn | UI | 0.25 | dosya tepe 0.45 | ui close swoosh soft | 9119377637 (stüdyo kaydı, G16c) |
+| `ui.pop` | Malzeme yuvaya oturur | tatlı "pop" | 0,15 sn | UI | 0.4 | dosya tepe 0.45 | bubble pop cute ui | 9112872239 (stüdyo kaydı, G16c) |
+| `ui.boop` | Yanlış/eksik seçim | yumuşak "boop" (asla sert hata değil) | 0,2 sn | UI | 0.25 | dosya tepe 0.45 | soft boop ui negative cute | 9120917438 (stüdyo kaydı, G16c) |
 | `ui.whoosh` | "+1" uçuşu: eşya ikonu hedef butona uçar | yumuşak, kısa "vuş" | 0,3 sn | UI | 0.35 | ölçülmedi | soft whoosh swish ui cute | (geçici) |
 | `ambience.Plaza` | Meydan | kuşlar + hafif rüzgâr | döngü | Ambience | 0.08 | ölçülmedi | cauldron bubbling loop ambience | (bilerek boş, uyarı yok) |
 | `ambience.Volcano` | Volkan | kabarcık/fokurdama, daha pes (hız 0.85) | döngü | Ambience | 0.08 | ölçülmedi | volcano rumble lava crackle loop | 318794788 |
@@ -62,14 +62,14 @@ Hedef: Gözü kapalı oynayan bir çocuk bile ne olduğunu sesten anlasın ve he
 | `pet.idle` | Takipçi pet arada bir | çok kısık mini ses (pet'in malzemesine göre) | 0,3 sn | SFX | 0.15 | ölçülmedi | (malzeme imzaları kısık çalınır, ayrı ID gerekmez) | (bilerek boş, uyarı yok) |
 | `egg.fly` | Gizemli yumurta haritaya uçar | "vuuuş" uzaklaşan | 1,2 sn | SFX | 0.6 | ölçülmedi | magic whoosh fly away sparkle | 15675024286 |
 | `egg.land` | Yumurta yere iner | yumuşak "tok" | 0,3 sn | SFX | 0.5 | ölçülmedi | soft thud cartoon land | 17208204604 (132948338000932 bir ses değil: "Asset type does not match", kaldırıldı) |
-| `egg.hint` | Sıcak-soğuk ipucu (yaklaştıkça sıklaşır) | "bip" sonar | 0,15 sn | SFX | 0.6 | dosya tepe 0.38 | sonar ping soft cute | 133679436468463 (ton seti) |
-| `egg.crack1` | Yumurtaya 1. vuruş | kısa çatlama, ton setinden D5 | 0,3 sn | SFX | 0.5 | dosya tepe 0.55 | (ton seti) | 121769202670512 (ton seti) |
-| `egg.crack2` | Yumurtaya 2. vuruş | biraz daha büyük, E5 | 0,3 sn | SFX | 0.5 | dosya tepe 0.55 | (ton seti) | 119401039456808 (ton seti) |
-| `egg.crack3` | Yumurtaya 3. vuruş | en büyük, G5 | 0,3 sn | SFX | 0.5 | dosya tepe 0.55 | (ton seti) | 114752714138246 (ton seti) |
+| `egg.hint` | Sıcak-soğuk ipucu (yaklaştıkça sıklaşır) | "bip" sonar | 0,15 sn | SFX | 0.6 | dosya tepe 0.38 | sonar ping soft cute | 1842312856 (stüdyo kaydı, G16c) |
+| `egg.crack1` | Yumurtaya 1. vuruş | kısa çatlama, ton setinden D5 | 0,3 sn | SFX | 0.5 | dosya tepe 0.55 | (ton seti) | 9113959343 (stüdyo kaydı, G16c) |
+| `egg.crack2` | Yumurtaya 2. vuruş | biraz daha büyük, E5 | 0,3 sn | SFX | 0.5 | dosya tepe 0.55 | (ton seti) | 9113959071 (stüdyo kaydı, G16c) |
+| `egg.crack3` | Yumurtaya 3. vuruş | en büyük, G5 | 0,3 sn | SFX | 0.5 | dosya tepe 0.55 | (ton seti) | 9113958649 (stüdyo kaydı, G16c) |
 | `egg.break` | Yumurta kırılır | patlama + konfeti | 0,8 sn | SFX | 0.7 | ölçülmedi | egg shatter magic pop | 9125640290 |
 | `mix.effect` | Mix Efekti giyiliyken kazan patlar (mix.explode'un yerine) | parıltılı "puf" | 0,8 sn | SFX | 0.25 | ölçülmedi | magic sparkle poof | 9116405618 |
-| `equip.on` | Oyuncu kendisi bir şey giyer | kısa, yumuşak "pop" | 0,2 sn | SFX | 0.4 | dosya tepe 0.5 | soft equip pop cute | 108960809501218 (ton seti) |
-| `equip.off` | Oyuncu kendisi bir şey çıkarır | kısa, yumuşak, aşağı | 0,2 sn | SFX | 0.35 | dosya tepe 0.5 | soft unequip pop | 72364090370203 (ton seti) |
+| `equip.on` | Oyuncu kendisi bir şey giyer | kısa, yumuşak "pop" | 0,2 sn | SFX | 0.4 | dosya tepe 0.5 | soft equip pop cute | 9113842305 (stüdyo kaydı, G16c) |
+| `equip.off` | Oyuncu kendisi bir şey çıkarır | kısa, yumuşak, aşağı | 0,2 sn | SFX | 0.35 | dosya tepe 0.5 | soft unequip pop | 9113842150 (stüdyo kaydı, G16c) |
 | `equip.trail` | İzle koşmaya başlayınca (en az 3 sn arayla) | kısık "vınn" | 0,3 sn | SFX | 0.15 | ölçülmedi | soft whoosh short | (geçici) |
 
 ## Aday ses ID'leri (2026-12-05) – Studio'da dinleyip seçilecek
@@ -249,3 +249,4 @@ Her anahtar için 1. aday varsayılan olarak çalar; 2. ve 3. adaylar Studio'dak
 - Ortak reverb ve EQ zinciri kalır, ama gerçek kayıtlarda reverb −20 dB'ye iner.
 - Sentez ton setinin `.ogg` dosyaları ve `uret.py` silinmez; arşivde kalır, oyunda kullanılmaz.
 - Kesin seçim kullanıcıda: Studio'daki dinleme panelinde (G16c) her anahtarın adaylarını dinleyip seçer.
+- **Bağlandı (G16c):** Hepsi 1. adayla `SoundCatalog.STUDIO`'da. Panel: Studio'da Play → F8, ▶ ile dinle, "Seç", sonra "Seçimleri yazdır". Çıktıdaki `anahtar = id` satırlarını planlayıcıya gönder. `unlock` kilit açılışında `rarity.Rare` ile, `level.up` seviye atlayınca çalar.

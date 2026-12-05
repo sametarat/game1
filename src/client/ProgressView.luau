@@ -549,10 +549,10 @@ function ProgressView.create(options: Options)
 					showBanner(L.t("goals.done", { coins = goal.coins }) .. "  " .. goalText(goal :: any), 1.8)
 				end
 				for _, level in news.levelUps do
-					Sfx.play("rarity.Rare")
+					Sfx.play("level.up")
 					TweenService:Create(bar, TweenInfo.new(0.2), { BackgroundColor3 = GOLD }):Play()
 					task.delay(0.6, function()
-						TweenService:Create(bar, TweenInfo.new(0.6), { BackgroundColor3 = Ui.Colors.panel }):Play()
+						TweenService:Create(bar, TweenInfo.new(0.6), { BackgroundColor3 = UiKit.C.white }):Play()
 					end)
 					showBanner(L.t("progress.levelUp", { level = level, coins = Progression.levelCoins(level) }), 2.2)
 					local title = Progression.titleFor(level)
