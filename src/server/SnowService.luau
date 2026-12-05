@@ -15,6 +15,9 @@ local SnowService = {}
 local piles: { [number]: { pile: WinterLook.Pile, position: Vector3 } } = {}
 local lastTaken: { [Player]: { [number]: number } } = {}
 local ammo: { [Player]: number } = {}
+-- Rolling (G18j): distance rolled with the current snowball and the last measured position.
+local rolled: { [Player]: number } = {}
+local lastPos: { [Player]: Vector3 } = {}
 
 local SNOW = Color3.fromRGB(WinterLook.SNOW[1], WinterLook.SNOW[2], WinterLook.SNOW[3])
 
@@ -71,6 +74,24 @@ function SnowService.getPile(id: unknown): (WinterLook.Pile?, Vector3?)
 	return entry.pile, entry.position
 end
 
+local function humanoidOf(player: Player): Humanoid?
+	local character = player.Character
+	return character and character:FindFirstChildOfClass("Humanoid")
+end
+
+local function setRoll(player: Player, distance: number)
+	rolled[player] = distance
+	local size = WinterLook.rollSize(distance)
+	if player:GetAttribute("RollSize") ~= size then
+		player:SetAttribute("RollSize", size)
+	end
+	-- A giant snowball is slow to push (and nothing else changes the walk speed).
+	local humanoid = humanoidOf(player)
+	if humanoid then
+		humanoid.WalkSpeed = if size >= #WinterLook.ROLL then WinterLook.GIANT_WALKSPEED else WinterLook.WALKSPEED
+	end
+end
+
 -- Takes from a pile if this player's cooldown there is over. Refills the snowballs.
 function SnowService.take(player: Player, id: number, now: number): boolean
 	local mine = lastTaken[player]
@@ -84,18 +105,54 @@ function SnowService.take(player: Player, id: number, now: number): boolean
 	mine[id] = now
 	ammo[player] = WinterLook.MAX_SNOWBALLS
 	player:SetAttribute("Snowballs", WinterLook.MAX_SNOWBALLS)
+	if rolled[player] == nil then
+		setRoll(player, 0)
+	end
 	return true
 end
 
--- Uses one snowball; false when the player has none.
-function SnowService.useSnowball(player: Player): boolean
+-- Size (1 small .. 3 giant) of the snowball in front of the player's feet, 0 without one.
+function SnowService.rollSize(player: Player): number
+	if (ammo[player] or 0) <= 0 then
+		return 0
+	end
+	return WinterLook.rollSize(rolled[player] or 0)
+end
+
+-- Uses one snowball; returns its size (1-3), or 0 when the player has none. The next one
+-- starts small again.
+function SnowService.useSnowball(player: Player): number
 	local n = ammo[player] or 0
 	if n <= 0 then
-		return false
+		return 0
 	end
+	local size = WinterLook.rollSize(rolled[player] or 0)
 	ammo[player] = n - 1
 	player:SetAttribute("Snowballs", n - 1)
-	return true
+	setRoll(player, 0)
+	if n - 1 <= 0 then
+		player:SetAttribute("RollSize", nil)
+	end
+	return size
+end
+
+-- Every ROLL_TICK: players carrying snowballs grow them by walking on the ground.
+local function rollTick(dt: number)
+	for player, n in ammo do
+		local humanoid = humanoidOf(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if n > 0 and humanoid and root and humanoid.Health > 0 then
+			local here = root.Position
+			local before = lastPos[player]
+			lastPos[player] = here
+			if before and humanoid.FloorMaterial ~= Enum.Material.Air then
+				local moved = Vector3.new(here.X - before.X, 0, here.Z - before.Z).Magnitude
+				setRoll(player, WinterLook.rollStep(rolled[player] or 0, moved, dt, WinterLook.WALKSPEED))
+			end
+		else
+			lastPos[player] = nil
+		end
+	end
 end
 
 function SnowService.isOn(): boolean
@@ -117,13 +174,25 @@ function SnowService.start()
 			table.clear(piles) -- the models went with the event folder
 			for player in ammo do
 				player:SetAttribute("Snowballs", nil)
+				player:SetAttribute("RollSize", nil)
+				setRoll(player, 0)
 			end
 			table.clear(ammo)
+			table.clear(rolled)
+			table.clear(lastPos)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastTaken[player] = nil
 		ammo[player] = nil
+		rolled[player] = nil
+		lastPos[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			local dt = task.wait(WinterLook.ROLL_TICK)
+			rollTick(dt)
+		end
 	end)
 end
 

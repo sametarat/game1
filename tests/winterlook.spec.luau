@@ -174,4 +174,26 @@ return T.describe("Winter look (G18b)", function()
 		T.expectEqual(old.snowflakes, 0)
 		T.expectEqual(old.noSnowballs, false)
 	end)
+
+	T.it("rolling: walking grows the snowball, capped by walking speed (G18j)", function()
+		T.expectEqual(WinterLook.rollSize(0), 1)
+		T.expectEqual(WinterLook.rollSize(39.9), 1)
+		T.expectEqual(WinterLook.rollSize(40), 2)
+		T.expectEqual(WinterLook.rollSize(500), 3)
+		T.expectEqual(WinterLook.rollStep(10, 4, 0.5, 16), 14)
+		T.expectEqual(WinterLook.rollStep(10, 500, 0.5, 16), 20, "a teleport counts as one fast step")
+		T.expectEqual(WinterLook.rollStep(10, 0 / 0, 0.5, 16), 10)
+		T.expectEqual(WinterLook.rollStep(10, -3, 0.5, 16), 10)
+		-- A giant ball needs at least ~10 s of walking even at full speed.
+		local d, ticks = 0, 0
+		while WinterLook.rollSize(d) < 3 do
+			d = WinterLook.rollStep(d, 1000, WinterLook.ROLL_TICK, WinterLook.WALKSPEED)
+			ticks += 1
+		end
+		T.expectTrue(ticks * WinterLook.ROLL_TICK >= 5, "giant after " .. ticks * WinterLook.ROLL_TICK .. " s")
+		T.expectTrue(WinterLook.GIANT_WALKSPEED < WinterLook.WALKSPEED)
+		for i = 2, #WinterLook.ROLL do
+			T.expectTrue(WinterLook.ROLL[i].points > WinterLook.ROLL[i - 1].points)
+		end
+	end)
 end)

@@ -89,6 +89,37 @@ function WinterLook.throwDirection(x: unknown, y: unknown, z: unknown): (number?
 	return x / length, y / length, z / length
 end
 
+-- Rolling a snowball (G18j): while you carry snowballs, walking on the ground grows the one in
+-- front of your feet. The server counts the distance (capped per tick, so teleports and speed
+-- hacks do not help) and publishes the size; clients draw it. A giant ball slows you down.
+WinterLook.ROLL = {
+	{ name = "small", distance = 0, diameter = 1.2, points = 1 },
+	{ name = "medium", distance = 40, diameter = 2.4, points = 2 },
+	{ name = "giant", distance = 120, diameter = 4.2, points = 4 },
+}
+WinterLook.ROLL_TICK = 0.5 -- seconds between server measurements
+WinterLook.GIANT_WALKSPEED = 11 -- (default 16): pushing a giant snowball is slow
+WinterLook.WALKSPEED = 16
+
+-- Adds one measured step to the rolled distance: at most what walking speed allows in `dt`.
+function WinterLook.rollStep(distance: number, moved: number, dt: number, walkSpeed: number): number
+	if moved ~= moved or moved <= 0 then
+		return distance
+	end
+	return distance + math.min(moved, walkSpeed * dt * 1.25)
+end
+
+-- Size index (1 small, 2 medium, 3 giant) for a rolled distance.
+function WinterLook.rollSize(distance: number): number
+	local size = 1
+	for i, step in WinterLook.ROLL do
+		if distance >= step.distance then
+			size = i
+		end
+	end
+	return size
+end
+
 -- Snowfall around the camera: particles per second.
 WinterLook.SNOW_RATE = { desktop = 60, touch = 40, reduced = 12 }
 

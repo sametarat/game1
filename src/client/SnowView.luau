@@ -126,7 +126,8 @@ local function drawThrow(info: any)
 			t += task.wait(1 / 30)
 		end
 		p:Destroy()
-		puff(point, 3)
+		local size = if type(info.size) == "number" then math.clamp(info.size, 1, #WinterLook.ROLL) else 1
+		puff(point, 2 + size * 1.5) -- a rolled-up ball makes a bigger puff
 		local target = type(info.target) == "number" and Players:GetPlayerByUserId(info.target)
 		if target and target.Character then
 			snowyFace(target.Character)
@@ -263,6 +264,54 @@ function SnowView.start(options: Options)
 		lastThrow = os.clock()
 		Sfx.play("ui.click")
 		options.throw((camera.CFrame.LookVector + Vector3.new(0, 0.08, 0)).Unit)
+	end)
+
+	-- Rolled snowballs (G18j): a ball in front of the feet of everyone carrying snowballs, as big
+	-- as the server's RollSize says. Local parts, welded to the character, never solid.
+	local rolledBalls: { [Player]: { part: Part, size: number } } = {}
+	local function dropBall(p: Player)
+		local entry = rolledBalls[p]
+		if entry then
+			entry.part:Destroy()
+			rolledBalls[p] = nil
+		end
+	end
+	Players.PlayerRemoving:Connect(dropBall)
+	task.spawn(function()
+		while true do
+			for _, p in Players:GetPlayers() do
+				local count = p:GetAttribute("Snowballs")
+				local size = p:GetAttribute("RollSize")
+				local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local humanoid = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+				if type(count) == "number" and count > 0 and type(size) == "number" and root and humanoid then
+					local entry: { part: Part, size: number }? = rolledBalls[p]
+					if entry and (entry.size ~= size or not entry.part:IsDescendantOf(workspace)) then
+						dropBall(p)
+						entry = nil
+					end
+					if not entry then
+						local step = WinterLook.ROLL[size] or WinterLook.ROLL[1]
+						local d = step.diameter
+						local b = ball(d)
+						b.Name = "RolledSnow"
+						b.Anchored = false
+						b.Massless = true
+						local feet = root.Size.Y / 2 + humanoid.HipHeight
+						b.CFrame = root.CFrame * CFrame.new(0, -feet + d / 2, -(root.Size.Z / 2 + d / 2 + 0.4))
+						local weld = Instance.new("WeldConstraint")
+						weld.Part0 = root
+						weld.Part1 = b
+						weld.Parent = b
+						b.Parent = effectsFolder()
+						rolledBalls[p] = { part = b, size = size }
+					end
+				else
+					dropBall(p)
+				end
+			end
+			task.wait(0.3)
+		end
 	end)
 
 	return {

@@ -597,7 +597,8 @@ local function onThrowSnowball(player: Player, _data: Data, dx: any, dy: any, dz
 	if not x or not y or not z or not character or not head or not SnowService.isOn() then
 		return
 	end
-	if not SnowService.useSnowball(player) then
+	local size = SnowService.useSnowball(player)
+	if size <= 0 then
 		notify(player, "NoSnowballs")
 		return
 	end
@@ -622,7 +623,13 @@ local function onThrowSnowball(player: Player, _data: Data, dx: any, dy: any, dz
 			point = if further then further.Position else origin + direction
 		end
 	end
-	remotes.SnowballThrown:FireAllClients({ from = player.UserId, origin = origin, point = point, target = targetId })
+	remotes.SnowballThrown:FireAllClients({
+		from = player.UserId,
+		origin = origin,
+		point = point,
+		target = targetId,
+		size = size,
+	})
 end
 
 -- A gift for Kar Dede (G18i): only in winter, next to him. The show is for everyone; an Epic

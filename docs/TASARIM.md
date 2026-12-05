@@ -661,6 +661,11 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
       - Ayarlar → "Bana kartopu atılmasın" (`data.noSnowballs`, kayıtlı): top içinden geçip arkaya düşer.
       - Atma düğmesi `UiLayout.hud` içindeki `snowball` (64 px, çantanın üstünde, zıplama düğmesinin solunda) ve sadece kartopu varken görünür.
   - **Ödül yolu:** ücretsiz; en iyi ödüller de ücretsiz. Robux ile Kış Seti satılır: sadece etkinlik boyunca, fiyatı açık, şans yok.
+  - **Kartopu yuvarlama (G18j):** Kartopu taşıyan oyuncu yürüdükçe ayağının önündeki top büyüyor.
+    - Boylar: küçük (1,2 stud), orta (40 stud yürüyünce, 2,4) ve dev (120 stud, 4,2).
+    - Sunucu (`SnowService`) mesafeyi 0,5 sn'de bir ölçüyor. Her adım yürüme hızının 1,25 katıyla sınırlı, havadayken sayılmıyor (`WinterLook.rollStep`, testli). Boy `RollSize` niteliğiyle yayınlanıyor.
+    - Dev top oyuncuyu yavaşlatıyor (WalkSpeed 16 → 11).
+    - Atılan ya da verilen top bir kartopu harcıyor ve sonraki küçük başlıyor. Büyük top büyük "puf" yapıyor. İstemci her oyuncunun topunu yerel bir parça olarak çiziyor (katı değil).
   - **Kar Dede'ye hediye (G18i):** `Shared.KarDedeGift` saf ve testli. Sunucuda `GameService.onGiveKarDede`, istemcide `Client.KarDedeGiftView`.
     - **Nasıl:** Kışta Kar Dede'nin yanına gelince çantanın üstünde "Verebileceklerin" şeridi açılıyor (KarDedeHediye.png).
       - Kartlar: çantadaki malzemeler (Kar Tanesi hariç) ve koleksiyondaki yaratık/eşyalar, önce nadirler.
