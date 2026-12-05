@@ -24,7 +24,7 @@
 | # | Görev | Kabul kriteri | Durum |
 |---|---|---|---|
 | M1 (Ö0) | İçerik güvenliği testi + oyuncu metni filtresi | Yasaklı isim eklenince test kırmızı; filtrelenmemiş oyuncu metni hiçbir yerde gösterilmiyor | yapıldı |
-| M2 (Ö1) | `CraftResult` yükü ve sunucu tarafı (yeni / sunucuda ilk / Book %) | Sunucu doğru bayrakları gönderiyor; testler var | bekliyor |
+| M2 (Ö1) | `CraftResult` yükü ve sunucu tarafı (yeni / sunucuda ilk / Book %) | Sunucu doğru bayrakları gönderiyor; testler var | yapıldı |
 | M3 (Ö2) | "+1" uçuşu ve hedef çözümleme (`FlyTarget`) | Ingredient → slot, Pet/Gear → hedefi, Wear → Gardırop, yeni → ayrıca Book; dolu envanterde eşya dünyaya düşüyor | bekliyor |
 | M4 (Ö3) | Sonuç kartı (büyüme, 3B model, isim, atlama) | Bilinen tarifte ~0.8 sn, yeni keşifte ~2.2 sn; dokununca atlanıyor | bekliyor |
 

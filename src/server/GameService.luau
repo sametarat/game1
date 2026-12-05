@@ -15,6 +15,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Analytics = require(script.Parent.Analytics)
 local Billboard = require(script.Parent.Billboard)
 local EggHunt = require(script.Parent.EggHunt)
+local CraftResult = require(script.Parent.CraftResult)
 local EggService = require(script.Parent.EggService)
 local TextFilter = require(script.Parent.TextFilter)
 local DataService = require(script.Parent.DataService)
@@ -60,6 +61,9 @@ local function createRemotes()
 end
 
 local expireLater: (Player, Data, EggHunt.PendingEgg) -> () -- defined below grantEgg
+-- Recipes already discovered by someone on this server (for the "first on this server" flag).
+local serverFirsts = CraftResult.newServerFirsts()
+
 local EGG_FLIGHT_SECONDS = 1.6 -- the egg lands after the client's flight animation
 
 local function isNear(player: Player, position: Vector3): boolean
@@ -246,13 +250,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 		sendState(player, data)
 		return
 	end
-	remotes.BrewResult:FireClient(player, {
-		resultId = outcome.resultId,
-		recipeKey = outcome.recipeKey,
-		isNewDiscovery = outcome.isNewDiscovery,
-		reward = outcome.reward,
-		beginnersLuck = outcome.beginnersLuck,
-	})
+	remotes.BrewResult:FireClient(player, CraftResult.build(outcome, data.discovered, serverFirsts))
 	if outcome.isNewDiscovery then
 		-- This server only (MVP: no cross-server announcements).
 		-- Clients format the text in their own language.
@@ -298,13 +296,9 @@ local function grantEgg(player: Player, data: Data, position: Vector3?)
 	if not outcome then
 		return
 	end
-	remotes.EggBroken:FireClient(player, {
-		resultId = outcome.resultId,
-		recipeKey = outcome.recipeKey,
-		isNewDiscovery = outcome.isNewDiscovery,
-		reward = outcome.reward,
-		position = position,
-	})
+	local payload: any = CraftResult.build(outcome, data.discovered, serverFirsts)
+	payload.position = position
+	remotes.EggBroken:FireClient(player, payload)
 	if outcome.isNewDiscovery then
 		remotes.Announcement:FireAllClients({
 			kind = "discovery",

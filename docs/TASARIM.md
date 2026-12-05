@@ -244,3 +244,14 @@ Takas, iki kişilik tarifler, reklamlar, şansa dayalı ürünler, tüm sunucula
 - **Oyuncu metni:** Başka oyunculara gösterilen her oyuncu metni `TextFilter` üzerinden geçer (TextService `FilterStringAsync` → `GetNonChatStringForBroadcastAsync`). Bugün bu sadece görünen ad: duyuru, billboard, yumurta etiketi.
   - Filtre çalışmazsa güvenli tarafta kalır: süzülmemiş metin yerine "Alchemist" gösterilir.
   - Bir test, sunucuda `TextFilter` dışında `DisplayName` ya da `player.Name` okunmadığını kontrol eder.
+
+## Sonuç yükü: CraftResult (M2 / Ö1)
+- **Kaynak:** Karıştırma sonucunda (`BrewResult`) ve kırılan yumurtada (`EggBroken`) sunucu, `src/server/CraftResult.luau` (saf, testli) ile hazırlanan yükü gönderir.
+- **Alanlar:**
+  - `itemId`, `rarity`, `category`
+  - `isNewForPlayer`, `isFirstInServer`
+  - `bookPercent`, `reward`, `isGloop`
+  - Eski alanlar: `resultId`, `recipeKey`, `isNewDiscovery`, `beginnersLuck`
+- **Sunucuda ilk:** Bilgi sunucu örneği başına tutulur ve bir tarif için sadece bir kez doğru döner. Gloop hiçbir zaman "ilk" sayılmaz.
+- **Güven:** Bayrakların hepsini sunucu hesaplar; istemci bunlarla sadece efekt oynatır.
+- **Sonraya kalanlar:** "Dünyada ilk" (DataStore, Ö12) ve seri (`streak`, Ö9) kendi görevlerinde eklenecek.

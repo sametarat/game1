@@ -49,3 +49,24 @@ Sen yokken yapılanlar burada. Her görevin altında tasarım belgesinin **0.7 k
   - [x] Oyuncu metni filtreleniyor mu? Evet; başkalarına gösterilen tek oyuncu metni olan görünen ad filtreden geçiyor.
   - [x] Para veya baskı içeren mekanik eklendi mi? Hayır.
   - [x] Flaş/ses 0.5'e uygun mu? Görsel ya da ses değişikliği yok.
+
+### M2 (Ö1) – CraftResult yükü ve sunucu tarafı ✅
+- **Modül:** Yeni `src/server/CraftResult.luau` (saf). Karıştırma ve yumurta sonucunda giden yük şu alanları içeriyor:
+  - `itemId`, `rarity`, `category`
+  - `isNewForPlayer`, `isFirstInServer`
+  - `bookPercent`, `reward`, `isGloop`
+  - İstemcinin kullandığı eski alanlar da korunuyor.
+- **Sunucuda ilk:** Bir tarif için sunucu başına sadece bir kez doğru dönüyor; Gloop asla "ilk" sayılmıyor.
+- **Testler:** 5 yeni test (`tests/craftresult.spec.luau`):
+  - Yeni keşif.
+  - İkinci oyuncuda "yeni ama sunucuda ilk değil".
+  - Bilinen tarif.
+  - Gloop.
+  - Yumurtadan çıkan sonuç.
+  - Toplam 141 test geçti, analiz hatasız.
+- **Sonraya kalanlar:** "Dünyada ilk" (DataStore) M34 (Ö12), `streak` M31 (Ö9) görevinde eklenecek.
+- **0.7 kontrol listesi:**
+  - [x] Yeni isim/görsel 0.1'e uygun mu? Yeni isim yok.
+  - [x] Oyuncu metni filtreleniyor mu? Yükte oyuncu metni yok.
+  - [x] Para veya baskı içeren mekanik eklendi mi? Hayır.
+  - [x] Flaş/ses 0.5'e uygun mu? Görsel ya da ses değişikliği yok.
