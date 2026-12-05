@@ -183,6 +183,52 @@ function Effects.flyIngredient(ingredientId: string, delaySeconds: number)
 	end)
 end
 
+-- The Mix Computer's screen blinks, then the ingredient travels through a pipe from the computer
+-- into the cauldron. `pipeIndex` is 1 or 2 (one pipe per ingredient).
+function Effects.pipeFlow(computerRoot: Instance, ingredientId: string, pipeIndex: number, delaySeconds: number)
+	local pipe = computerRoot:FindFirstChild("MixPipe" .. pipeIndex)
+	local from = pipe and pipe:GetAttribute("From")
+	local to = pipe and pipe:GetAttribute("To")
+	if typeof(from) ~= "Vector3" or typeof(to) ~= "Vector3" or not liquid then
+		return
+	end
+	local screen = computerRoot:FindFirstChild("MixScreen") :: BasePart?
+	if screen and pipeIndex == 1 then
+		local original = screen.Color
+		for i = 0, 3 do
+			task.delay(i * 0.15, function()
+				screen.Color = if i % 2 == 0 then Color3.fromRGB(120, 255, 150) else original
+			end)
+		end
+	end
+	task.delay(delaySeconds, function()
+		local orb = Models.spawnAt(ingredientId, CFrame.new(from), 0.9, workspace)
+		if not orb then
+			return
+		end
+		local finish = liquid.Position + Vector3.new(0, 0.5, 0)
+		local duration = 0.8
+		local t0 = os.clock()
+		local conn
+		conn = RunService.RenderStepped:Connect(function()
+			local t = math.clamp((os.clock() - t0) / duration, 0, 1)
+			local position
+			if t < 0.6 then
+				position = from:Lerp(to, t / 0.6) -- along the pipe
+			else
+				local a = (t - 0.6) / 0.4 -- hop over the rim into the liquid
+				position = to:Lerp(finish, a) + Vector3.new(0, math.sin(a * math.pi) * 3, 0)
+			end
+			orb:PivotTo(CFrame.new(position) * CFrame.Angles(0, t * 8, 0))
+			if t >= 1 then
+				conn:Disconnect()
+				orb:Destroy()
+				flash:Emit(1)
+			end
+		end)
+	end)
+end
+
 -- Shakes the cauldron and shifts the liquid between the two ingredient colours for `seconds`.
 function Effects.brew(a: string, b: string, seconds: number)
 	if not body then
@@ -399,16 +445,6 @@ function Effects.reveal(resultId: string, onOpen: (() -> ())?)
 		end
 		model:ScaleTo(baseScale * math.max(scale, 0.05))
 		model:PivotTo(CFrame.new(position) * CFrame.Angles(0, t * 1.2, 0))
-	end)
-end
-
--- Short zoom towards the cauldron (FOV only; the player keeps control of the camera).
-function Effects.zoom(holdSeconds: number)
-	local camera = workspace.CurrentCamera
-	local baseFov = 70
-	tween(camera, 0.3, { FieldOfView = 50 })
-	task.delay(0.3 + holdSeconds, function()
-		tween(camera, 0.5, { FieldOfView = baseFov })
 	end)
 end
 

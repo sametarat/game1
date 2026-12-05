@@ -14,7 +14,7 @@ Config.SPAWN_RESPAWN_SECONDS = 5
 
 -- Brewing
 Config.BREW_SECONDS = 5
-Config.CAULDRON_PANEL_RANGE = 16 -- studs; the big mix panel opens within this distance
+Config.CAULDRON_PANEL_RANGE = 10 -- studs from the Mix Computer; the big mix panel opens within this distance
 
 -- Economy
 Config.STARTING_COINS = 20

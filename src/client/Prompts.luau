@@ -12,6 +12,7 @@ local L = require(script.Parent.L)
 export type Callbacks = {
 	onCollect: (spawnId: number) -> (),
 	onShopOpen: (selectedIngredient: string?) -> (),
+	onMixOpen: () -> (),
 	onShopClose: () -> (),
 }
 
@@ -67,6 +68,13 @@ function Prompts.start(callbacks: Callbacks)
 	end)
 	-- Close the shop when the player walks away.
 	shopPrompt.PromptHidden:Connect(callbacks.onShopClose)
+
+	-- Mix Computer: "Mix" opens the mix panel (it also opens by itself when standing close).
+	local computer = world:WaitForChild("MixComputer", 30)
+	if computer then
+		local mixPrompt = makePrompt(computer, L.t("prompt.mix"), L.t("world.computer"))
+		mixPrompt.Triggered:Connect(callbacks.onMixOpen)
+	end
 
 	-- Display tables in front of the market: "Buy" opens the shop with that ingredient picked.
 	-- (Buying itself still goes through the shop panel and is validated by the server.)

@@ -161,6 +161,11 @@ function World.getCauldronPosition(): Vector3
 	return map.cauldronPosition
 end
 
+-- Where players mix: the Mix Computer in front of the cauldron.
+function World.getComputerPosition(): Vector3
+	return map.computer.Position
+end
+
 function World.getShopPosition(): Vector3
 	return map.shopPosition
 end

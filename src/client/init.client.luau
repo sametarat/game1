@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local BillboardView = require(script.BillboardView)
+local Cinematic = require(script.Cinematic)
 local Effects = require(script.Effects)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
@@ -30,23 +31,25 @@ local world = workspace:WaitForChild("MixWorld")
 L.bindWorld(world)
 BillboardView.start(world:WaitForChild("DiscoveryBillboard") :: BasePart)
 local cauldron = world:WaitForChild("Cauldron") :: BasePart
+local computer = world:WaitForChild("MixComputer") :: BasePart
 local liquid = world:WaitForChild("CauldronLiquid") :: BasePart
 Effects.setupCauldron(cauldron, liquid)
 
-local function distanceToCauldron(): number
+-- Mixing happens at the Mix Computer in front of the cauldron.
+local function distanceToComputer(): number
 	local character = player.Character
 	local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not rootPart then
 		return math.huge
 	end
-	local offset = rootPart.Position - cauldron.Position
+	local offset = rootPart.Position - computer.Position
 	return Vector3.new(offset.X, 0, offset.Z).Magnitude
 end
 
 local hud
 hud = Hud.create({
 	onMix = function(slotA: number, slotB: number)
-		if distanceToCauldron() > Config.CAULDRON_PANEL_RANGE then
+		if distanceToComputer() > Config.CAULDRON_PANEL_RANGE then
 			hud.notice(L.t("notice.walkToComputer"))
 			return
 		end
@@ -75,10 +78,10 @@ remote(R.BrewStarted).OnClientEvent:Connect(function(info: any)
 	local myShow = showId
 	hud.holdCoins(true)
 
-	-- 1) Ingredients fly into the cauldron.
+	-- 1) The computer beeps and both ingredients travel through the pipes into the cauldron.
 	Sfx.play("fly")
-	Effects.flyIngredient(info.a, 0)
-	Effects.flyIngredient(info.b, 0.25)
+	Effects.pipeFlow(world, info.a, 1, 0.1)
+	Effects.pipeFlow(world, info.b, 2, 0.35)
 
 	-- 2) The cauldron shakes and changes colour.
 	task.delay(0.9, function()
@@ -115,8 +118,11 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 	showId += 1
 	local isGloop = outcome.resultId == Catalog.GLOOP
 	Sfx.play(if isGloop then "gloop" else "explode")
-	-- Silhouette first, then the colour reveal; the result card appears at that moment.
-	Effects.zoom(Effects.SILHOUETTE_SECONDS + 1.5)
+	-- Cinematic camera on the cauldron and billboard (shorter after the first few mixes), then
+	-- silhouette first and the colour reveal; the result card appears at that moment.
+	local state = hud.getState()
+	local mixesBefore = if state then math.max(0, (state.totalMixes or 1) - 1) else 0
+	Cinematic.play(Cinematic.durationFor(mixesBefore) + Effects.SILHOUETTE_SECONDS)
 	Effects.reveal(outcome.resultId, function()
 		Sfx.play(if outcome.isNewDiscovery then "discovery" else "reveal")
 		hud.showResult(outcome)
@@ -151,16 +157,20 @@ Prompts.start({
 		remote(R.CollectIngredient):FireServer(spawnId)
 	end,
 	onShopOpen = hud.openShop,
+	onMixOpen = function()
+		Sfx.play("click")
+		hud.setNearCauldron(true)
+	end,
 	onShopClose = hud.closeShop,
 })
 
 IngredientBob.start(world:WaitForChild("IngredientSpawns"))
-Guide.start(world:WaitForChild("IngredientSpawns"), cauldron, hud.getState, hud.isNearCauldron, hud.setGuide)
+Guide.start(world:WaitForChild("IngredientSpawns"), computer, hud.getState, hud.isNearCauldron, hud.setGuide)
 
 -- Open the big mix panel while the player stands next to the cauldron.
 task.spawn(function()
 	while true do
-		hud.setNearCauldron(distanceToCauldron() <= Config.CAULDRON_PANEL_RANGE)
+		hud.setNearCauldron(distanceToComputer() <= Config.CAULDRON_PANEL_RANGE)
 		task.wait(0.2)
 	end
 end)

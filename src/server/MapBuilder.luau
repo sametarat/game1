@@ -21,6 +21,7 @@ export type BuiltMap = {
 	shopPosition: Vector3,
 	spawnFolder: Folder,
 	billboardScreen: Part,
+	computer: Part,
 }
 
 local CAULDRON_HEIGHT = 6
@@ -860,6 +861,107 @@ local function buildShop(root: Folder): Vector3
 	return counter.Position
 end
 
+-- Mix Computer (G10f): a cute wizard-science console in front of the cauldron, facing the
+-- spawn, wired to the cauldron with two pipes. The "MixComputer" part is what the client prompt
+-- and the server distance check use. A "MixComputer" Studio model replaces the look.
+local function buildComputer(root: Folder): Part
+	local top = MapLayout.PLAZA_HEIGHT
+	local cx, cz = MapLayout.COMPUTER[1], MapLayout.COMPUTER[2]
+	-- Faces +Z (towards the spawn); local -Z points back at the cauldron.
+	local base = CFrame.lookAt(Vector3.new(cx, top, cz), Vector3.new(cx, top, cz + 1))
+	local desk = part(root, {
+		Name = "MixComputer",
+		Size = Vector3.new(5, 3, 2.6),
+		CFrame = base * CFrame.new(0, 1.5, 0),
+		Color = Color3.fromRGB(90, 70, 140),
+		Material = Enum.Material.SmoothPlastic,
+	})
+	if Models.place("MixComputer", base, 6, root, true) then
+		desk.Transparency = 1
+	else
+		local screen = part(root, {
+			Name = "MixScreen",
+			Size = Vector3.new(4.2, 2.6, 0.4),
+			-- Tilted back a little, facing the player.
+			CFrame = base * CFrame.new(0, 4.1, -0.6) * CFrame.Angles(math.rad(-12), math.pi, 0),
+			Color = Color3.fromRGB(30, 60, 50),
+			Material = Enum.Material.SmoothPlastic,
+		})
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Back
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.LightInfluence = 0
+		gui.Parent = screen
+		local label = Instance.new("TextLabel")
+		label.Name = "ScreenText"
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromRGB(120, 255, 150)
+		label.Text = "MIX"
+		label.Parent = gui
+		-- Blinking buttons (small neon accents only).
+		local colors = { { 255, 90, 110 }, { 255, 210, 80 }, { 90, 170, 255 } }
+		for i, c in colors do
+			local button = part(root, {
+				Name = "MixButton",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(0.5, 0.5, 0.5),
+				CFrame = base * CFrame.new(-1.4 + (i - 1) * 1.4, 3.05, 0.7),
+				Color = rgb(c),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+			})
+			TweenService:Create(
+				button,
+				TweenInfo.new(0.6 + i * 0.25, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				{ Transparency = 0.6 }
+			):Play()
+		end
+		-- Little antenna with a ball on top.
+		part(root, {
+			Name = "MixAntenna",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(2, 0.2, 0.2),
+			CFrame = base * CFrame.new(1.8, 6, -0.9) * UPRIGHT,
+			Color = Color3.fromRGB(200, 200, 210),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+		})
+		part(root, {
+			Name = "MixAntennaTip",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(0.5, 0.5, 0.5),
+			CFrame = base * CFrame.new(1.8, 7.1, -0.9),
+			Color = Color3.fromRGB(255, 90, 110),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+		})
+	end
+	-- Two pipes from the back of the computer into the cauldron side.
+	local cauldronSide = Vector3.new(0, top + 2, MapLayout.CAULDRON_RADIUS - 0.5)
+	for i, side in { -1, 1 } do
+		local from = (base * CFrame.new(side * 1.6, 1, -1.3)).Position
+		local to = cauldronSide + Vector3.new(side * 1.6, 0, 0)
+		local length = (to - from).Magnitude
+		local pipe = part(root, {
+			Name = "MixPipe" .. i,
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(length, 0.7, 0.7),
+			-- Cylinders run along X: point X from `from` to `to`.
+			CFrame = CFrame.lookAt((from + to) / 2, to) * CFrame.Angles(0, math.rad(90), 0),
+			Color = Color3.fromRGB(205, 160, 70),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+		})
+		pipe:SetAttribute("From", from)
+		pipe:SetAttribute("To", to)
+	end
+	return desk
+end
+
 -- Giant discovery billboard: a screen on two legs over the north path, facing the spawn and the
 -- cauldron. Only the physical parts are built here; each client draws the screen contents
 -- (Client.BillboardView) from the "Feed" attribute the server keeps up to date.
@@ -932,6 +1034,7 @@ function MapBuilder.build(): BuiltMap
 	buildDecor(root)
 	local shopPosition = buildShop(root)
 	local billboardScreen = buildBillboard(root)
+	local computer = buildComputer(root)
 	buildPlayerSpawn(root, cauldronPosition)
 
 	local spawnFolder = Instance.new("Folder")
@@ -946,6 +1049,7 @@ function MapBuilder.build(): BuiltMap
 		shopPosition = shopPosition,
 		spawnFolder = spawnFolder,
 		billboardScreen = billboardScreen,
+		computer = computer,
 	}
 end
 

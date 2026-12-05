@@ -134,6 +134,17 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
   - Kazan ışığı en fazla 2.
   - Ekran flaşı yerel bir ColorCorrection ile en fazla +0,08 parlaklık ve 0,2 sn.
 
+## Mix Bilgisayarı ve sinematik kamera (G10f)
+- **Mix Bilgisayarı:** Kazanın önünde, doğma noktasına bakan sevimli bir konsol: "MIX" ekranı, yanıp sönen üç buton ve bir anten. Kazana iki boruyla bağlı.
+  - Karıştırma artık burada yapılır. "Karıştır / Mix" istemi (E veya dokunma) paneli açar; bilgisayara 10 stud'dan yakınken panel kendiliğinden de açılır. Sunucu mesafeyi bilgisayara göre doğrular.
+  - `[ikon] + [ikon] = ❓ MIX!` paneli değişmedi, sadece yeri değişti.
+- **Akış:** Mix'e basınca ekran yanıp söner, iki malzeme borulardan kazana akar, kazan kaynar ve geri sayım başlar.
+- **Sinematik kamera:**
+  - Sonuç gelince kamera `MapLayout.CINEMATIC_CAMERA` açısına süzülür: önde kazan ve kaidedeki sonuç, arkada dev billboard. Yeni keşifte billboard'da oyuncunun avatarı ve adı görünür.
+  - Süre: ilk 3 karıştırmada yaklaşık 3 sn, sonrasında 1,5 sn (ayrıca 0,6 sn siluet).
+  - Dokunma, tıklama veya tuşla atlanır.
+  - Sadece o oyuncunun kamerasıdır. Kadraj ve görüş çizgisi Lune ile test ediliyor.
+
 ## Veri (ProfileStore)
 - **Alanlar:** coins, inventory (malzeme listesi), collection (sonuç → adet), equipped, discovered (tarif anahtarı → true), stats (totalMixes, discoveries, gloops, coinsEarned), pendingBrew.
 - **Pişirme kaybolmaz:** Pişirme başlarken malzemeler düşülür ve `pendingBrew` kaydedilir; ikisi aynı adımda olur. Oyuncu pişirme sırasında çıkarsa ya da sunucu kapanırsa, sonuç son kayıttan hemen önce (`OnLastSave`) anında verilir ve kaydedilir. Sunucu çökerse yarım pişirme bir sonraki girişte tamamlanır.

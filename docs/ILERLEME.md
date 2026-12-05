@@ -439,3 +439,24 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 2. **Renklenme:** Yaklaşık yarım saniye sonra şekil renklenip zıplamalı ve kart açılmalı; isim harf harf yazılmalı. Şekil 3 sn dönüp sana uçmalı.
 3. **Parlaklık:** Patlama anında ekran beyaza boğulmamalı, sadece çok kısa ve hafif bir aydınlanma olmalı.
 4. **Kitap:** Keşfedilmemiş kutularda siyah siluetler, bulunanlarda renkli küçük modeller görünmeli.
+
+## G10f – Mix Bilgisayarı ve sinematik kamera (2026-12-05)
+
+**Yapılanlar** (ayrıntılar `docs/TASARIM.md` → "Mix Bilgisayarı ve sinematik kamera")
+- **Mix Bilgisayarı:**
+  - Kazanın önünde: ekranında "MIX" yazıyor, yanıp sönen butonları ve anteni var. Kazana iki pirinç boruyla bağlı.
+  - "Mix" istemi var; yakına gelince panel kendiliğinden de açılıyor.
+  - Sunucu artık karıştırma mesafesini bilgisayara göre kontrol ediyor.
+- **Akış:** Ekran yanıp sönüyor, malzemeler borulardan akıp kazana zıplıyor.
+- **Sinematik kamera:**
+  - Önde sonuç, arkada billboard: ilk 3 karıştırmada 3 sn, sonra 1,5 sn.
+  - Dokununca atlanıyor ve sadece o oyuncuda oynuyor.
+  - Eski FOV zoom'u kaldırıldı.
+- **harita-testci:** Kontrol listesine "sinematik kadraj net mi?" maddesi eklendi.
+- **Testler:** 101 test geçiyor, lint hatasız.
+
+**Studio'da elle test**
+1. **Bilgisayar ve panel:** Doğduğunda kazanın önünde bilgisayar görünmeli. Yaklaşınca "Mix" istemi çıkmalı ve panel açılmalı; uzaklaşınca kapanmalı. Kazanın arka tarafında panel açılmamalı.
+2. **Borular:** İki malzeme seçip MIX'e bas. Ekran yeşil yanıp sönmeli, malzemeler borulardan kazana akmalı.
+3. **Kamera:** Sonuç gelince kamera kazana ve billboard'a dönmeli. Ekrana dokununca hemen sana geri dönmeli. 4. karıştırmadan sonra sinematik kısalmalı.
+4. **Mobil:** Sinematikten sonra kamera kontrolü normal olmalı; joystick ve kamera kaydırma çalışmalı.

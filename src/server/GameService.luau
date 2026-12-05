@@ -222,7 +222,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 end
 
 local function onBrew(player: Player, data: Data, slotA: any, slotB: any)
-	if not isNear(player, World.getCauldronPosition()) then
+	if not isNear(player, World.getComputerPosition()) then
 		notify(player, "TooFar")
 		return
 	end
@@ -297,7 +297,7 @@ function GameService.start()
 	bind(Config.Remotes.RequestState, onRequestState)
 
 	DataService.onLoaded(onLoaded)
-	Analytics.start(World.getCauldronPosition)
+	Analytics.start(World.getComputerPosition)
 	Billboard.start(World.getBillboardScreen())
 
 	Players.PlayerRemoving:Connect(function(player)
