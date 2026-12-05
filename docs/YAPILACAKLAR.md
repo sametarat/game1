@@ -473,6 +473,11 @@ Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikala
 - Analitik: Funnel'a "ilk kilit açıldı", "seviye 5", "seviye 10" adımları eklensin (ilk yayında ölçeceğiz).
 - harita-testci: kapıların görünürlüğü ve kilitli bölgeye kaçış yolu olmadığını kontrol etsin; motor testi kapı bariyerlerinin aşılamadığını doğrulasın.
 
+## G16a – Bölge ortam sesleri (kullanıcı: "sadece okyanusta mantıklı ortam sesi var, diğerleri sessiz")
+- Planlayıcı 4 yeni, sorunsuz döngü yapan ortam sesi üretti: `assets/sesler/ambience.Plaza|Volcano|SlimeLab|ToyMarket.ogg` (20 sn, ek yeri yok, aynı ses seviyesi). Kullanıcı yükleyince ID'ler `~/oyunlar/ses-idleri.json`'a `ambience.<Bölge>` anahtarıyla eklenir.
+- Bu anahtarları bölge ortamlarına bağla (Shared.Zones'taki `ambience.ids` ya da SoundCatalog, hangisi kaynaksa). Okyanus ortamı kalsın. Dosyada henüz yoksa "kullanıcı bekleniyor" diye geç.
+- Seviye: dört bölge de ölçüm aracına göre okyanusla aynı algılanan seviyede olsun; ortam grubu yine en arkada. Döngü başlangıcı her oyuncuda rastgele bir noktadan başlasın (herkes aynı anda aynı yeri duymasın).
+
 ## G16b – İnceleme
 - kidemli-inceleyici G16 commit'lerine baksın: kilitlerin sunucuda zorlanması (istemci kapıyı silse bile kilitli bölgeden toplayamaz), veri göçü, XP/coin sömürüsü (aynı eylemi tekrar ederek sınırsız XP), mobil arayüz. KRİTİK'leri düzelt.
 
