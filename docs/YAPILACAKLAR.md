@@ -419,6 +419,15 @@ Kullanıcı: "Ortam sesleri ve alınan ekipman seslerinin optimize edilmesine ih
 - Saf mantık (gain hesabı, öncelik ve sınır, bekleme süresi, çapraz geçiş eğrisi) `SoundCatalog`/`SoundMixer` içinde ve Lune ile testli.
 - `docs/SES.md`'yi yeni seviyeler ve kurallarla güncelle. Kulağa hâlâ kötü gelen sesleri değiştirme yetkisi kullanıcıda; `docs/SES.md`'de her anahtarın yanına "ölçülen seviye" sütunu ekle ki kullanıcı neyin neden kısıldığını görsün.
 
+## G14d – Ses kimliği: ton ve uyum (kullanıcı: "ton ve uyum", "ses düzeyi dengeli değil")
+Sorun: Sesler farklı kütüphanelerden, farklı tarzda ve farklı tonlarda; üst üste çalınca birbirine uymuyor ve seviyeleri dengesiz.
+**Karar:** Oyunun bütün tonlu (melodili) sesleri tek bir aileden ve tek bir tondan gelir: **Do majör pentatonik (C D E G A)**. Bu seti planlayıcı üretti: `scripts/ses-seti/uret.py` → `assets/sesler/*.ogg` (22 ses: arayüz, coin, satın alma, mix bip/tik, Common/Rare/Epic, ödül, billboard, Gloop, yumurta ipucu ve 3 kırılma adımı, giy/çıkar). Kullanıcı bunları Open Cloud ile yüklüyor (`scripts/ses-seti/yukle.py`); ID'ler `~/oyunlar/ses-idleri.json` dosyasına yazılıyor.
+- **Bağla:** Dosya varsa her anahtarın ID'sini `SoundCatalog`'a yaz (`rbxassetid://`), aynı anahtardaki eski kütüphane seslerini kaldır. `egg.crack` artık 3 adım: 1., 2. ve 3. vuruşta sırasıyla `egg.crack1/2/3` (yükselen notalar). `equip.on`/`equip.off` giy/çıkar için (G14c kuralları geçerli: otomatik giyilenler ses çıkarmaz). Dosya yoksa bu adımı "kullanıcı bekleniyor" diye geç.
+- **Tonsuz sesler kalır ama yumuşatılır:** Malzeme imzaları (miyav, ısırık, vıcık…), kazan fokurtusu, patlama "puf"u ve ortamlar kütüphaneden kalır. Ama gerçekçi/sert olanlar (ör. "Rocket shot", "Crack Egg Crunchy", lav uğultusu) daha yumuşak, çizgi film tarzı karşılıklarıyla değiştirilsin ya da kısılsın; ortamlarda melodi (müzik kutusu gibi) olmasın, varsa kaldır ya da en kısık seviyeye çek (ton çatışması yapar).
+- **Ortak "yapıştırıcı":** Bütün SFX ve UI sesleri aynı SoundGroup zincirinden geçsin: hafif bir ReverbSoundEffect (küçük oda, düşük karışım), sert tizleri kısan bir EqualizerSoundEffect ve mevcut compressor. Ortam grubuna reverb uygulanmasın.
+- **Seviye dengesi:** G14c'deki ölçüm aracıyla bütün seslerin seviyesi ölçülsün; hedef sıralama (yüksekten kısığa): nadirlik vuruşları > ödül/coin > mix > malzeme > ekipman > UI > ortam. Ölçüme göre her anahtara `gain` yaz, `docs/SES_SEVIYELERI.md`'ye tabloyu koy.
+- **Perde kuralı:** Rastgele perde (±%5) sadece TONSUZ seslere uygulansın; tonlu setteki seslere perde oynaması uygulanmasın (yoksa ton bozulur). Tekrar eden tonlu seslerde (coin, tık) çeşitlilik için aynı gamdan farklı nota versiyonu gerekirse planlayıcıdan iste.
+
 ## G14b – İnceleme
 - `kidemli-inceleyici` G14 commit'lerine baksın: istemciye taşınan petin sunucu otoritesini bozmadığını (sahiplik/giyme yine sunucuda), bellek sızıntısı (oyuncu çıkınca model ve bağlantıların temizlenmesi) ve mobil performansı kontrol etsin. KRİTİK'leri düzelt.
 
