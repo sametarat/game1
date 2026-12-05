@@ -155,6 +155,7 @@ end
 local function settleProgress(player: Player, data: Data, news: PlayerData.ProgressNews)
 	PlayerData.settle(data, news, math.random())
 	player:SetAttribute("MixerLevel", data.progress.level)
+	player:SetAttribute("Title", PlayerData.titleOf(data)) -- fixed title id or nil (G18f)
 	for _, zone in news.zones do
 		task.spawn(Billboard.addUnlock, player, zone) -- may wait for the name filter
 	end
@@ -573,6 +574,9 @@ local function onCollectSnow(player: Player, data: Data, pileId: any)
 		notify(player, "SnowStashed")
 	end
 	TreeService.contribute(player, 1)
+	-- Winter reward path (G18f): items at 10/25/100, the title at 50.
+	notifyUnlocked(player, PlayerData.unlockAchievements(data))
+	player:SetAttribute("Title", PlayerData.titleOf(data))
 	sendState(player, data)
 	remotes.SnowCollected:FireClient(player, { pileId = pile.id, cooldown = WinterLook.PILE_COOLDOWN })
 end
@@ -650,6 +654,7 @@ local function onLoaded(player: Player, data: Data)
 	-- Zones an old save reaches open quietly (no cinematic); goals fill up.
 	PlayerData.settle(data, PlayerData.newNews(), math.random())
 	player:SetAttribute("MixerLevel", data.progress.level)
+	player:SetAttribute("Title", PlayerData.titleOf(data)) -- fixed title id or nil (G18f)
 	sendState(player, data)
 	task.delay(3, notifyUnlocked, player, unlocked)
 	-- Filter the display name now (it yields once), so announcements later never wait on it.

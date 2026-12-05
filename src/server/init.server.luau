@@ -5,6 +5,7 @@ local AssetAudit = require(script.AssetAudit)
 local DailyGiftService = require(script.DailyGiftService)
 local DataService = require(script.DataService)
 local EventService = require(script.EventService)
+local Products = require(game:GetService("ReplicatedStorage").Shared.Products)
 local GameService = require(script.GameService)
 local SecretService = require(script.SecretService)
 local SpawnAudit = require(script.SpawnAudit)
@@ -24,6 +25,8 @@ EventService.start(World.getRoot()) -- timed events (G18a): attributes + MixWorl
 WinterDecor.start(World.getRoot()) -- Winter Mix look (G18b), only while the event is on
 TreeService.start(World.getRoot()) -- the giant community tree (G18c)
 TreeService.setGiftGiver(GameService.giveGift)
+-- Event sets (G18f, the Frost set) are on sale only while their event runs.
+EventService.onChanged(Products.setEventActive)
 SnowService.start() -- snow piles and snowballs (G18e)
 DailyGiftService.start(World.getRoot()) -- gift box, or Kar Dede in winter (G18d)
 -- The loading screen (ReplicatedFirst) waits for this before preloading the map.

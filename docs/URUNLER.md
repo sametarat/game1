@@ -41,3 +41,19 @@ Bunlar kodda `active = false`: butikte, mankenlerde ve karakter ekranında gör�
 | SlimeMix | Slime Bubble Mix / Slime Baloncuk Mix | 79 | Your cauldron bursts into slime bubbles. Yours forever. / Kazanın slime baloncuklarıyla patlar. Kalıcı. |
 | RainbowSet | Rainbow Set / Gökkuşağı Seti | 179 | All 5 Rainbow pieces. 179 instead of 265. Only offered if you own none of them. / 5 Gökkuşağı parçasının hepsi. 265 yerine 179. Sadece hiçbir parçası olmayana sunulur. |
 | SlimeSet | Slime Set / Slime Seti | 179 | All 5 Slime pieces. 179 instead of 265. Only offered if you own none of them. / 5 Slime parçasının hepsi. 265 yerine 179. Sadece hiçbir parçası olmayana sunulur. |
+
+## Kış Mix – Kış Seti (G18f, planlayıcı oluşturacak)
+
+Sadece Kış Mix boyunca (2026-12-19 – 2027-01-07 UTC) satışta. Kod: `Products.EVENT_SETS`. Config'de ID'ler 0; oluşturulunca `~/oyunlar/urun-idleri.json`'a eklenip `scripts/urun-idlerini-bagla.py` ile bağlanır. Şans yok, kalıcı sahiplik.
+
+| Config anahtarı | Dashboard adı (EN) | TR adı | Fiyat (R$) | Açıklama (EN) | Tür |
+|---|---|---|---|---|---|
+| FrostHat | Frost Beanie | Ayaz Beresi | 29 | A cozy icy-blue winter beanie with a pompom. Cosmetic only, yours forever. | Developer Product |
+| FrostTrail | Frost Trail | Ayaz İzi | 39 | Leave a sparkling frosty trail when you run. Cosmetic only, yours forever. | Developer Product |
+| FrostCape | Frost Cape | Ayaz Pelerini | 49 | A flowing icy-blue winter cape. Cosmetic only, yours forever. | Developer Product |
+| FrostAura | Snowflake Aura | Kar Tanesi Aurası | 69 | Snowflake sparkles drift around you. Cosmetic only, yours forever. | Developer Product |
+| FrostMix | Snowstorm Mix | Kar Fırtınası Mix | 79 | Your cauldron bursts in a snowy blue storm when you mix. Cosmetic only, yours forever. | Developer Product |
+| FrostSet | Frost Full Set | Kış Seti | 179 | All 5 Frost items: beanie, cape, aura, trail and mix effect (265 if bought one by one). | Developer Product |
+
+- Ücretsiz kış ödülleri (Kar İzi, Kar Şapkası, Kış Pelerini, "Kış Büyücüsü" unvanı) Robux ile satılmaz; Dashboard'da oluşturulmaz.
+

@@ -38,6 +38,8 @@ local Ui = require(script.Ui)
 local SkyController = require(script.SkyController)
 local DailyGiftView = require(script.DailyGiftView)
 local SnowView = require(script.SnowView)
+local EventsClient = require(script.EventsClient)
+local Products = require(ReplicatedStorage.Shared.Products)
 local TreeView = require(script.TreeView)
 local WinterView = require(script.WinterView)
 
@@ -440,6 +442,7 @@ local function screenPoint(position: Vector3): Vector2?
 end
 local lastCoins: number? = nil
 local volumesApplied = false
+local treeView: TreeView.View? = nil -- set below, once the world is ready (G18f path)
 remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	if type(state) ~= "table" or type(state.inventory) ~= "table" then
 		return
@@ -497,6 +500,10 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	hud.setState(state)
 	boutique.setState(state)
 	dailyGift.setState(if type(state.daily) == "table" then state.daily else nil)
+	local tv = treeView
+	if tv then
+		tv.setSnowflakes(if type(state.snowflakes) == "number" then state.snowflakes else 0)
+	end
 	if type(state.progress) == "table" then
 		progressView.setState(state)
 		ZoneGatesView.setState(state.progress.unlockedZones, state.progress.discoveries)
@@ -631,7 +638,7 @@ end
 IngredientBob.start(world:WaitForChild("IngredientSpawns"))
 SkyController.start(Cinematic.isPlaying, Sfx.setAmbience, WinterView.isWinter)
 WinterView.start() -- Winter Mix snow and aurora (G18b), only while the event is on
-TreeView.start({ -- the community tree card and its celebrations (G18c)
+treeView = TreeView.start({ -- the tree card, its celebrations and the reward path (G18c, G18f)
 	world = world,
 	notice = function(text: string)
 		hud.notice(text)
@@ -640,6 +647,12 @@ TreeView.start({ -- the community tree card and its celebrations (G18c)
 		return hud.isPanelOpen() or (boutique ~= nil and boutique.isOpen())
 	end,
 })
+-- Event sets (G18f, the Frost set) are shown and sold only while their event runs.
+for _, eventId in Products.EVENT_SETS do
+	EventsClient.watch(eventId, function(on: boolean)
+		Products.setEventActive(eventId, on)
+	end)
+end
 local snow = SnowView.start({ -- snow piles and snowballs (G18e)
 	world = world,
 	collect = function(pileId: number)

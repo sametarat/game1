@@ -661,6 +661,14 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
       - Ayarlar → "Bana kartopu atılmasın" (`data.noSnowballs`, kayıtlı): top içinden geçip arkaya düşer.
       - Atma düğmesi `UiLayout.hud` içindeki `snowball` (64 px, çantanın üstünde, zıplama düğmesinin solunda) ve sadece kartopu varken görünür.
   - **Ödül yolu:** ücretsiz; en iyi ödüller de ücretsiz. Robux ile Kış Seti satılır: sadece etkinlik boyunca, fiyatı açık, şans yok.
+  - **Kış ödül yolu (G18f):** `Products.WINTER_PATH`. Toplanan kar taneleri `data.snowflakes` içinde sayılır, kalıcıdır.
+    - 10 → Kar İzi (`SnowTrail`), 25 → Kar Şapkası (`SnowHat`, yeni "beanie" şapka), 50 → "Kış Büyücüsü" unvanı, 100 → Kış Pelerini (`WinterCape`).
+    - Eşyalar başarım ödülü olarak açılıyor (`Snow10/25/100`). Robux ile satılmazlar, butikte ilerlemeleriyle görünürler.
+    - Unvan kayıtta tutulmuyor, sayıdan hesaplanıyor (`Products.titleFor`). Sunucu bunu `Title` niteliğine sabit bir kimlik olarak yazıyor. İstemci seviye rozetinde "⭐ 7 ❄️ Kış Büyücüsü" gösteriyor. Oyuncunun yazdığı hiçbir metin yok.
+    - Panel: ağaç kartına dokununca açılıyor. Dört basamak, "Kar tanelerin: n" ve "Hepsi ücretsiz!" yazısı var.
+  - **Kış Seti (G18f, Robux):** `Frost` seti; parçalar FrostHat, FrostCape, FrostAura, FrostTrail ve FrostMix. Fiyatlar diğer setlerle aynı: 29/49/69/39/79, tam set 179.
+    - `Products.EVENT_SETS = { Frost = "WinterMix" }`. Sunucu (`EventService.onChanged`) ve istemci (`EventsClient.watch`), `Products.setEventActive` ile seti yalnızca etkinlik açıkken satışa alıyor.
+    - Sahip olan etkinlikten sonra da giyebilir. Ödenmiş makbuz her zaman verilir. ID'ler 0 olduğu için Dashboard'da oluşturulana kadar "Yakında" görünür (liste: URUNLER.md).
   - **Geyikler ve kızak:** geyikler ve uçan kızak turu var.
 - **Kurallar:** Ücretli şans yok. Topluluk ödülleri o anda sunucuda olan herkese gider. Her sayaç sunucuda tutulur ve hız sınırlıdır.
 

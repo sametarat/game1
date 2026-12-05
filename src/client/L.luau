@@ -20,6 +20,11 @@ function L.t(key: string, params: { [string]: any }?): string
 	return Strings.get(L.locale, key, params)
 end
 
+-- Is there a text for `key` (English at least)?
+function L.has(key: string): boolean
+	return Strings.Tables.en[key] ~= nil
+end
+
 function L.ingredient(id: string): string
 	return L.t("ingredient." .. id)
 end

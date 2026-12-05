@@ -413,14 +413,24 @@ function ProgressView.create(options: Options)
 				Parent = badge,
 			})
 			Ui.corner(label, 12)
+			-- An earned title (G18f) goes after the level: "⭐ 7 · ❄️ Winter Wizard". Only fixed
+			-- texts from Strings, never anything a player typed.
 			local function update()
 				local level = other:GetAttribute("MixerLevel")
-				label.Text = if type(level) == "number" then "⭐ " .. level else ""
+				local title = other:GetAttribute("Title")
+				local titleKey = if type(title) == "string" then "title." .. title else nil
+				local hasTitle = titleKey ~= nil and L.has(titleKey)
+				label.Text = if type(level) == "number"
+					then "⭐ " .. level .. (if hasTitle then "  ❄️ " .. L.t(titleKey :: string) else "")
+					else ""
+				badge.Size = UDim2.fromOffset(if hasTitle then 190 else 56, 24)
 				badge.Enabled = type(level) == "number"
 			end
 			local conn = other:GetAttributeChangedSignal("MixerLevel"):Connect(update)
+			local titleConn = other:GetAttributeChangedSignal("Title"):Connect(update)
 			badge.Destroying:Once(function()
 				conn:Disconnect()
+				titleConn:Disconnect()
 			end)
 			update()
 		end

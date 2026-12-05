@@ -6,7 +6,7 @@ local Catalog = require("../src/shared/Catalog")
 local Strings = require("../src/shared/Strings")
 
 return T.describe("Boutique products and slots (G12)", function()
-	T.it("3 Robux sets x 5 pieces at the agreed prices; the set is a real, stated saving", function()
+	T.it("4 Robux sets x 5 pieces at the agreed prices; the set is a real, stated saving", function()
 		local robux = 0
 		for _, item in Products.Items do
 			if item.priceType == "robux" then
@@ -14,7 +14,7 @@ return T.describe("Boutique products and slots (G12)", function()
 				T.expectEqual(item.price, Products.PIECE_PRICES[item.slot])
 			end
 		end
-		T.expectEqual(robux, 15)
+		T.expectEqual(robux, 20) -- Galaxy, Rainbow, Slime and the Winter Mix Frost set (G18f)
 		for _, set in Products.SETS do
 			local pieces = Products.setItems(set)
 			T.expectEqual(#pieces, 5)
@@ -53,12 +53,12 @@ return T.describe("Boutique products and slots (G12)", function()
 				T.expectTrue(Strings.Tables.en["achievement." .. item.achievement :: string] ~= nil)
 			end
 		end
-		T.expectEqual(found, 4) -- + the daily gift hat (G18d)
+		T.expectEqual(found, 7) -- + the daily gift hat (G18d) and 3 winter path items (G18f)
 	end)
 
 	T.it("every Robux product has a Config id slot; nothing else does", function()
 		local keys = Products.robuxProductKeys()
-		T.expectEqual(#keys, 15 + 3 + 1)
+		T.expectEqual(#keys, 20 + 4 + 1)
 		local seen = {}
 		for _, key in keys do
 			T.expectTrue(Config.ProductIds[key] ~= nil, key)
@@ -150,5 +150,51 @@ return T.describe("Boutique products and slots (G12)", function()
 		T.expectTrue(d.owned.SlimeMix)
 		PlayerData.sanitize(d)
 		T.expectEqual(d.wearing.Hat, "RainbowHat")
+	end)
+
+	T.it("Frost set: on sale only while Winter Mix runs, then off again (G18f)", function()
+		local BoutiqueCards = require("../src/shared/BoutiqueCards")
+		T.expectTrue(not Products.isActive("FrostSet"))
+		T.expectTrue(not Products.isActive("FrostHat"))
+		Products.setEventActive("WinterMix", true)
+		T.expectTrue(Products.isActive("FrostSet"))
+		T.expectTrue(Products.isActive("FrostHat"))
+		T.expectTrue(table.find(BoutiqueCards.activeSets(), "Frost") ~= nil)
+		T.expectTrue(table.find(Products.activeRobuxKeys(), "FrostSet") ~= nil)
+		Products.setEventActive("OtherEvent", false)
+		T.expectTrue(Products.isActive("FrostSet"))
+		Products.setEventActive("WinterMix", false)
+		T.expectTrue(not Products.isActive("FrostSet"))
+		T.expectTrue(not Products.isActive("FrostCape"))
+		T.expectEqual(table.concat(BoutiqueCards.activeSets(), ","), "Galaxy")
+		T.expectEqual(Products.SET_PRICE, 179)
+		T.expectEqual(Products.setSum("Frost"), 265)
+	end)
+
+	T.it("winter reward path: free, in order, title at 50 (G18f)", function()
+		local last = 0
+		for _, step in Products.WINTER_PATH do
+			T.expectTrue(step.need > last)
+			last = step.need
+			if step.title then
+				T.expectTrue(Products.TITLES[step.reward] ~= nil, step.reward)
+				T.expectTrue(Strings.Tables.tr["title." .. step.reward] ~= nil)
+			else
+				local item = Products.get(step.reward) :: Products.Item
+				T.expectEqual(item.priceType, "achievement")
+				T.expectEqual(Products.ACHIEVEMENTS[item.achievement :: string].snowflakes, step.need)
+				T.expectEqual(Config.ProductIds[item.id], nil)
+			end
+		end
+		T.expectEqual(Products.titleFor(49), nil)
+		T.expectEqual(Products.titleFor(50), "WinterWizard")
+		local PlayerData = require("../src/server/PlayerData")
+		local d = PlayerData.newTemplate()
+		d.snowflakes = 24
+		T.expectEqual(table.concat(PlayerData.unlockAchievements(d), ","), "SnowTrail")
+		d.snowflakes = 100
+		T.expectEqual(table.concat(PlayerData.unlockAchievements(d), ","), "SnowHat,WinterCape")
+		T.expectEqual(#PlayerData.unlockAchievements(d), 0)
+		T.expectEqual(PlayerData.titleOf(d), "WinterWizard")
 	end)
 end)

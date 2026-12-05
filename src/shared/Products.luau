@@ -26,21 +26,26 @@ export type Item = {
 -- Robux price per piece; a full set costs SET_PRICE instead of the sum (265).
 Products.PIECE_PRICES = { Hat = 29, Trail = 39, Back = 49, Aura = 69, MixEffect = 79 } :: { [string]: number }
 Products.SET_PRICE = 179
-Products.SETS = { "Galaxy", "Rainbow", "Slime" }
+Products.SETS = { "Galaxy", "Rainbow", "Slime", "Frost" }
 -- First launch (G12e): only the Galaxy set is on sale; new sets open in updates, guided by
 -- player data. Coin items and achievement rewards are always active (free players).
 Products.ACTIVE_SETS = { Galaxy = true } :: { [string]: boolean }
+-- Event sets (G18f): on sale only while their event runs (Products.setEventActive, called by
+-- Server.EventService watchers and Client.EventsClient). Owners keep them after the event.
+Products.EVENT_SETS = { Frost = "WinterMix" } :: { [string]: string }
 Products.SET_PIECES = { "Hat", "Back", "Aura", "Trail", "MixEffect" }
 
 local SET_COLORS = {
 	Galaxy = { { 70, 50, 160 }, { 150, 110, 255 }, { 255, 240, 255 } },
 	Rainbow = { { 255, 110, 120 }, { 255, 220, 90 }, { 110, 200, 255 } },
 	Slime = { { 90, 200, 90 }, { 170, 255, 120 }, { 40, 120, 60 } },
+	Frost = { { 150, 200, 255 }, { 235, 245, 255 }, { 90, 140, 230 } },
 }
 local SET_STYLES = {
 	Galaxy = { Hat = "wizard", Back = "cape", Aura = "stars", Trail = "stars", MixEffect = "stars" },
 	Rainbow = { Hat = "crown", Back = "cape", Aura = "glow", Trail = "rainbow", MixEffect = "confetti" },
 	Slime = { Hat = "blob", Back = "cape", Aura = "bubbles", Trail = "drips", MixEffect = "bubbles" },
+	Frost = { Hat = "beanie", Back = "cape", Aura = "stars", Trail = "stars", MixEffect = "confetti" },
 }
 
 -- Developer Products and Game Passes that are not wearable items.
@@ -53,7 +58,25 @@ Products.ACHIEVEMENTS = {
 	AllEpics = { item = "EpicAura" }, -- every Epic result
 	EggHunter = { item = "EggHunterTrail", eggs = 10 }, -- break 10 Mystery Eggs
 	DailyWeek = { item = "CozyCap", days = 7 }, -- daily gift: 7 days in a row (G18d, Shared.DailyGift)
+	-- Winter reward path (G18f): Snowflakes picked up from snow piles. Free, nothing for Robux.
+	Snow10 = { item = "SnowTrail", snowflakes = 10 },
+	Snow25 = { item = "SnowHat", snowflakes = 25 },
+	Snow100 = { item = "WinterCape", snowflakes = 100 },
 }
+
+-- Titles under the level badge, earned by playing (fixed texts, never typed by players).
+Products.TITLES = {
+	WinterWizard = { snowflakes = 50 }, -- "Kış Büyücüsü" (G18f)
+}
+
+-- The free winter reward path, in order: what each Snowflake milestone gives (G18f).
+export type PathStep = { need: number, reward: string, title: boolean }
+Products.WINTER_PATH = {
+	{ need = 10, reward = "SnowTrail", title = false },
+	{ need = 25, reward = "SnowHat", title = false },
+	{ need = 50, reward = "WinterWizard", title = true },
+	{ need = 100, reward = "WinterCape", title = false },
+} :: { PathStep }
 
 local items: { Item } = {}
 local byId: { [string]: Item } = {}
@@ -114,6 +137,9 @@ earned("ExplorerCrown", "Hat", "AllRecipes", { { 255, 200, 60 }, { 120, 220, 255
 earned("EpicAura", "Aura", "AllEpics", { { 200, 120, 255 }, { 255, 200, 255 } }, "glow")
 earned("EggHunterTrail", "Trail", "EggHunter", { { 255, 240, 200 }, { 255, 170, 90 } }, "drips")
 earned("CozyCap", "Hat", "DailyWeek", { { 255, 107, 107 }, { 245, 245, 255 } }, "cap")
+earned("SnowTrail", "Trail", "Snow10", { { 235, 245, 255 }, { 170, 210, 255 } }, "stars")
+earned("SnowHat", "Hat", "Snow25", { { 245, 248, 255 }, { 255, 107, 107 } }, "beanie")
+earned("WinterCape", "Back", "Snow100", { { 120, 170, 240 }, { 245, 248, 255 } }, "cape")
 
 -- All wearable boutique items, in boutique order (sets, then coin items, then achievements).
 Products.Items = items
@@ -142,6 +168,31 @@ function Products.setSum(set: string): number
 		sum += item.price
 	end
 	return sum
+end
+
+-- Turns an event's sets on or off (G18f). Sets whose event is not running are inactive.
+function Products.setEventActive(eventId: string, on: boolean)
+	for set, event in Products.EVENT_SETS do
+		if event == eventId then
+			(Products.ACTIVE_SETS :: any)[set] = if on then true else nil
+			for _, item in items do
+				if item.set == set then
+					item.active = on
+				end
+			end
+		end
+	end
+end
+
+-- The title a Snowflake count (and later other stats) has earned, or nil.
+function Products.titleFor(snowflakes: number): string?
+	local best: string? = nil
+	for _, step in Products.WINTER_PATH do
+		if step.title and snowflakes >= step.need then
+			best = step.reward
+		end
+	end
+	return best
 end
 
 -- Config key of the Developer Product for a whole set ("GalaxySet").

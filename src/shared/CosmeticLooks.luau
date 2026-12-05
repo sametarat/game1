@@ -110,6 +110,20 @@ local function hat(style: string, c: { { number } }): { PartSpec }
 			{ name = "Top", shape = "Ball", size = { 1.5, 0.8, 1.5 }, offset = { 0, 0.2, 0 }, color = a },
 			{ name = "Peak", shape = "Block", size = { 1.1, 0.12, 0.7 }, offset = { 0, 0.05, -0.85 }, color = a },
 		}
+	elseif style == "beanie" then
+		-- A knitted winter hat: dome, a rolled band and a pompom (G18f).
+		return {
+			{ name = "Top", shape = "Ball", size = { 1.6, 1.1, 1.6 }, offset = { 0, 0.3, 0 }, color = a },
+			{
+				name = "Band",
+				shape = "Cylinder",
+				size = { 0.4, 1.7, 1.7 },
+				offset = { 0, -0.05, 0 },
+				rotation = { 0, 0, 90 },
+				color = b,
+			},
+			{ name = "Pompom", shape = "Ball", size = { 0.6, 0.6, 0.6 }, offset = { 0, 0.95, 0 }, color = b },
+		}
 	elseif style == "wide" then
 		return {
 			{

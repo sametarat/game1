@@ -783,6 +783,10 @@ function PlayerData.achievementProgress(data: Data): { [string]: { have: number,
 		AllEpics = { have = epicsHave, need = epicsNeed },
 		EggHunter = { have = data.stats.eggsBroken, need = Products.ACHIEVEMENTS.EggHunter.eggs },
 		DailyWeek = { have = DailyGift.weekProgress(data.daily), need = Products.ACHIEVEMENTS.DailyWeek.days },
+		-- Winter reward path (G18f).
+		Snow10 = { have = data.snowflakes, need = Products.ACHIEVEMENTS.Snow10.snowflakes },
+		Snow25 = { have = data.snowflakes, need = Products.ACHIEVEMENTS.Snow25.snowflakes },
+		Snow100 = { have = data.snowflakes, need = Products.ACHIEVEMENTS.Snow100.snowflakes },
 	}
 end
 
@@ -902,6 +906,11 @@ function PlayerData.collectSnowflake(data: Data): boolean
 		return true
 	end
 	return false
+end
+
+-- The title shown under the level badge (G18f), or nil.
+function PlayerData.titleOf(data: Data): string?
+	return Products.titleFor(data.snowflakes)
 end
 
 function PlayerData.setNoSnowballs(data: Data, value: unknown): boolean

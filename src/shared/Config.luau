@@ -41,6 +41,13 @@ Config.ProductIds = {
 	GalaxySet = 3740180105,
 	RainbowSet = 0,
 	SlimeSet = 0,
+	-- Winter Mix (G18f): Frost set, on sale only during the event; created on the Dashboard.
+	FrostHat = 0,
+	FrostCape = 0,
+	FrostAura = 0,
+	FrostTrail = 0,
+	FrostMix = 0,
+	FrostSet = 0,
 	IngredientPack = 3740180007,
 } :: { [string]: number }
 Config.GamePassIds = {
