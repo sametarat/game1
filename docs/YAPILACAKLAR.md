@@ -354,5 +354,10 @@ Kullanıcı: "Billboard'da bir şeyler dönsün: mix, son mix yapan, slogan gibi
 - Sunucu sadece olay verisi gönderir (kim, ne yaptı), metinleri istemci kendi dilinde kurar; oyuncu adları `DisplayName`. Ağ yükü: mix olayları en fazla saniyede 2 kez yayınlansın (fazlası birleşsin).
 - Billboard okunurluğu: harita-testci doğma noktasından ve sinematik açıdan okunduğunu kontrol etsin; motor testi sayfaların çizildiğini (SurfaceGui içinde boş olmayan TextLabel) doğrulasın.
 
+## G12g – Ürün ID'lerini bağla (G13'ten önce yap)
+- Kullanıcı Open Cloud ile ilk yayının 8 ürününü oluşturuyor (`scripts/urunleri-olustur.py`). ID'ler `~/oyunlar/urun-idleri.json` dosyasına yazılıyor (repo dışında; anahtar değil, gizli değil).
+- Dosya varsa: her ürünün ID'sini `Config`/`Products.luau`'da ilgili ürüne bağla (anahtarlar: FastCauldron=Game Pass, IngredientPack ve Galaxy* = Developer Product; Galaxy* adları sırasıyla Şapka/İz/Pelerin/Aura/Mix Efekti/Tam Set). Fiyatlar dosyadaki fiyatlarla aynı olmalı; farklıysa testi kırmızıya düşür. Dosya henüz yoksa bu adımı "kullanıcı bekleniyor" diye geç.
+- Ürün görselleri `assets/urunler/*.png` içinde (512×512); oyun içi butik kartlarında da bunları kullanmak istersen Studio'ya yüklenmesi gerektiğini G13 özetine yaz, şimdilik kodla çizilen önizlemeler kalsın.
+
 ## G13 → DUR
 - ILERLEME.md'ye özet yaz, kullanıcıya: pet sorununun kök nedeni, Studio'da elle test listesi ve URUNLER.md'deki oluşturulacak ürünler.
