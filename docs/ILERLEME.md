@@ -670,46 +670,52 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
   - İçeride yol ve kamera sorunu.
 - Testler: 274 geçti, analiz temiz, motor testi 20/20.
 
-## G13 – Üçüncü tur özeti (2026-12-05) – DURDUM
-**Yapılanlar:**
-- G12a: Pet kök nedeni bulundu; Takipçi yuvası boşken yeni pet kendiliğinden giyiliyor.
-- G12: Butik ve satışlar eklendi:
-  - 7 yuva.
-  - 3 set × 5 parça, 9 coin ürünü, 3 başarı ödülü.
-  - Hızlı Kazan ve Malzeme Paketi.
-  - Karakter ekranı ve butik paneli.
-  - "Dene".
-  - Mix Efekti.
-  - Fiziksel butik.
-  - Analitik hunisi.
-- G12b: İnceleme yapıldı ve düzeltmeler commit'lendi.
-- Push yapılmadı.
+### G12c – Bildirimler görünmüyordu
+- Bildirimler kendi katmanında (DisplayOrder 20); her panelin üstünde, panel açıkken üst kenarda.
+- Coin yetmeyince: "Yeterli coin yok: {fiyat} lazım, sende {coin} var. Haritadan ücretsiz malzeme topla!"
+- Parası yetmeyen düğme gri, "🔒 X coin eksik"; basınca sunucuya istek gitmiyor.
 
-**Pet kök nedeni:** Kodla kurulan pet gerçek motorda R15 ve R6'da kuruluyor, görünüyor ve takibe hazır. Studio'da görünmemesinin nedeni, place'teki `Assets.Models` şablonlarının mesh'lerinin (7430071xxx) ağda NetFail ile yüklenememesi. Bu durumda artık yerine renkli küre ve isim etiketi çıkıyor (`Client.PetFallback`).
+### G12d – Pet belirgin değildi
+- 3,2 stud (Epic en fazla 4), karakterin sağ-önünde; süzülme, gecikmeli takip, dururken oyuncuya dönüş.
+- Beyaz kontur, Rare/Epic zemin halkası, isim etiketi (40 stud'a kadar).
+- Mesh yüklenemezse kodla kurulan yer tutucu; Studio'da pet başına bir uyarı. `[AssetOwners]` satırları mesh sahiplerini yazıyor.
+- Motor testi: pet 3,2 stud, karaktere 3,4 stud.
+
+### G12e – İlk yayın vitrini
+- Robux ile 8 ürün; Rainbow ve Slime gizli (`active = false`), sahip olan yine giyebiliyor, makbuz yine veriliyor.
+- Butikte 3 manken: Galaxy ve iki coin kombini. `URUNLER.md` 8 ürünlük tabloyla yenilendi.
+
+### G12f – Dönen billboard
+- 5 sayfa (son keşif, son mixler, slogan, en çok keşfedenler, sunucu sayacı); boş sayfa atlanıyor.
+- Yeni keşif ve yumurta avı döngüyü hemen kesiyor. Mix güncellemeleri saniyede en fazla 2.
+- harita-testci okunurluk bulguları (1 kritik, 3 önemli, 2 küçük) düzeltildi.
+
+### G12g – Ürün ID'leri
+- `~/oyunlar/urun-idleri.json` bulundu; `scripts/urun-idlerini-bagla.py` 8 ID'yi fiyatları doğrulayarak bağladı.
+
+## G13 – Üçüncü tur özeti (2026-12-05, G12c–G12g sonrası güncellendi) – DURDUM
+**Yapılanlar:** G12a, G12, G12b, G12c, G12d, G12e, G12f, G12g. Hepsi push edildi. Testler 292/292, analyze temiz, motor testi 0 hata.
+
+**Pet kök nedeni:**
+- Kodla kurulan pet gerçek motorda R15 ve R6'da kuruluyor, görünüyor ve takibe hazır.
+- Studio'da görünmemesinin nedeni place'teki `Assets.Models` şablonlarının mesh'lerinin (7430071xxx) yüklenememesi (NetFail).
+- Artık o durumda petin kodla kurulan yer tutucusu çıkıyor; ayrıca pet büyük ve belirgin (G12d).
+- Mesh'lerin sahibini bu oturumda göremedim: mesh'ler sadece senin place dosyanda ve oraya dokunmadım. İki olasılık:
+  1. Ağ: bu ağ (proxy/VPN) 7430071xxx serisini engelliyor. Başka ağda yükleniyorsa sebep bu; oyuncular etkilenmez.
+  2. Sahiplik: mesh senin hesabın (ColdHolly0050) değilse ve herkese açık değilse yüklenmez.
+- **Senin adımların:** Studio'da Play → Output'taki `[AssetOwners]` satırlarına bak (sahip, public domain). Ne yapacağın `docs/ASSETS.md`'de adım adım yazıyor.
 
 **Studio'da elle test listesi (Play, mümkünse telefon emülatörüyle de):**
-1. **Pet:** İlk peti bul. Takipçi yuvası boşken pet kendiliğinden yanına gelmeli. Output'ta `[PetEquip] ... follow check: ... following` satırı olmalı. Koşunca pet arkandan gelmeli.
-2. **Karakter ekranı (sol ortada "🧍 Ben"):**
-   - Kartı sürükle: uyan yuva parlamalı, diğerleri soluklaşmalı.
-   - Yuvaya yaklaşınca kart çekilmeli. Bırakınca pop sesi ve parıltı olmalı.
-   - Yanlış yuvaya bırakınca yuva sallanmalı.
-   - Dokunmatikte: karta dokun, sonra yuvaya dokun.
-   - Dolu yuvaya dokun, sonra "Çıkar".
-3. **Butik paneli:**
-   - Sekmeler çalışmalı.
-   - ID'si olmayan ürünlerde "Yakında" yazmalı ve basınca hiçbir şey olmamalı.
-   - Coin ürünü onay sormalı. Para yetmiyorsa uyarı çıkmalı ve coin değişmemeli.
-   - Başarı ödüllerinde kilit ve ilerleme ("3/40") görünmeli.
-4. **"Dene":** Şapka, pelerin, aura ve iz 20 sn boyunca karakterinde görünmeli. "Denemeyi bitir" çalışmalı. Mix Efekti denemesi önünde patlamalı.
-5. **Harita:**
-   - Butik, doğma noktasından telefon ekranında görünmeli (kenarda kalıyorsa bana söyle).
-   - Ayna "Dene" ve mankenler paneli açmalı.
-   - Etiketler okunmalı. Set etiketinde "Yakında" yazmalı.
-   - Butiğe girince kamera sıçramamalı.
-6. **Giyilen eşyalar:** Giydiğin eşyayı ikinci bir test oyuncusu da görmeli (Test → 2 oyuncu). 60 stud'dan uzakta auralar azalmalı.
-7. **Efektleri azalt (Ayarlar):** Açınca auralar ve Mix patlaması küçülmeli. Yeniden girince ayar kayıtlı kalmalı.
-8. **Mix Efekti:** Bir Mix Efekti giy (önce coin ile `BubbleMix` al), karıştır. Kazanda renkli patlama olmalı; diğer oyuncu da görmeli.
-9. **Kayıt göçü:** Eski bir kayıtla gir. Önceden kuşanılmış pet Takipçi yuvasında olmalı.
-10. **Robux:** ID'ler girildikten sonra her ürünü Studio test satın almasıyla dene. Ürün gelmeli; sahip olunan parça ikinci kez alınamamalı (düğme "Sahipsin"). Malzeme Paketi'nde çantaya sığmayanlar sonradan gelmeli. Hızlı Kazan'da karışım süresi yarıya inmeli.
+1. **Pet:** İlk peti bul. Kendiliğinden yanına gelmeli; sağ-önünde, büyük, süzülüyor, beyaz konturlu, üstünde adı var. Output'ta `[PetEquip] ... following` olmalı. Koşunca biraz gecikmeyle gelmeli. Mesh yüklenemiyorsa yer tutucu görünmeli ve Output'ta bir uyarı çıkmalı.
+2. **Bildirimler:** Butik veya bir panel açıkken parası yetmeyen bir şeye bas: mesaj panelin üstünde, okunur olmalı ve sunucuya istek gitmemeli. Dükkânda parası yetmeyen malzemede "🔒 X coin eksik" yazmalı.
+3. **Karakter ekranı (sol ortada "🧍 Ben"):** Kartı sürükle, uyan yuva parlamalı; dokunmatikte karta sonra yuvaya dokun; dolu yuvada "Çıkar".
+4. **Butik paneli:** Sadece Galaxy ve coin ürünleri görünmeli (Rainbow/Slime hiç yok). Coin ürünü onay sormalı. Başarı ödüllerinde ilerleme görünmeli.
+5. **"Dene":** Şapka, pelerin, aura, iz 20 sn karakterinde; Mix Efekti önünde patlamalı.
+6. **Harita / butik:** 3 manken: ortada Galaxy, yanlarda coin kombini ("Coin kombini", "X 🪙'den"). Coin mankeni butiği Şapka sekmesinde açmalı. Kamera sıçramamalı.
+7. **Billboard:** Sayfalar kayarak değişmeli; doğma noktasından başlık ve slogan, kazandan mix satırları okunmalı. Bir ilk keşif yapınca pano hemen keşif sayfasına geçmeli (sinematik sırasında görünmeli).
+8. **Giyilen eşyalar ve efektleri azalt:** İkinci test oyuncusu görmeli; ayar yeniden girişte kalmalı.
+9. **Robux (ID'ler bağlı):** 8 ürünü Studio test satın almasıyla dene. Ürün gelmeli; sahip olunan parça tekrar alınamamalı; Galaxy setinin tamamı alınınca 5 parça gelmeli; Malzeme Paketi'nde fazlası sonra gelmeli; Hızlı Kazan'da süre yarıya inmeli.
 
-**Senin yapacakların:** `docs/URUNLER.md` listesindeki ürünleri oluştur: 19 Developer Product ve 1 Game Pass. ID'leri bana ver; `Config.ProductIds` ve `Config.GamePassIds`'e yazacağım.
+**Oluşturulacak ürünler:** `docs/URUNLER.md` üstündeki 8 ürün (Galaxy Hat 29, Galaxy Trail 39, Galaxy Cape 49, Galaxy Aura 69, Galaxy Mix Effect 79, Galaxy Full Set 179, Ingredient Pack 25, Fast Cauldron 99 Game Pass). Bunlar oluşturulmuş ve ID'leri bağlandı.
+
+**Ürün görselleri:** `assets/urunler/*.png` Dashboard'da simge olarak kullanıldı. Oyunun içinde göstermek için Studio'ya yüklenmeleri gerekiyor; şimdilik butik kodla çizilen önizlemeleri kullanıyor.
