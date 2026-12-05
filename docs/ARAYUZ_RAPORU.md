@@ -86,6 +86,15 @@ Etkileşimli HUD öğelerinin hiçbiri bu alanlara girmiyor (test):
   - Dünya içi istemler: beyaz kart ve "E" tuş kutusu (`Client.PromptView`).
 - **Tasarımı olmayan ekranlar:** Butik, karakter, defter, ayarlar, seviye paneli, bildirimler. Aynı palete, kontura, gölgeye ve açılış animasyonuna geçti; yerleşimleri değişmedi.
 
+## Sonradan gelen tasarımlar (Butik, Karakter, Defter, Ayarlar)
+- **Ayarlar (Ayarlar.png):** "Ses" bölümünde Müzik/Ortam/Efektler satırları var; her satırda 48 px'lik −/+ düğmeleri (%5 adım), renkli çubuk ve topuz, değer. "Oyun" bölümünde efekt azaltma anahtarı var; kartın tamamı düğme. Altta sarı "Turu tekrar izle" ve bilgi amaçlı "Dil: Türkçe (otomatik)" (dil Roblox'tan geliyor, seçilemiyor).
+- **Defter (Defter.png):** Krem sayfa, sarı kurdele, üç sekme (Tarifler, Harita, Shiny), sağda "12 / 41 tarif (%29)" ve çubuk. Tarif kartlarında yuvarlak resim (model, siluet ya da kesik "?"), ad ve nadirlik hapı; bilinmeyenlerde "???" ve "? + ?". Shiny'si bulunan kartın üst kenarında sarı "✨ Shiny" etiketi var.
+  - Gizli kış kartı G18j'de eklenecek.
+- **Butik (Butik.png):** Pembe kurdele, solda dikey sekmeler (açık olan mor, Ekstralar sarı), sağda kart ızgarası, altta "sadece görünüş" notu.
+  - Ekstralar kartları tek sütunda; 304 px'lik iç tasarımları korundu.
+- **Ben (Karakter.png):** Koyu sahnede dönen avatar ve çevresinde yuvalar. Sağ üstte Mixer Seviyesi kartı (sarı seviye dairesi, unvan, XP çubuğu, sonraki seviye). Ortada seçili eşyanın bilgisi ve düğmeleri. Altta üç kutucuk: keşif, açık bölge, çanta yuvası.
+  - **Sapma:** Hedef listesi bu ekranda yok; HUD'da zaten görünüyor ve hedefler kendiliğinden ödeniyor. Tasarımdaki "Al: +50" düğmesi bu yüzden gerekmedi.
+
 ## Açık kalanlar
 1. **İkonlar:** Kit "emoji yok, PNG ya da şekil" diyor. Coin ikonu şekillerle çizildi. Menü, hedef ve malzeme ikonları hâlâ emoji, çünkü yüklenmiş ikon görseli yok. Kitteki SVG'lerden PNG üretilip yüklenince `UiKit.iconBox` ve menü düğmeleri görsele geçirilebilir.
 2. **Keşif kartı yerleşimi:** Kitteki kart dikey (Sonuc.png). Bizdeki yatay kaldı (model solda); renkler, kurdele ve hap kite uyuyor. Ödül çipleri (+coin, +XP, n/30) ve "Hemen giy / Tamam" düğme çifti ileride eklenebilir.

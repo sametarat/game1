@@ -474,11 +474,13 @@ function Hud.create(callbacks: Callbacks)
 	})
 
 	------------------------------------------------------------------ panels
-	local function makePanel(title: string): (Frame, ScrollingFrame, TextLabel)
+	-- A kit panel (G17a): the title sits in a ribbon on the top edge (docs/arayuz/*.png); the
+	-- returned label under it is for a changing subtitle (counts), empty at first.
+	local function makePanel(title: string, ribbonColor: Color3?): (Frame, ScrollingFrame, TextLabel)
 		local panel = Ui.make("Frame", {
 			Size = UDim2.fromOffset(560, 340),
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.45),
+			Position = UDim2.fromScale(0.5, 0.47),
 			BackgroundColor3 = Ui.Colors.panel,
 			Visible = false,
 			ZIndex = 5,
@@ -487,22 +489,25 @@ function Hud.create(callbacks: Callbacks)
 		Ui.corner(panel, 22)
 		Ui.chunky(panel) -- kit: ink outline + hard shadow (G17a)
 		UiKit.popOnShow(panel)
+		UiKit.ribbon(panel, title, ribbonColor or UiKit.C.white, UiKit.C.ink)
 		local titleLabel = Ui.label({
-			Size = UDim2.new(1, -80, 0, 40),
-			Position = UDim2.fromOffset(16, 8),
-			Text = title,
+			Size = UDim2.new(1, -80, 0, 32),
+			Position = UDim2.fromOffset(16, 24),
+			Text = "",
+			TextColor3 = UiKit.C.textDim,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 20,
 			ZIndex = 5,
 			Parent = panel,
 		})
 		local close = Ui.button({
 			Size = UDim2.fromOffset(48, 48),
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -8, 0, 6),
+			Position = UDim2.new(1, 14, 0, -14), -- the kit's round close button on the corner
 			Text = "X",
 			BackgroundColor3 = Ui.Colors.bad,
 			Radius = UiKit.RADIUS.pill,
-			ZIndex = 5,
+			ZIndex = 6,
 			Parent = panel,
 		})
 		close.Activated:Connect(function()
@@ -631,10 +636,28 @@ function Hud.create(callbacks: Callbacks)
 	end
 
 	-- Settings: one volume row per sound group, big - / + buttons for touch screens.
+	-- Settings (docs/arayuz/Ayarlar.png): "Sound" rows with big - / + buttons around a bar,
+	-- "Game" with the reduce-effects switch, the tour and the (automatic) language.
 	local settingsPanel, settingsList = makePanel(L.t("settings.title"))
+	settingsPanel.Size = UDim2.fromOffset(560, 380)
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = settingsList })
-	-- Two sliders (0-100): Ambience and Effects (SoundCatalog.SETTINGS). Dragging changes the
-	-- sound at once; the value is sent to the server (saved) when the finger lifts.
+	local function sectionLabel(textKey: string, order: number)
+		Ui.label({
+			Size = UDim2.new(1, -10, 0, 20),
+			Text = L.t(textKey),
+			TextColor3 = UiKit.C.textDim,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 16,
+			LayoutOrder = order,
+			ZIndex = 5,
+			Parent = settingsList,
+		})
+	end
+	sectionLabel("settings.sound", 0)
+	-- Three bars (0-100): Music, Ambience, Effects (SoundCatalog.SETTINGS). Dragging or - / +
+	-- changes the sound at once; the value is saved on the server when the finger lifts.
+	local BAR_COLORS = { Music = UiKit.C.purple, Ambience = Color3.fromRGB(79, 195, 255), Effects = UiKit.C.yellow }
+	local STEP = 0.05
 	local volumeLevels: { [string]: number } = {}
 	local volumesLoaded = false
 	local volumeLabels: { [string]: TextLabel } = {}
@@ -655,62 +678,85 @@ function Hud.create(callbacks: Callbacks)
 		Sfx.setVolumes(volumeLevels)
 	end
 	for order, name in SoundCatalog.SETTINGS do
-		local row = Ui.make("Frame", {
-			Size = UDim2.new(1, -10, 0, 56),
-			BackgroundColor3 = Ui.Colors.panelLight,
+		local row = UiKit.card({
+			Size = UDim2.new(1, -12, 0, 60),
 			LayoutOrder = order,
 			ZIndex = 5,
 			Parent = settingsList,
 		})
-		Ui.corner(row, 10)
 		Ui.label({
-			Size = UDim2.new(0.3, 0, 1, 0),
+			Size = UDim2.new(0, 120, 1, -UiKit.DEPTH),
 			Position = UDim2.fromOffset(10, 0),
 			Text = L.t("settings." .. name),
 			TextXAlignment = Enum.TextXAlignment.Left,
-			MaxTextSize = 22,
+			MaxTextSize = 20,
 			ZIndex = 5,
 			Parent = row,
 		})
-		-- The whole strip is the touch target (tall enough for a finger); the bar is drawn inside.
+		local function stepButton(x: UDim, text: string, delta: number)
+			local b = Ui.button({
+				Size = UDim2.fromOffset(48, 48),
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(x.Scale, x.Offset, 0.5, -2),
+				Text = text,
+				BackgroundColor3 = UiKit.C.track,
+				MaxTextSize = 26,
+				ZIndex = 5,
+				Parent = row,
+			})
+			b.Activated:Connect(function()
+				volumeLevels[name] = math.clamp(math.floor(((volumeLevels[name] or 0) + delta) * 100 + 0.5) / 100, 0, 1)
+				showVolume(name)
+				Sfx.setVolumes(volumeLevels)
+				Sfx.play("ui.click")
+				callbacks.onSetVolume(name, volumeLevels[name])
+			end)
+		end
+		stepButton(UDim.new(0, 134), "−", -STEP)
+		stepButton(UDim.new(1, -120), "+", STEP)
+		-- Between the buttons: the bar; the whole strip is the drag target.
 		local hit = Ui.make("TextButton", {
-			Size = UDim2.new(0.5, 0, 1, 0),
-			Position = UDim2.new(0.33, 0, 0, 0),
+			Size = UDim2.new(1, -310, 0, 48),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 190, 0.5, -2),
 			BackgroundTransparency = 1,
 			Text = "",
 			ZIndex = 6,
 			Parent = row,
 		})
 		local track = Ui.make("Frame", {
-			Size = UDim2.new(1, -24, 0, 12),
+			Size = UDim2.new(1, -16, 0, 16),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			BackgroundColor3 = Ui.Colors.slotEmpty,
+			BackgroundColor3 = UiKit.C.track,
 			ZIndex = 5,
 			Parent = hit,
 		})
-		Ui.corner(track, 6)
+		UiKit.corner(track, UiKit.RADIUS.pill)
+		UiKit.outline(track, 2)
 		volumeFills[name] = Ui.make("Frame", {
 			Size = UDim2.fromScale(0, 1),
-			BackgroundColor3 = Ui.Colors.good,
+			BackgroundColor3 = BAR_COLORS[name] or UiKit.C.green,
 			ZIndex = 5,
 			Parent = track,
 		})
-		Ui.corner(volumeFills[name], 6)
+		UiKit.corner(volumeFills[name], UiKit.RADIUS.pill)
 		volumeKnobs[name] = Ui.make("Frame", {
 			Size = UDim2.fromOffset(28, 28),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0, 0.5),
-			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundColor3 = UiKit.C.white,
 			ZIndex = 6,
 			Parent = track,
 		})
-		Ui.corner(volumeKnobs[name], 14)
+		UiKit.corner(volumeKnobs[name], UiKit.RADIUS.pill)
+		UiKit.outline(volumeKnobs[name])
 		volumeLabels[name] = Ui.label({
-			Size = UDim2.fromOffset(60, 40),
+			Size = UDim2.fromOffset(52, 40),
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -10, 0.5, 0),
+			Position = UDim2.new(1, -10, 0.5, -2),
 			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Right,
 			MaxTextSize = 20,
 			ZIndex = 5,
 			Parent = row,
@@ -739,35 +785,62 @@ function Hud.create(callbacks: Callbacks)
 		end
 	end)
 
-	-- "Watch the tour again" under the volume rows.
-	local replayButton = Ui.button({
-		Size = UDim2.new(1, -10, 0, 48),
-		Text = L.t("settings.replayIntro"),
-		BackgroundColor3 = Ui.Colors.panelLight,
-		LayoutOrder = 100,
-		ZIndex = 5,
-		Parent = settingsList,
-	})
-	replayButton.Activated:Connect(function()
-		Sfx.play("ui.click")
-		hidePanel(settingsPanel)
-		callbacks.onReplayIntro()
-	end)
-
-	-- "Reduce effects": one big on/off button (touch friendly).
+	sectionLabel("settings.game", 80)
+	-- "Reduce effects": a card with an on/off switch; the whole card is the button.
 	local reduceEffects = false
-	local reduceButton = Ui.button({
-		Size = UDim2.new(1, -10, 0, 48),
+	local reduceButton = Ui.make("TextButton", {
+		Size = UDim2.new(1, -12, 0, 60),
+		BackgroundColor3 = UiKit.C.white,
+		AutoButtonColor = false,
 		Text = "",
-		BackgroundColor3 = Ui.Colors.panelLight,
 		LayoutOrder = 90,
 		ZIndex = 5,
 		Parent = settingsList,
 	})
+	UiKit.corner(reduceButton, UiKit.RADIUS.card)
+	UiKit.chunky(reduceButton)
+	Ui.label({
+		Size = UDim2.new(1, -150, 1, -UiKit.DEPTH),
+		Position = UDim2.fromOffset(10, 0),
+		Text = L.t("settings.reduceEffects") .. "  " .. L.t("settings.reduceHint"),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 18,
+		ZIndex = 5,
+		Parent = reduceButton,
+	})
+	local switch = Ui.make("Frame", {
+		Size = UDim2.fromOffset(120, 40),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, -2),
+		BackgroundColor3 = UiKit.C.track,
+		ZIndex = 5,
+		Parent = reduceButton,
+	})
+	UiKit.corner(switch, UiKit.RADIUS.pill)
+	UiKit.outline(switch)
+	local switchKnob = Ui.make("Frame", {
+		Size = UDim2.fromOffset(30, 30),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 5, 0.5, 0),
+		BackgroundColor3 = UiKit.C.white,
+		ZIndex = 6,
+		Parent = switch,
+	})
+	UiKit.corner(switchKnob, UiKit.RADIUS.pill)
+	UiKit.outline(switchKnob)
+	local switchText = Ui.label({
+		Size = UDim2.new(1, -44, 1, 0),
+		Position = UDim2.fromOffset(40, 0),
+		Text = "",
+		MaxTextSize = 16,
+		ZIndex = 6,
+		Parent = switch,
+	})
 	local function showReduce()
-		reduceButton.Text = L.t("settings.reduceEffects")
-			.. ": "
-			.. L.t(if reduceEffects then "settings.on" else "settings.off")
+		switch.BackgroundColor3 = if reduceEffects then UiKit.C.green else UiKit.C.track
+		switchKnob.Position = if reduceEffects then UDim2.new(1, -35, 0.5, 0) else UDim2.new(0, 5, 0.5, 0)
+		switchText.Position = if reduceEffects then UDim2.fromOffset(4, 0) else UDim2.fromOffset(40, 0)
+		switchText.Text = L.t(if reduceEffects then "settings.on" else "settings.off")
 	end
 	showReduce()
 	reduceButton.Activated:Connect(function()
@@ -776,6 +849,40 @@ function Hud.create(callbacks: Callbacks)
 		showReduce()
 		callbacks.onReduceEffects(reduceEffects)
 	end)
+
+	-- Bottom row: watch the tour again (yellow) and the language (set by Roblox, information only).
+	local bottomRow = Ui.make("Frame", {
+		Size = UDim2.new(1, -12, 0, 56),
+		BackgroundTransparency = 1,
+		LayoutOrder = 100,
+		Parent = settingsList,
+	})
+	local replayButton = Ui.button({
+		Size = UDim2.new(0.5, -6, 0, 52),
+		Text = L.t("settings.replayIntro"),
+		BackgroundColor3 = UiKit.C.yellow,
+		MaxTextSize = 20,
+		ZIndex = 5,
+		Parent = bottomRow,
+	})
+	replayButton.Activated:Connect(function()
+		Sfx.play("ui.click")
+		hidePanel(settingsPanel)
+		callbacks.onReplayIntro()
+	end)
+	local languageLabel = Ui.label({
+		Size = UDim2.new(0.5, -6, 0, 48),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = UiKit.C.track,
+		Text = L.t("settings.language"),
+		MaxTextSize = 18,
+		ZIndex = 5,
+		Parent = bottomRow,
+	})
+	UiKit.corner(languageLabel, UiKit.RADIUS.card)
+	UiKit.outline(languageLabel)
 
 	local itemsPanel, itemsList, itemsTitle = makePanel(L.t("items.title"))
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = itemsList })
@@ -795,30 +902,62 @@ function Hud.create(callbacks: Callbacks)
 		})
 	end
 
-	local bookPanel, bookList, bookTitle = makePanel(L.t("book.title", { found = 0, total = 0, percent = 0 }))
+	-- Discovery Book (docs/arayuz/Defter.png): cream page, three tabs, the count with a bar,
+	-- a grid of recipe cards (round picture, name, rarity pill; unknown ones "???" / "? + ?").
+	local bookPanel, bookList, bookTitle = makePanel(L.t("book.ribbon"), UiKit.C.yellow)
+	bookPanel.Size = UDim2.fromOffset(640, 390)
+	bookPanel.BackgroundColor3 = UiKit.C.cream
+	bookList.Position = UDim2.fromOffset(12, 96)
+	bookList.Size = UDim2.new(1, -24, 1, -128)
 	Ui.make("UIGridLayout", {
-		CellSize = UDim2.fromOffset(164, 58),
-		CellPadding = UDim2.fromOffset(8, 8),
+		CellSize = UDim2.fromOffset(112, 150),
+		CellPadding = UDim2.fromOffset(10, 10),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = bookList,
 	})
-	-- The Map page (secret element types per zone) shares the book panel: a tab button switches.
-	bookTitle.Size = UDim2.new(1, -210, 0, 40)
+	bookTitle.AnchorPoint = Vector2.new(1, 0)
+	bookTitle.Size = UDim2.fromOffset(220, 22)
+	bookTitle.Position = UDim2.new(1, -60, 0, 34)
+	bookTitle.TextXAlignment = Enum.TextXAlignment.Right
+	bookTitle.TextColor3 = UiKit.C.ink
+	local bookBar = UiKit.progressBar({
+		Size = UDim2.fromOffset(220, 14),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -60, 0, 60),
+		ZIndex = 5,
+		Parent = bookPanel,
+	})
+	bookBar.fill.BackgroundColor3 = UiKit.C.yellow
+	Ui.label({
+		Size = UDim2.new(1, -24, 0, 22),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 12, 1, -8),
+		Text = L.t("book.footer"),
+		TextColor3 = UiKit.C.textDim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 14,
+		ZIndex = 5,
+		Parent = bookPanel,
+	})
 	local mapList = bookList:Clone()
 	mapList.Name = "MapList"
 	mapList:ClearAllChildren()
 	mapList.Visible = false
 	mapList.Parent = bookPanel
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = mapList })
-	local bookTab = Ui.button({
-		Size = UDim2.fromOffset(140, 48),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -60, 0, 6),
-		Text = L.t("book.tabMap"),
-		BackgroundColor3 = Ui.Colors.blue,
-		ZIndex = 5,
-		Parent = bookPanel,
-	})
+	-- Tabs: Recipes, Map, Shiny; the open one is purple.
+	local bookTabs: { [string]: TextButton } = {}
+	for order, page in { "recipes", "map", "shiny" } do
+		bookTabs[page] = Ui.button({
+			Size = UDim2.fromOffset(120, 48),
+			Position = UDim2.fromOffset(16 + (order - 1) * 128, 30),
+			Text = L.t(({ recipes = "book.tabRecipes", map = "book.tabMap", shiny = "book.tabShiny" })[page]),
+			BackgroundColor3 = UiKit.C.white,
+			MaxTextSize = 18,
+			ZIndex = 5,
+			Parent = bookPanel,
+		})
+	end
 	-- Book pages: "recipes", "map" and (G16) "shiny"; the tab button names the next one.
 	local bookPage = "recipes"
 	local shinyList = bookList:Clone()
@@ -1093,43 +1232,103 @@ function Hud.create(callbacks: Callbacks)
 			if entry.found then
 				found += 1
 			end
-			local cell = Ui.make("Frame", {
-				BackgroundColor3 = if entry.found then Ui.Colors.panelLight else Ui.Colors.slotEmpty,
+			local rarity = if entry.resultId then Catalog.Results[entry.resultId].rarity else nil
+			local cell = UiKit.card({
+				BackgroundColor3 = if entry.found then UiKit.C.white else Color3.fromRGB(232, 216, 186),
 				LayoutOrder = order,
 				ZIndex = 5,
 				Parent = bookList,
 			})
-			Ui.corner(cell, 10)
-			if entry.found and entry.resultId then
-				Ui.stroke(cell, RARITY_COLORS[Catalog.Results[entry.resultId].rarity], 2)
-			end
+			-- Round picture: the model in colour, a silhouette, or a dashed "?" for unknown ones.
+			local circle = Ui.make("Frame", {
+				Size = UDim2.fromOffset(72, 72),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 8),
+				BackgroundColor3 = if entry.found and rarity
+					then (RARITY_COLORS[rarity] :: Color3):Lerp(Color3.new(1, 1, 1), 0.55)
+					else Color3.fromRGB(222, 204, 170),
+				ZIndex = 5,
+				Parent = cell,
+			})
+			UiKit.corner(circle, UiKit.RADIUS.pill)
+			UiKit.outline(circle, if entry.found then 3 else 2)
 			local pictureId = entry.resultId or entry.silhouetteId
 			if pictureId then
-				bookPicture(cell, pictureId, entry.found)
+				bookPicture(circle, pictureId, entry.found)
+				local view = circle:FindFirstChildOfClass("ViewportFrame")
+				if view then
+					view.AnchorPoint = Vector2.new(0.5, 0.5)
+					view.Position = UDim2.fromScale(0.5, 0.5)
+					view.Size = UDim2.fromScale(1, 1)
+				end
+			else
+				Ui.label({
+					Size = UDim2.fromScale(1, 1),
+					Text = "?",
+					TextColor3 = Color3.fromRGB(140, 120, 90),
+					MaxTextSize = 40,
+					ZIndex = 6,
+					Parent = circle,
+				})
 			end
 			Ui.label({
-				Size = UDim2.new(1, -60, 0, 30),
-				Position = UDim2.fromOffset(5, 4),
-				Text = if entry.resultId then L.result(entry.resultId) else L.t("book.hidden"),
+				Size = UDim2.new(1, -8, 0, 36),
+				Position = UDim2.fromOffset(4, 84),
+				Text = if entry.found and entry.resultId then L.result(entry.resultId) else L.t("book.hidden"),
 				TextColor3 = if entry.found then Ui.Colors.text else Ui.Colors.textDim,
-				MaxTextSize = 20,
+				TextWrapped = true,
+				MaxTextSize = 16,
 				ZIndex = 5,
 				Parent = cell,
 			})
-			Ui.label({
-				Size = UDim2.new(1, -60, 0, 18),
-				Position = UDim2.fromOffset(5, 36),
-				Text = if entry.a and entry.b
-					then L.t("book.pair", { a = L.ingredient(entry.a), b = L.ingredient(entry.b) })
-					else L.t("book.hiddenPair"),
-				TextColor3 = Ui.Colors.textDim,
-				MaxTextSize = 14,
-				ZIndex = 5,
-				Parent = cell,
-			})
+			if entry.found and rarity then
+				local pill = Ui.label({
+					Size = UDim2.fromOffset(64, 18),
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.new(0.5, 0, 1, -10),
+					BackgroundTransparency = 0,
+					BackgroundColor3 = RARITY_COLORS[rarity],
+					Text = rarity,
+					MaxTextSize = 13,
+					ZIndex = 5,
+					Parent = cell,
+				})
+				UiKit.corner(pill, UiKit.RADIUS.pill)
+			else
+				Ui.label({
+					Size = UDim2.new(1, -8, 0, 18),
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.new(0.5, 0, 1, -10),
+					Text = if entry.a and entry.b
+						then L.t("book.pair", { a = L.ingredient(entry.a), b = L.ingredient(entry.b) })
+						else L.t("book.hiddenPair"),
+					TextColor3 = Ui.Colors.textDim,
+					MaxTextSize = 13,
+					ZIndex = 5,
+					Parent = cell,
+				})
+			end
+			-- Shiny copy found (G16): a small yellow tag on the card's top edge.
+			local shinyFound = state and state.progress and state.progress.shinyFound
+			if entry.resultId and shinyFound and shinyFound[entry.resultId] then
+				local tag = Ui.label({
+					Size = UDim2.fromOffset(70, 20),
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0),
+					BackgroundTransparency = 0,
+					BackgroundColor3 = UiKit.C.yellow,
+					Text = L.t("book.shinyTag"),
+					MaxTextSize = 13,
+					ZIndex = 7,
+					Parent = cell,
+				})
+				UiKit.corner(tag, UiKit.RADIUS.pill)
+				UiKit.outline(tag, 2)
+			end
 		end
 		local percent = if state then state.completion else 0
-		bookTitle.Text = L.t("book.title", { found = found, total = #entries, percent = percent })
+		bookTitle.Text = L.t("book.count", { found = found, total = #entries, percent = percent })
+		bookBar.set(if #entries > 0 then found / #entries else 0)
 	end
 
 	-- Map page: element TYPES found per zone (never where they are); unknown ones are "?".
@@ -1248,14 +1447,16 @@ function Hud.create(callbacks: Callbacks)
 		bookTitle.Text = L.t("book.shinyTitle", { found = found, total = total })
 	end
 
-	local NEXT_PAGE = { recipes = "map", map = "shiny", shiny = "recipes" }
-	local TAB_KEY = { recipes = "book.tabRecipes", map = "book.tabMap", shiny = "book.tabShiny" }
 	local function setBookPage(page: string)
 		bookPage = page
 		bookList.Visible = page == "recipes"
 		mapList.Visible = page == "map"
 		shinyList.Visible = page == "shiny"
-		bookTab.Text = L.t(TAB_KEY[NEXT_PAGE[page]])
+		for name, tab in bookTabs do
+			tab.BackgroundColor3 = if name == page then UiKit.C.purpleText else UiKit.C.white
+			tab.TextColor3 = if name == page then UiKit.C.white else UiKit.C.ink
+		end
+		bookBar.frame.Visible = page == "recipes"
 		if page == "map" then
 			renderMap()
 		elseif page == "shiny" then
@@ -1264,10 +1465,12 @@ function Hud.create(callbacks: Callbacks)
 			renderBook()
 		end
 	end
-	bookTab.Activated:Connect(function()
-		Sfx.play("ui.click")
-		setBookPage(NEXT_PAGE[bookPage])
-	end)
+	for name, tab in bookTabs do
+		tab.Activated:Connect(function()
+			Sfx.play("ui.click")
+			setBookPage(name)
+		end)
+	end
 
 	local function renderShop()
 		local coins = if state then state.coins else 0

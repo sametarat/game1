@@ -80,7 +80,9 @@ function BoutiqueView.create(deps: Deps)
 
 	-- (The "Me" and Boutique buttons live in the HUD's menu column since G17a: Client.Hud.)
 
-	local function panel(title: string): (Frame, TextButton)
+	-- A kit panel (G17a): the title in a coloured ribbon on the top edge, the round close button
+	-- on the corner (docs/arayuz/Butik.png, Karakter.png).
+	local function panel(title: string, ribbonColor: Color3): (Frame, TextButton)
 		local frame = Ui.make("Frame", {
 			Size = UDim2.fromOffset(660, 400),
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -93,18 +95,11 @@ function BoutiqueView.create(deps: Deps)
 		Ui.corner(frame, 22)
 		Ui.chunky(frame) -- kit: ink outline + hard shadow (G17a)
 		UiKit.popOnShow(frame)
-		Ui.label({
-			Size = UDim2.new(1, -80, 0, 40),
-			Position = UDim2.fromOffset(16, 6),
-			Text = title,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			ZIndex = 10,
-			Parent = frame,
-		})
+		UiKit.ribbon(frame, title, ribbonColor, UiKit.C.ink)
 		local close = Ui.button({
 			Size = UDim2.fromOffset(48, 48),
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -8, 0, 6),
+			Position = UDim2.new(1, 14, 0, -14),
 			Text = "X",
 			BackgroundColor3 = Ui.Colors.bad,
 			Radius = UiKit.RADIUS.pill,
@@ -213,14 +208,14 @@ function BoutiqueView.create(deps: Deps)
 	end)
 
 	------------------------------------------------------------------ character screen
-	local charPanel, charClose = panel(L.t("character.title"))
+	local charPanel, charClose = panel(L.t("character.title"), UiKit.C.green)
 	local CENTER = Vector2.new(175, 190)
 	local RADIUS = 140
 	local viewport = Ui.make("ViewportFrame", {
 		Size = UDim2.fromOffset(200, 220),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(CENTER.X, CENTER.Y),
-		BackgroundColor3 = Ui.Colors.panelLight,
+		BackgroundColor3 = Color3.fromRGB(36, 26, 82), -- the kit's dark stage (Karakter.png)
 		Ambient = Color3.fromRGB(200, 200, 210),
 		LightColor = Color3.fromRGB(255, 255, 255),
 		ZIndex = 10,
@@ -316,10 +311,97 @@ function BoutiqueView.create(deps: Deps)
 		slotHomes[slot] = home
 	end
 
-	-- Right side: what is selected, what to do, and the way to the Boutique.
+	-- Right side, top: the Mixer Level card (docs/arayuz/Karakter.png): yellow level disc,
+	-- title, XP bar and what the next level brings.
+	local levelCard = Ui.make("Frame", {
+		Size = UDim2.fromOffset(300, 92),
+		Position = UDim2.fromOffset(345, 34),
+		BackgroundColor3 = Color3.fromRGB(36, 26, 82),
+		ZIndex = 10,
+		Parent = charPanel,
+	})
+	UiKit.corner(levelCard, UiKit.RADIUS.card)
+	UiKit.chunky(levelCard)
+	local levelDisc = Ui.label({
+		Size = UDim2.fromOffset(60, 60),
+		Position = UDim2.fromOffset(10, 12),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = UiKit.C.yellow,
+		Text = "",
+		MaxTextSize = 30,
+		ZIndex = 11,
+		Parent = levelCard,
+	})
+	UiKit.corner(levelDisc, UiKit.RADIUS.pill)
+	UiKit.outline(levelDisc)
+	local levelTitle = Ui.label({
+		Size = UDim2.new(1, -92, 0, 24),
+		Position = UDim2.fromOffset(82, 8),
+		Text = "",
+		TextColor3 = UiKit.C.white,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 20,
+		ZIndex = 11,
+		Parent = levelCard,
+	})
+	local levelBar = UiKit.progressBar({
+		Size = UDim2.new(1, -96, 0, 14),
+		Position = UDim2.fromOffset(82, 38),
+		ZIndex = 11,
+		Parent = levelCard,
+	})
+	local levelNext = Ui.label({
+		Size = UDim2.new(1, -92, 0, 18),
+		Position = UDim2.fromOffset(82, 58),
+		Text = "",
+		TextColor3 = UiKit.C.headerText,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 13,
+		ZIndex = 11,
+		Parent = levelCard,
+	})
+	-- Right side, bottom: three tiles (discoveries, zones open, bag slots).
+	local tiles: { TextLabel } = {}
+	for i, color in { Color3.fromRGB(255, 246, 214), Color3.fromRGB(223, 255, 233), Color3.fromRGB(255, 228, 240) } do
+		local tile = Ui.label({
+			Size = UDim2.fromOffset(94, 52),
+			Position = UDim2.fromOffset(345 + (i - 1) * 103, 262),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = color,
+			Text = "",
+			TextWrapped = true,
+			MaxTextSize = 16,
+			ZIndex = 10,
+			Parent = charPanel,
+		})
+		UiKit.corner(tile, UiKit.RADIUS.card)
+		UiKit.chunky(tile)
+		tiles[i] = tile
+	end
+	local function renderBen()
+		local p = state and state.progress
+		if not p then
+			return
+		end
+		levelDisc.Text = tostring(p.level)
+		levelTitle.Text = L.t("progress.panelTitle", { level = p.level })
+		levelBar.set(if p.need > 0 then p.into / p.need else 1)
+		levelNext.Text = if p.level >= Progression.MAX_LEVEL
+			then L.t("progress.maxLine")
+			else L.t("progress.xpLine", { into = p.into, need = p.need })
+		local zones = 0
+		for _ in p.unlockedZones do
+			zones += 1
+		end
+		tiles[1].Text = L.t("character.tileDiscoveries", { have = p.discoveries, total = (state :: any).recipeCount })
+		tiles[2].Text = L.t("character.tileZones", { have = zones, total = #Progression.ZONE_ORDER })
+		tiles[3].Text = L.t("character.tileBag", { slots = p.bagSize })
+	end
+
+	-- Right side, middle: what is selected, what to do, and the way to the Boutique.
 	local infoLabel = Ui.label({
-		Size = UDim2.fromOffset(300, 90),
-		Position = UDim2.fromOffset(345, 60),
+		Size = UDim2.fromOffset(300, 64),
+		Position = UDim2.fromOffset(345, 136),
 		Text = L.t("character.hint"),
 		TextWrapped = true,
 		MaxTextSize = 20,
@@ -330,7 +412,7 @@ function BoutiqueView.create(deps: Deps)
 	})
 	local takeOffButton = Ui.button({
 		Size = UDim2.fromOffset(140, 48),
-		Position = UDim2.fromOffset(345, 160),
+		Position = UDim2.fromOffset(345, 204),
 		Text = L.t("character.takeOff"),
 		BackgroundColor3 = Ui.Colors.panelLight,
 		Visible = false,
@@ -338,8 +420,8 @@ function BoutiqueView.create(deps: Deps)
 		Parent = charPanel,
 	})
 	local toBoutique = Ui.button({
-		Size = UDim2.fromOffset(180, 48),
-		Position = UDim2.fromOffset(465, 260),
+		Size = UDim2.fromOffset(150, 48),
+		Position = UDim2.fromOffset(495, 204),
 		Text = L.t("boutique.title"),
 		BackgroundColor3 = Ui.Colors.blue,
 		ZIndex = 10,
@@ -622,6 +704,7 @@ function BoutiqueView.create(deps: Deps)
 		select(nil)
 		renderSlots()
 		renderStrip()
+		renderBen()
 		refreshPreview()
 		if not spinConn then
 			spinConn = RunService.RenderStepped:Connect(function(dt: number)
@@ -658,24 +741,36 @@ function BoutiqueView.create(deps: Deps)
 	end
 
 	------------------------------------------------------------------ boutique
-	local shopPanel, shopClose = panel(L.t("boutique.title"))
+	local shopPanel, shopClose = panel(L.t("boutique.title"), UiKit.C.pink)
 	local renderShop: () -> ()
+	-- Tabs down the left side (docs/arayuz/Butik.png), cards on the right.
 	local tabsRow = Ui.make("Frame", {
-		Size = UDim2.fromOffset(630, 40),
-		Position = UDim2.fromOffset(15, 50),
+		Size = UDim2.fromOffset(140, 340),
+		Position = UDim2.fromOffset(16, 34),
 		BackgroundTransparency = 1,
 		ZIndex = 10,
 		Parent = shopPanel,
 	})
 	Ui.make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
+		FillDirection = Enum.FillDirection.Vertical,
 		Padding = UDim.new(0, 6),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = tabsRow,
 	})
+	Ui.label({
+		Size = UDim2.new(1, -184, 0, 18),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 168, 1, -8),
+		Text = L.t("boutique.footer"),
+		TextColor3 = UiKit.C.textDim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 13,
+		ZIndex = 10,
+		Parent = shopPanel,
+	})
 	local grid = Ui.make("ScrollingFrame", {
-		Size = UDim2.fromOffset(630, 296),
-		Position = UDim2.fromOffset(15, 96),
+		Size = UDim2.fromOffset(480, 328),
+		Position = UDim2.fromOffset(168, 34),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 8,
@@ -1042,7 +1137,12 @@ function BoutiqueView.create(deps: Deps)
 			end
 		end
 		for tab, b in tabButtons do
-			b.BackgroundColor3 = if tab == currentTab then Ui.Colors.blue else Ui.Colors.panelLight
+			local open = tab == currentTab
+			b.BackgroundColor3 = if open
+				then UiKit.C.purpleText
+				elseif tab == "Extras" then UiKit.C.yellow
+				else UiKit.C.white
+			b.TextColor3 = if open then UiKit.C.white else UiKit.C.ink
 		end
 		if not state then
 			return
@@ -1060,7 +1160,7 @@ function BoutiqueView.create(deps: Deps)
 
 	for order, tab in BoutiqueCards.TABS do
 		local b = Ui.button({
-			Size = UDim2.fromOffset(100, 48),
+			Size = UDim2.fromOffset(140, 48),
 			Text = if tab == "Extras"
 				then L.t("boutique.tabExtras")
 				else Slots.ICONS[tab] .. " " .. L.t("slot." .. tab),
@@ -1167,6 +1267,7 @@ function BoutiqueView.create(deps: Deps)
 		if charPanel.Visible then
 			renderSlots()
 			renderStrip()
+			renderBen()
 			if wearingChanged then
 				-- The server rebuilds the visuals a moment after the state arrives.
 				task.delay(0.3, refreshPreview)
