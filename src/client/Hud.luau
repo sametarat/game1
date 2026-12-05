@@ -62,10 +62,13 @@ function Hud.create(callbacks: Callbacks)
 	Ui.bindScale(Ui.make("UIScale", { Parent = gui }))
 
 	------------------------------------------------------------------ top bar
+	-- Coins sit on the left edge, not top centre: from the spawn and the cauldron the discovery
+	-- billboard fills the top middle of the view, and the counter covered its headline.
+	-- (Left middle: clear of the chat window at the top left and the thumbstick at the bottom.)
 	local coinsPill = Ui.make("Frame", {
-		Size = UDim2.fromOffset(170, 46),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.fromOffset(150, 46),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 8, 0.38, 0),
 		BackgroundColor3 = Ui.Colors.panel,
 		BackgroundTransparency = 0.15,
 		Parent = gui,
@@ -79,11 +82,11 @@ function Hud.create(callbacks: Callbacks)
 	})
 	Ui.padding(coinsLabel, 6)
 
-	-- First-minute step guide, right under the coins.
+	-- First-minute step guide at the top (only during the first steps).
 	local guideLabel = Ui.label({
 		Size = UDim2.fromOffset(360, 34),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 60),
+		Position = UDim2.new(0.5, 0, 0, 8),
 		BackgroundColor3 = GOLD,
 		BackgroundTransparency = 0,
 		TextColor3 = Ui.Colors.panel,

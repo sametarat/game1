@@ -86,7 +86,7 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
 ## Arayüz (istemci)
 - **Ölçekleme:** Tasarım 800x450 "tasarım pikseli" üzerine yapıldı. `UIScale` ekran boyutuna göre 0.7–1.6 arasında ölçekler. Butonlar en az 40 tasarım pikseli yüksekliğinde (dokunmatik).
 - **Ekran yerleşimi:**
-  - Üst ortada coin sayacı, altında ilk dakika rehberi.
+  - Coin sayacı sol kenarda, ekran yüksekliğinin ~%38’inde. Üst orta boş bırakıldı, çünkü başlangıç noktasından ve kazandan bakınca keşif panosu orada görünüyor. İlk dakika rehberi üstte, ortada.
   - Sağ üstte "Items" ve "Book %" butonları.
   - Alt ortada 2x5 malzeme çantası (emoji ikonu ve isim) ve pişirme ilerleme çubuğu. Mobilde joystick ve zıplama butonunun arasına sığacak şekilde.
 - **Etkileşim:** ProximityPrompt kullanılır (dokunmatik, klavye ve gamepad): noktada "Pick up", dükkânda "Open". Dükkân paneli oyuncu uzaklaşınca kapanır. Kazanda prompt yok; onun yerine büyük karıştırma paneli açılır.
