@@ -21,17 +21,17 @@ Hedef: Gözü kapalı oynayan bir çocuk bile ne olduğunu sesten anlasın ve he
 | `ingredient.Rainbow` | Rainbow toplanır / kazana düşer | tatlı arp glissando | 0,8 sn | SFX | 0.6 | harp glissando short magic | (geçici) |
 | `ingredient.Plushie` | Plushie toplanır / kazana düşer | oyuncak "squeak" | 0,4 sn | SFX | 0.7 | squeaky toy squeak | (geçici) |
 | `ingredient.Squishy` | Squishy toplanır / kazana düşer | yumuşak sıkma | 0,5 sn | SFX | 0.7 | squishy toy squeeze soft | (geçici) |
-| `mix.beep` | Mix'e basılır, bilgisayar | neşeli bilgisayar bipleri | 0,6 sn | SFX | 0.6 | retro computer beeps cute | 140006631574809 |
+| `mix.beep` | Mix'e basılır, bilgisayar | neşeli bilgisayar bipleri | 0,6 sn | SFX | 0.25 | retro computer beeps cute | 140006631574809 |
 | `mix.pipe` | Malzeme borudan akar | boruda kayma + fokurtu | 0,8 sn | SFX | 0.6 | pipe whoosh bubbles tube | (geçici) |
 | `mix.bubble` | Kazan kaynar | kalın fokurtu | 2–4 sn | SFX | 0.6 | cauldron bubbling potion | (geçici) |
 | `mix.tick` | 3-2-1 geri sayım | tik-tak, giderek tizleşen | 0,2 sn | SFX | 0.6 | clock tick single cartoon | (geçici) |
-| `mix.riser` | Sinematik kamera başlar | yükselen gerilim | 1,5–3 sn | SFX | 0.5 | cartoon riser tension build up short | 132381858621446 |
-| `mix.drumroll` | Siluet görünür | davul trampeti | 0,6 sn | SFX | 0.6 | drum roll short snare | 1840444182 (8,3 sn; sonuç açılınca durdurulur) |
+| `mix.riser` | Sinematik kamera başlar | yükselen gerilim | 1,5–3 sn | SFX | 0.45 | cartoon riser tension build up short | 132381858621446 |
+| `mix.drumroll` | Siluet görünür | davul trampeti | 0,6 sn | SFX | 0.45 | drum roll short snare | 1840444182 (8,3 sn; sonuç açılınca durdurulur) |
 | `mix.explode` | Kazan patlar | yumuşak "puf" + konfeti | 0,8 sn | SFX | 0.25 | magic poof puff confetti pop | (geçici) |
 | `rarity.Common` | Common açılış | kısa tatlı çan | 0,6 sn | SFX | 0.7 | single bell ding cute | (geçici) |
 | `rarity.Rare` | Rare açılış | parıltılı arpej | 1,2 sn | SFX | 0.75 | sparkle arpeggio magic win | (geçici) |
 | `rarity.Epic` | Epic açılış (başkalarına da kısık duyulur) | büyük fanfar | 2,5 sn | SFX | 0.8 | fanfare short orchestral win kids | (geçici) |
-| `crowd.wow` | Epic açılışa ek | kalabalık "vaaay" | 1,5 sn | SFX | 0.5 | crowd wow amazed kids | 126615573673174 |
+| `crowd.wow` | Epic açılışa ek | kalabalık "vaaay" | 1,5 sn | SFX | 0.45 | crowd wow amazed kids | 126615573673174 |
 | `gloop` | Gloop çıkar | komik "blorp" + boing (ceza gibi değil) | 1 sn | SFX | 0.7 | cartoon blorp boing funny | (geçici) |
 | `mix.other` | Başka oyuncu karıştırır (3D, kazandan) | uzaktan fokurtu | 1 sn | SFX | 0.4 | cauldron bubble short | (geçici) |
 | `coin.small` | Az coin gelir | tek şıngırtı | 0,2 sn | SFX | 0.5 | coin pickup single cartoon | (geçici) |
@@ -40,17 +40,18 @@ Hedef: Gözü kapalı oynayan bir çocuk bile ne olduğunu sesten anlasın ve he
 | `discovery.reward` | İlk keşif ödülü | küçük zafer jingle'ı | 1,5 sn | SFX | 0.7 | achievement unlocked jingle kids | (geçici) |
 | `billboard.drop` | Billboard'a isim düşer | "tıng" + konfeti | 0,6 sn | SFX | 0.5 | notification pop chime | (geçici) |
 | `ui.click` | Buton tıklama | yumuşak tık | 0,1 sn | UI | 0.5 | ui click soft bubble | (geçici) |
-| `ui.open` | Panel açılır | "vuup" yukarı | 0,25 sn | UI | 0.5 | ui pop open whoosh soft | 82845990304289 |
-| `ui.close` | Panel kapanır | "vuup" aşağı | 0,25 sn | UI | 0.4 | ui close swoosh soft | 116271631941040 |
+| `ui.open` | Panel açılır | "vuup" yukarı | 0,25 sn | UI | 0.25 | ui pop open whoosh soft | 82845990304289 |
+| `ui.close` | Panel kapanır | "vuup" aşağı | 0,25 sn | UI | 0.25 | ui close swoosh soft | 116271631941040 |
 | `ui.pop` | Malzeme yuvaya oturur | tatlı "pop" | 0,15 sn | UI | 0.6 | bubble pop cute ui | (geçici) |
-| `ui.boop` | Yanlış/eksik seçim | yumuşak "boop" (asla sert hata değil) | 0,2 sn | UI | 0.5 | soft boop ui negative cute | 17208204604 |
+| `ui.boop` | Yanlış/eksik seçim | yumuşak "boop" (asla sert hata değil) | 0,2 sn | UI | 0.25 | soft boop ui negative cute | 17208204604 |
 | `ui.whoosh` | "+1" uçuşu: eşya ikonu hedef butona uçar | yumuşak, kısa "vuş" | 0,3 sn | UI | 0.35 | soft whoosh swish ui cute | (geçici) |
-| `ambience.Plaza` | Meydan | kazan fokurtusu | döngü | Ambience | 0.35 | cauldron bubbling loop ambience | (bilerek boş, uyarı yok) |
-| `ambience.Volcano` | Volkan | derin uğultu, çıtırtı | döngü | Ambience | 0.4 | volcano rumble lava crackle loop | 318794788 |
-| `ambience.Ocean` | Okyanus | dalga, martı | döngü | Ambience | 0.4 | ocean waves seagulls loop | 137826155053556 |
-| `ambience.SlimeLab` | Slime Lab | fokurtu, laboratuvar uğultusu | döngü | Ambience | 0.4 | lab bubbling hum loop sci fi | 318794788 |
-| `ambience.ToyMarket` | Oyuncak Pazarı | müzik kutusu, hafif kalabalık | döngü | Ambience | 0.4 | music box loop market crowd light | (bilerek boş, uyarı yok) |
-| `music.plaza` | Arka plan müziği (sinematikte kısılır) | sakin, neşeli | döngü | Music | 0.3 | happy calm kids loop music whimsical | 129430937148103 (döngü, ses 0.3) |
+| `ambience.Plaza` | Meydan | kuşlar + hafif rüzgâr | döngü | Ambience | 0.08 | cauldron bubbling loop ambience | (bilerek boş, uyarı yok) |
+| `ambience.Volcano` | Volkan | kabarcık/fokurdama, daha pes (hız 0.85) | döngü | Ambience | 0.08 | volcano rumble lava crackle loop | 318794788 |
+| `ambience.Ocean` | Okyanus | dalgalar | döngü | Ambience | 0.08 | ocean waves seagulls loop | 137826155053556 |
+| `ambience.SlimeLab` | Slime Lab | kabarcık/fokurdama | döngü | Ambience | 0.08 | lab bubbling hum loop sci fi | 318794788 |
+| `ambience.ToyMarket` | Oyuncak Pazarı | rüzgâr çanları | döngü | Ambience | 0.08 | music box loop market crowd light | (bilerek boş, uyarı yok) |
+| `jingle.discover` | Yeni keşif anı (crowd.wow ve keşif fanfarıyla birlikte) | kısa, neşeli müzik parçası | 1–2 sn | Music | 0.45 | happy short jingle kids success | (boş, kullanıcı seçecek) |
+| `music.event` | Saat başı etkinlik süresince (ileride) | neşeli etkinlik müziği | döngü | Music | 0.3 | upbeat happy kids event loop | (boş, kullanıcı seçecek) |
 | `pet.idle` | Takipçi pet arada bir | çok kısık mini ses (pet'in malzemesine göre) | 0,3 sn | SFX | 0.15 | (malzeme imzaları kısık çalınır, ayrı ID gerekmez) | (bilerek boş, uyarı yok) |
 | `egg.fly` | Gizemli yumurta haritaya uçar | "vuuuş" uzaklaşan | 1,2 sn | SFX | 0.6 | magic whoosh fly away sparkle | (geçici) |
 | `egg.land` | Yumurta yere iner | yumuşak "tok" | 0,3 sn | SFX | 0.5 | soft thud cartoon land | 132948338000932 (yüklenmezse 17208204604) |
@@ -75,7 +76,6 @@ Bu sesler Roblox'un açık Toolbox API'si ile bulundu. Her birinde şunlar API'd
 | `ui.close` | 16480568821 – Roblox_Pinball_Bumper_Soft_Click_01 – 1 sn<br>16480568432 – Roblox_Pinball_Bumper_Soft_Click_03 – 1 sn | Yükleyen Roblox. Yumuşak tık. |
 | `ui.boop` | **Uygun aday bulunamadı.** | Aramada çıkan "Boop Boop" (1841217056) 14 sn'lik bir müzik parçası, uygun değil. Toolbox'ta "Roblox_UI" ya da "soft bloop" ile aranmalı. Geçici seçenek: `ui.close` adaylarından biri daha alçak pitch'le. |
 | `crowd.wow` | **Uygun aday bulunamadı.** | En yakın sonuçlar: 1836848522 – Let's Celebrate – 5 sn (kutlama jingle'ı, kalabalık sesi değil) ve 1844574679 – Jubelnde Menge – 37 sn (tezahürat yapan kalabalık; uzun, kesilmesi gerekir). Toolbox'ta "crowd ooh" / "audience wow" ile elle aranmalı. |
-| `music.plaza` | 1847424950 – Happy Ukulele – 32 sn<br>1839580471 – Happy Forever Ukulele – 65 sn<br>1843279555 – Happy Ways (Ukulele Solo) – 29 sn | APM, neşeli ukulele. Döngüde (`Looped`) çalınacağı için 65 sn'lik olan daha az tekrar eder. |
 
 **ID'si olmayan diğer sesler** (bu listede yok): `ambience.Plaza`, `ambience.Volcano`, `ambience.Ocean`, `ambience.SlimeLab`, `ambience.ToyMarket`, `pet.idle`, `egg.land`.
 
@@ -87,7 +87,20 @@ Bu sesler Roblox'un açık Toolbox API'si ile bulundu. Her birinde şunlar API'd
   - Diğerleri Creator Store'da yayında olan kullanıcı sesleri.
 - **Özel davranışlar:**
   - `mix.drumroll`: 8,3 sn'lik dosya; sonuç açıldığı anda kısa bir sönmeyle durdurulur (`Sfx.stop`).
-  - `music.plaza`: Döngüde çalar, taban ses seviyesi 0.3.
   - `egg.land`: Kendi ID'si yüklenmezse (`ContentProvider:PreloadAsync` başarısız) yerine `17208204604` çalar (`SoundCatalog.FALLBACK`).
   - `ambience.Volcano` ile `ambience.SlimeLab` aynı lav fokurtusu döngüsünü kullanır.
 - **Bilerek boş bırakılanlar:** `ambience.Plaza`, `ambience.ToyMarket` ve `pet.idle` (`SoundCatalog.OPTIONAL`). Studio uyarısında listelenmezler.
+
+### Ses yaklaşımı değişti (2026-12-05)
+- **Sürekli müzik kaldırıldı:** `music.plaza` silindi. Daha önce seçilen ID (129430937148103) artık kullanılmıyor. Müzik sadece anlık çalar:
+  - `jingle.discover`: Yeni keşifte.
+  - `music.event`: Saat başı etkinliklerde (ileride).
+  - İkisinin de ID'si boş; kullanıcı seçecek.
+- **Ortam sesleri:** Her bölgenin kendi doğal sesi var.
+  - En fazla 0.08.
+  - Bölgenin merkezinde 3B çalar (InverseTapered: 15 stud'a kadar tam, 60 stud'da sıfır).
+  - Bölgeler arası geçişte 1,5 sn'de kayarak değişir.
+  - Volcano ile Slime Lab aynı fokurdamayı kullanır; Volcano'nunki 0.85 hızla daha pes çalar.
+- **Ducking:** Karıştırma ve sonuç gösterisi boyunca ortam sesleri 0,4 sn'de %40'a iner, bitince 1 sn'de geri gelir.
+- **Ayarlar:** İki kaydırıcı var: **Ortam** (varsayılan 60) ve **Efektler** (varsayılan 100; SFX, UI ve anlık müzik).
+- **Tek yerden ayar:** Bütün seviyeler `SoundCatalog.luau`'da: ses başına `entry(...)` satırı, ayrıca `DEFAULT_SETTINGS`, `DUCK`, `AMBIENCE`, `LOOP_SPEED` tabloları.

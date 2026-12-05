@@ -81,7 +81,7 @@ return T.describe("SoundCatalog", function()
 		if SoundCatalog.Sounds["ambience.Plaza"].ids[1] then
 			T.expectEqual(pitch, 1)
 		end
-		T.expectEqual(SoundCatalog.Sounds["music.plaza"].pitchJitter, 0)
+		T.expectEqual(SoundCatalog.Sounds["ambience.Ocean"].pitchJitter, 0)
 	end)
 
 	T.it("cooldown stops spam of the same key only", function()
@@ -99,14 +99,68 @@ return T.describe("SoundCatalog", function()
 		T.expectEqual(SoundCatalog.coinKey(200), "coin.big")
 	end)
 
-	T.it("sanitizes saved volumes", function()
-		local v = SoundCatalog.sanitizeVolumes({ Music = 2, SFX = -1, UI = 0 / 0, Bogus = 1 })
-		T.expectEqual(v.Music, 1)
-		T.expectEqual(v.SFX, 0)
-		T.expectEqual(v.UI, SoundCatalog.DEFAULT_VOLUMES.UI)
-		T.expectEqual(v.Ambience, SoundCatalog.DEFAULT_VOLUMES.Ambience)
+	T.it("sanitizes saved sliders; old per-group saves start from the new defaults", function()
+		local v = SoundCatalog.sanitizeVolumes({ Ambience = 2, Effects = -1, Bogus = 1 })
+		T.expectEqual(v.Ambience, 1)
+		T.expectEqual(v.Effects, 0)
 		T.expectEqual(v.Bogus, nil)
-		T.expectEqual(SoundCatalog.sanitizeVolumes("x").Music, SoundCatalog.DEFAULT_VOLUMES.Music)
+		local nan = SoundCatalog.sanitizeVolumes({ Ambience = 0 / 0, Effects = 0.3 })
+		T.expectEqual(nan.Ambience, SoundCatalog.DEFAULT_SETTINGS.Ambience)
+		local old = SoundCatalog.sanitizeVolumes({ Music = 0.2, SFX = 0.1, UI = 0.1, Ambience = 0.1 })
+		T.expectEqual(old.Ambience, 0.6)
+		T.expectEqual(old.Effects, 1)
+		T.expectEqual(SoundCatalog.sanitizeVolumes("x").Effects, 1)
+	end)
+
+	T.it("levels: ambience at most 0.08, mix and discovery 0.4-0.5, UI 0.25, no background music", function()
+		for key, e in SoundCatalog.Sounds do
+			if e.group == "Ambience" then
+				T.expectTrue(e.volume <= SoundCatalog.AMBIENCE.maxVolume, key .. " too loud")
+				T.expectTrue(e.loop, key .. " should loop")
+			end
+		end
+		T.expectEqual(SoundCatalog.AMBIENCE.maxVolume, 0.08)
+		for _, key in { "mix.drumroll", "mix.riser", "crowd.wow", "jingle.discover" } do
+			local v = SoundCatalog.Sounds[key].volume
+			T.expectTrue(v >= 0.4 and v <= 0.5, key .. " " .. v)
+		end
+		for _, key in { "ui.boop", "ui.open", "ui.close", "mix.beep" } do
+			T.expectEqual(SoundCatalog.Sounds[key].volume, 0.25)
+		end
+		T.expectEqual(SoundCatalog.Sounds["music.plaza"], nil)
+		for key, e in SoundCatalog.Sounds do
+			T.expectTrue(not (e.group == "Music" and e.loop and key ~= "music.event"), key .. " is background music")
+		end
+		T.expectEqual(SoundCatalog.LOOP_SPEED["ambience.Volcano"], 0.85)
+		T.expectEqual(SoundCatalog.AMBIENCE.rollOffMax, 60)
+		T.expectEqual(SoundCatalog.AMBIENCE.fadeSeconds, 1.5)
+	end)
+
+	T.it("two sliders: Ambience drives ambience, Effects drives everything else", function()
+		local settings = { Ambience = 0.5, Effects = 0.8 }
+		T.expectEqual(SoundCatalog.groupVolume("Ambience", settings, false), 0.5)
+		T.expectEqual(SoundCatalog.groupVolume("SFX", settings, false), 0.8)
+		T.expectEqual(SoundCatalog.groupVolume("UI", settings, false), 0.8)
+		T.expectEqual(SoundCatalog.groupVolume("Music", settings, false), 0.8)
+		T.expectEqual(table.concat(SoundCatalog.SETTINGS, ","), "Ambience,Effects")
+		T.expectEqual(SoundCatalog.DEFAULT_SETTINGS.Ambience, 0.6)
+		T.expectEqual(SoundCatalog.DEFAULT_SETTINGS.Effects, 1)
+	end)
+
+	T.it("ducking: ambience drops to 40 % during the show, effects do not", function()
+		local settings = { Ambience = 1, Effects = 1 }
+		T.expectTrue(math.abs(SoundCatalog.groupVolume("Ambience", settings, true) - 0.4) < 1e-9)
+		T.expectEqual(SoundCatalog.groupVolume("SFX", settings, true), 1)
+		T.expectEqual(SoundCatalog.groupVolume("UI", settings, true), 1)
+		T.expectEqual(SoundCatalog.DUCK.downSeconds, 0.4)
+		T.expectEqual(SoundCatalog.DUCK.upSeconds, 1)
+		-- The duck is a deadline: overlapping shows extend it, it never gets shorter.
+		local untilTime = SoundCatalog.extendDuck(0, 10, 5)
+		T.expectEqual(untilTime, 15)
+		T.expectEqual(SoundCatalog.extendDuck(untilTime, 11, 2), 15)
+		T.expectEqual(SoundCatalog.extendDuck(untilTime, 12, 6), 18)
+		T.expectTrue(SoundCatalog.isDucked(15, 14.9))
+		T.expectTrue(not SoundCatalog.isDucked(15, 15))
 	end)
 
 	T.it("every ingredient, rarity and zone has its sounds", function()

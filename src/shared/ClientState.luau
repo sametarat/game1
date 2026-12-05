@@ -14,7 +14,7 @@ export type ClientState = {
 	guidePartners: { string }, -- first-minute hint; empty after the first brew
 	isBrewing: boolean,
 	brewSecondsLeft: number,
-	volumes: { [string]: number }, -- sound group -> 0-1
+	volumes: { [string]: number }, -- slider (Ambience, Effects) -> 0-1
 	hasEgg: boolean, -- a Mystery Egg is waiting somewhere on the map (mixing is paused)
 	introSeen: boolean, -- first-visit tour already shown
 }

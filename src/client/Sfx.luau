@@ -1,6 +1,6 @@
 --!strict
 -- Plays every sound by key from Shared.SoundCatalog (G10j). Four groups (Music, SFX, UI,
--- Ambience) with the player's own volumes, under a Master group with a compressor so big
+-- Ambience) driven by the player's three sliders (Music, Ambience, Effects), under a Master group with a compressor so big
 -- moments never blast. Each play gets a random variation and +/-5 % pitch; the same key cannot
 -- spam (cooldown). Keys without a chosen id are skipped silently (one warning in Studio).
 
@@ -12,6 +12,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local SoundCatalog = require(ReplicatedStorage.Shared.SoundCatalog)
 
 local Sfx = {}
@@ -26,8 +27,8 @@ local groups: { [string]: SoundGroup } = {}
 local cooldowns = SoundCatalog.newCooldowns()
 local loops: { [string]: Sound } = {}
 local started = false
-local musicLevel = SoundCatalog.DEFAULT_VOLUMES.Music -- the player's setting
-local ducks = 0 -- cinematics currently ducking the music
+local settings = SoundCatalog.sanitizeVolumes(nil) -- the player's sliders
+local duckUntil = 0 -- music and ambience are ducked until this os.clock() time
 local failed: { [string]: boolean } = {} -- keys whose id did not load (SoundCatalog.FALLBACK used)
 local playing: { [string]: { [Sound]: boolean } } = {} -- one-shot sounds still playing, per key
 
@@ -58,7 +59,7 @@ local function ensureStarted()
 	for _, name in SoundCatalog.GROUPS do
 		local group = Instance.new("SoundGroup")
 		group.Name = name
-		group.Volume = SoundCatalog.DEFAULT_VOLUMES[name]
+		group.Volume = SoundCatalog.groupVolume(name, settings, false)
 		group.Parent = master
 		groups[name] = group
 	end
@@ -91,17 +92,24 @@ local function ensureStarted()
 	end
 end
 
--- Applies the saved group volumes (0-1 each).
+-- Sets every group to its slider value (times the duck level while ducked), fading over `seconds`.
+local function applyGroups(seconds: number)
+	local ducked = SoundCatalog.isDucked(duckUntil, os.clock())
+	for name, group in groups do
+		local volume = SoundCatalog.groupVolume(name, settings, ducked)
+		if seconds <= 0 then
+			group.Volume = volume
+		else
+			TweenService:Create(group, TweenInfo.new(seconds), { Volume = volume }):Play()
+		end
+	end
+end
+
+-- Applies the saved sliders (Music, Ambience, Effects; 0-1 each).
 function Sfx.setVolumes(volumes: { [string]: number }?)
 	ensureStarted()
-	local clean = SoundCatalog.sanitizeVolumes(volumes)
-	for name, group in groups do
-		group.Volume = clean[name]
-	end
-	musicLevel = clean.Music
-	if ducks > 0 then
-		groups.Music.Volume = musicLevel * 0.3
-	end
+	settings = SoundCatalog.sanitizeVolumes(volumes)
+	applyGroups(0)
 end
 
 local function makeSound(key: string, entry: SoundCatalog.Entry, id: string, pitch: number, volume: number): Sound
@@ -187,7 +195,30 @@ function Sfx.coin(amount: number)
 	Sfx.play(SoundCatalog.coinKey(amount))
 end
 
--- Starts (once) a looping sound and fades it to `level` (0-1 of its base volume).
+-- Where a zone's ambience sits: an attachment at the zone centre, a little above the ground.
+local function ambienceHolder(key: string): Attachment?
+	local zoneId = string.match(key, "^ambience%.(.+)$")
+	local function at(x: number, z: number): Attachment
+		local attachment = Instance.new("Attachment")
+		attachment.Name = key
+		attachment.WorldPosition = Vector3.new(x, 4, z)
+		attachment.Parent = workspace.Terrain
+		return attachment
+	end
+	if zoneId == "Plaza" then
+		return at(0, 0)
+	end
+	for zoneIndex, zone in MapLayout.Zones do
+		if zone.id == zoneId then
+			local x, z = MapLayout.getZoneCenter(zoneIndex)
+			return at(x, z)
+		end
+	end
+	return nil
+end
+
+-- Starts (once) a looping sound and fades it to `level` (0-1 of its base volume) in the
+-- ambience fade time. Zone ambience is 3D at its zone and fades out with distance.
 function Sfx.loop(key: string, level: number)
 	ensureStarted()
 	local entry = SoundCatalog.get(key)
@@ -200,14 +231,24 @@ function Sfx.loop(key: string, level: number)
 		if not id then
 			return
 		end
-		local made = makeSound(key, entry, id, 1, 0)
+		local made = makeSound(key, entry, id, SoundCatalog.LOOP_SPEED[key] or 1, 0)
+		local holder = if entry.group == "Ambience" then ambienceHolder(key) else nil
+		if holder then
+			made.RollOffMode = Enum.RollOffMode.InverseTapered
+			made.RollOffMinDistance = SoundCatalog.AMBIENCE.rollOffMin
+			made.RollOffMaxDistance = SoundCatalog.AMBIENCE.rollOffMax
+		end
 		made.Looped = true
-		made.Parent = SoundService
+		made.Parent = holder or SoundService
 		made:Play()
 		loops[key] = made
 		sound = made
 	end
-	TweenService:Create(sound, TweenInfo.new(1.5), { Volume = entry.volume * math.clamp(level, 0, 1) }):Play()
+	TweenService:Create(
+		sound,
+		TweenInfo.new(SoundCatalog.AMBIENCE.fadeSeconds),
+		{ Volume = entry.volume * math.clamp(level, 0, 1) }
+	):Play()
 end
 
 -- Zone ambience follows the sky blend weights (Shared.ZoneSky), so it crossfades the same way.
@@ -218,22 +259,22 @@ function Sfx.setAmbience(weights: { [string]: number })
 			Sfx.loop(key, weights[zone] or 0)
 		end
 	end
-	-- The plaza music is a little quieter out in the zones.
-	Sfx.loop("music.plaza", 0.5 + 0.5 * (weights.Plaza or 0))
 end
 
--- Music ducks while the cinematic plays, then comes back.
-function Sfx.duckMusic(seconds: number)
+-- Ambience ducks to 40 % (in 0.4 s) for `seconds` from now, during the mix show and the
+-- reveal, then comes back in 1 s (SoundCatalog.DUCK). Overlapping calls extend the same duck.
+function Sfx.duckFor(seconds: number)
 	ensureStarted()
-	-- The duck is a factor on the player's own level, so changing the setting meanwhile (or two
-	-- overlapping cinematics) never leaves the music stuck quiet.
-	local music = groups.Music
-	ducks += 1
-	TweenService:Create(music, TweenInfo.new(0.3), { Volume = musicLevel * 0.3 }):Play()
-	task.delay(seconds, function()
-		ducks -= 1
-		if ducks == 0 then
-			TweenService:Create(music, TweenInfo.new(0.8), { Volume = musicLevel }):Play()
+	local now = os.clock()
+	local wasDucked = SoundCatalog.isDucked(duckUntil, now)
+	duckUntil = SoundCatalog.extendDuck(duckUntil, now, seconds)
+	if not wasDucked then
+		applyGroups(SoundCatalog.DUCK.downSeconds)
+	end
+	local myUntil = duckUntil
+	task.delay(math.max(0, myUntil - now), function()
+		if duckUntil == myUntil then
+			applyGroups(SoundCatalog.DUCK.upSeconds)
 		end
 	end)
 end

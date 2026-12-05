@@ -49,7 +49,7 @@ export type Data = {
 	stats: Stats,
 	pendingBrew: PendingBrew?, -- set while brewing; ingredients are already removed
 	nextBrewId: number,
-	volumes: { [string]: number }, -- sound group -> 0-1 (settings panel)
+	volumes: { [string]: number }, -- slider (SoundCatalog.SETTINGS) -> 0-1 (settings panel)
 	pendingEgg: PendingEgg?, -- a Rare/Epic discovery waiting to be found and broken
 	introSeen: boolean, -- the first-visit curiosity tour has been shown (Shared.IntroTour)
 }
@@ -166,7 +166,7 @@ function PlayerData.setVolume(data: Data, group: unknown, value: unknown): (bool
 	if type(value) ~= "number" or value ~= value then
 		return false, "InvalidSetting"
 	end
-	data.volumes[group] = math.clamp(math.floor(value * 20 + 0.5) / 20, 0, 1)
+	data.volumes[group] = math.clamp(math.floor(value * 100 + 0.5) / 100, 0, 1) -- slider: 1 % steps
 	return true, nil
 end
 

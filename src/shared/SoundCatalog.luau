@@ -19,7 +19,26 @@ export type Entry = {
 }
 
 SoundCatalog.GROUPS = { "Music", "SFX", "UI", "Ambience" } :: { Group }
-SoundCatalog.DEFAULT_VOLUMES = { Music = 0.5, SFX = 0.8, UI = 0.7, Ambience = 0.6 } :: { [string]: number }
+-- The player's two sliders (settings panel, saved, 0-1) and which groups each one drives.
+-- Music only plays in short moments now (jingle, event music), so Effects covers it.
+SoundCatalog.SETTINGS = { "Ambience", "Effects" }
+SoundCatalog.DEFAULT_SETTINGS = { Ambience = 0.6, Effects = 1 } :: { [string]: number }
+SoundCatalog.SETTING_FOR_GROUP = {
+	Music = "Effects",
+	Ambience = "Ambience",
+	SFX = "Effects",
+	UI = "Effects",
+} :: { [string]: string }
+
+-- Mix and reveal ducking: ambience drops to LEVEL within DOWN seconds, back in UP.
+SoundCatalog.DUCK = { level = 0.4, downSeconds = 0.4, upSeconds = 1, groups = { Ambience = true } }
+
+-- Ambience: never louder than MAX (base volume), fades with distance from its zone
+-- (InverseTapered, silent past ROLL_OFF_MAX studs) and crossfades between zones in FADE seconds.
+SoundCatalog.AMBIENCE = { maxVolume = 0.08, rollOffMin = 15, rollOffMax = 60, fadeSeconds = 1.5 }
+
+-- Playback speed of looping sounds that differ from 1 (the volcano bubbles lower than the lab).
+SoundCatalog.LOOP_SPEED = { ["ambience.Volcano"] = 0.85 } :: { [string]: number }
 SoundCatalog.PITCH_JITTER = 0.05
 
 local function entry(
@@ -53,17 +72,17 @@ SoundCatalog.Sounds = {
 	["ingredient.Rainbow"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
 	["ingredient.Plushie"] = entry("SFX", 0.7, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
 	["ingredient.Squishy"] = entry("SFX", 0.7, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
-	["mix.beep"] = entry("SFX", 0.6, { "rbxassetid://140006631574809" }, false, 0.3, false),
+	["mix.beep"] = entry("SFX", 0.25, { "rbxassetid://140006631574809" }, false, 0.3, false),
 	["mix.pipe"] = entry("SFX", 0.6, { "rbxasset://sounds/swoosh.wav" }, false, 0.2, false),
 	["mix.bubble"] = entry("SFX", 0.6, { "rbxasset://sounds/action_swim.mp3" }, false, 0.5, false),
 	["mix.tick"] = entry("SFX", 0.6, { "rbxasset://sounds/clickfast.wav" }, false, 0.1, false),
-	["mix.riser"] = entry("SFX", 0.5, { "rbxassetid://132381858621446" }, false, 1, false),
-	["mix.drumroll"] = entry("SFX", 0.6, { "rbxassetid://1840444182" }, false, 1, false),
+	["mix.riser"] = entry("SFX", 0.45, { "rbxassetid://132381858621446" }, false, 1, false),
+	["mix.drumroll"] = entry("SFX", 0.45, { "rbxassetid://1840444182" }, false, 1, false),
 	["mix.explode"] = entry("SFX", 0.25, { "rbxasset://sounds/Rocket shot.wav" }, false, 0.5, false),
 	["rarity.Common"] = entry("SFX", 0.7, { "rbxasset://sounds/button.wav" }, false, 0.5, false),
 	["rarity.Rare"] = entry("SFX", 0.75, { "rbxasset://sounds/victory.wav" }, false, 0.5, false),
 	["rarity.Epic"] = entry("SFX", 0.8, { "rbxasset://sounds/victory.wav" }, false, 0.5, false),
-	["crowd.wow"] = entry("SFX", 0.5, { "rbxassetid://126615573673174" }, false, 1, false),
+	["crowd.wow"] = entry("SFX", 0.45, { "rbxassetid://126615573673174" }, false, 1, false),
 	["gloop"] = entry("SFX", 0.7, { "rbxasset://sounds/collide.wav" }, false, 0.5, false),
 	["mix.other"] = entry("SFX", 0.4, { "rbxasset://sounds/action_swim.mp3" }, true, 1, false),
 	["coin.small"] = entry("SFX", 0.5, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.04, false),
@@ -72,18 +91,23 @@ SoundCatalog.Sounds = {
 	["discovery.reward"] = entry("SFX", 0.7, { "rbxasset://sounds/victory.wav" }, false, 1, false),
 	["billboard.drop"] = entry("SFX", 0.5, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.5, false),
 	["ui.click"] = entry("UI", 0.5, { "rbxasset://sounds/clickfast.wav" }, false, 0.05, false),
-	["ui.open"] = entry("UI", 0.5, { "rbxassetid://82845990304289" }, false, 0.1, false),
-	["ui.close"] = entry("UI", 0.4, { "rbxassetid://116271631941040" }, false, 0.1, false),
+	["ui.open"] = entry("UI", 0.25, { "rbxassetid://82845990304289" }, false, 0.1, false),
+	["ui.close"] = entry("UI", 0.25, { "rbxassetid://116271631941040" }, false, 0.1, false),
 	["ui.pop"] = entry("UI", 0.6, { "rbxasset://sounds/clickfast.wav" }, false, 0.05, false),
 	-- Soft, quiet "+1" flight whoosh (0.5: never sudden or loud).
 	["ui.whoosh"] = entry("UI", 0.35, { "rbxasset://sounds/swoosh.wav" }, false, 0.08, false),
-	["ui.boop"] = entry("UI", 0.5, { "rbxassetid://17208204604" }, false, 0.3, false),
-	["ambience.Plaza"] = entry("Ambience", 0.35, {}, false, 0, true),
-	["ambience.Volcano"] = entry("Ambience", 0.4, { "rbxassetid://318794788" }, false, 0, true),
-	["ambience.Ocean"] = entry("Ambience", 0.4, { "rbxassetid://137826155053556" }, false, 0, true),
-	["ambience.SlimeLab"] = entry("Ambience", 0.4, { "rbxassetid://318794788" }, false, 0, true),
-	["ambience.ToyMarket"] = entry("Ambience", 0.4, {}, false, 0, true),
-	["music.plaza"] = entry("Music", 0.3, { "rbxassetid://129430937148103" }, false, 0, true),
+	["ui.boop"] = entry("UI", 0.25, { "rbxassetid://17208204604" }, false, 0.3, false),
+	-- Natural sound per zone (3D at the zone, see AMBIENCE). Plaza: birds + a light breeze;
+	-- Ocean: waves; Slime Lab and Volcano: bubbling (Volcano lower, LOOP_SPEED); market: wind chimes.
+	["ambience.Plaza"] = entry("Ambience", 0.08, {}, false, 0, true),
+	["ambience.Volcano"] = entry("Ambience", 0.08, { "rbxassetid://318794788" }, false, 0, true),
+	["ambience.Ocean"] = entry("Ambience", 0.08, { "rbxassetid://137826155053556" }, false, 0, true),
+	["ambience.SlimeLab"] = entry("Ambience", 0.08, { "rbxassetid://318794788" }, false, 0, true),
+	["ambience.ToyMarket"] = entry("Ambience", 0.08, {}, false, 0, true),
+	-- Music only in moments (no background music): a short happy jingle on a new discovery, and
+	-- the hourly event's music (later).
+	["jingle.discover"] = entry("Music", 0.45, {}, false, 1, false),
+	["music.event"] = entry("Music", 0.3, {}, false, 0, true),
 	["pet.idle"] = entry("SFX", 0.15, {}, true, 8, false),
 	["egg.fly"] = entry("SFX", 0.6, { "rbxasset://sounds/swoosh.wav" }, false, 1, false),
 	["egg.land"] = entry("SFX", 0.5, { "rbxassetid://132948338000932" }, true, 1, false),
@@ -97,6 +121,8 @@ SoundCatalog.OPTIONAL = {
 	["ambience.Plaza"] = true,
 	["ambience.ToyMarket"] = true,
 	["pet.idle"] = true,
+	["jingle.discover"] = true,
+	["music.event"] = true,
 } :: { [string]: boolean }
 
 -- Used instead of a key's ids when they fail to load (Sfx checks this once at start).
@@ -173,19 +199,42 @@ function SoundCatalog.coinKey(amount: number): string
 	return if amount >= SoundCatalog.BIG_COIN_AMOUNT then "coin.big" else "coin.small"
 end
 
--- Group volumes from save data: known groups only, numbers clamped to 0-1, defaults filled in.
+-- Saved slider values: the three settings, numbers clamped to 0-1, defaults filled in.
+-- Saves from before the sliders (per-group values, no "Effects") start from the new defaults.
 function SoundCatalog.sanitizeVolumes(value: unknown): { [string]: number }
 	local out = {}
-	local source = if type(value) == "table" then value :: { [any]: any } else {}
-	for _, group in SoundCatalog.GROUPS do
-		local v = source[group]
+	local source: { [any]: any } = if type(value) == "table" then value :: { [any]: any } else {}
+	if source.Effects == nil then
+		source = {}
+	end
+	for _, name in SoundCatalog.SETTINGS do
+		local v = source[name]
 		if type(v) == "number" and v == v then
-			out[group] = math.clamp(v, 0, 1)
+			out[name] = math.clamp(v, 0, 1)
 		else
-			out[group] = SoundCatalog.DEFAULT_VOLUMES[group]
+			out[name] = SoundCatalog.DEFAULT_SETTINGS[name]
 		end
 	end
 	return out
+end
+
+-- Volume of a sound group: the player's slider for it, times the duck level while ducked.
+function SoundCatalog.groupVolume(group: string, settings: { [string]: number }, ducked: boolean): number
+	local setting = SoundCatalog.SETTING_FOR_GROUP[group]
+	local v = if setting then settings[setting] or SoundCatalog.DEFAULT_SETTINGS[setting] else 1
+	if ducked and SoundCatalog.DUCK.groups[group] then
+		v *= SoundCatalog.DUCK.level
+	end
+	return v
+end
+
+-- Ducking is a deadline: each mix/reveal pushes it out to at least now + seconds.
+function SoundCatalog.extendDuck(untilTime: number, now: number, seconds: number): number
+	return math.max(untilTime, now + math.max(0, seconds))
+end
+
+function SoundCatalog.isDucked(untilTime: number, now: number): boolean
+	return now < untilTime
 end
 
 return SoundCatalog

@@ -287,3 +287,45 @@ Tek commit'te. Push yapılmadı. Testler 172/172 (14 yeni), analiz hatasız, `ro
   1. Tur kamerasının duraklarda gerçekten güzel kare verdiği.
   2. Bölgelerin spawn'dan telefonda da göründüğü.
   3. Turdan sonra kameranın oyuncunun arkasına yumuşak geçtiği.
+
+## Ses dengesi: arka plan müziği yok, bölge ortam sesleri (2026-12-05)
+Tek commit'te. Push yapılmadı. Testler 175/175, analiz hatasız, `rojo build` başarılı.
+
+İlk ses-dengesi isteği (müzik 0.12, 20–40 sn ara, üç kaydırıcı) üzerinde çalışırken yeni yaklaşım geldi; sonuçta **sadece ikinci istek** uygulandı.
+
+- **Sürekli müzik kaldırıldı:** `music.plaza` silindi.
+  - Yerine `jingle.discover` geldi (0.45); yeni keşifte ve yumurtadan sonuç çıkınca crowd.wow ve keşif fanfarıyla birlikte çalar.
+  - `music.event` (0.3, döngü) saat başı etkinlik için hazır, şimdilik hiçbir yerden çağrılmıyor.
+  - İkisinin de ID'si boş; seçince `SoundCatalog.luau`'da tek satır.
+- **Bölge ortam sesleri (hepsi 0.08):**
+  - Her ses bölgenin merkezinde 3B çalar: InverseTapered, 15 stud'a kadar tam, 60 stud'da sıfır.
+  - Bölgeler arası geçiş 1,5 sn'de kayarak olur.
+  - Seslerin dağılımı:
+
+    | Bölge | Ses | ID |
+    |---|---|---|
+    | Meydan | kuşlar + rüzgâr | boş |
+    | Ocean | dalgalar | 137826155053556 |
+    | Slime Lab | fokurdama | 318794788 |
+    | Volcano | aynı fokurdama, 0.85 hızla daha pes | 318794788 |
+    | Toy Market | rüzgâr çanları | boş |
+
+- **Seviyeler:**
+  - mix.drumroll, mix.riser ve crowd.wow 0.45.
+  - ui.boop, ui.open, ui.close ve mix.beep 0.25.
+- **Ducking:**
+  - Karıştırma gösterisi, sinematik, sonuç kartı ve yumurta açılışı boyunca ortam sesleri 0,4 sn'de %40'a iner, bitince 1 sn'de geri gelir.
+  - Üst üste gelen gösteriler süreyi uzatır, kısaltmaz.
+  - Efektler kısılmaz.
+- **Ayarlar:** İki kaydırıcı var: Ortam (varsayılan 60) ve Efektler (varsayılan 100; SFX, UI ve anlık müzik).
+  - Parmakla sürüklenir.
+  - Değer, parmak kalkınca sunucuya gider ve %1 adımlarla kaydedilir.
+  - Eski dört gruplu kayıtlar yeni varsayılanlardan başlar.
+- **Tek tablo:** Seviyeler `SoundCatalog.luau`'da: ses başına `entry(...)` satırı ve `DEFAULT_SETTINGS`, `DUCK`, `AMBIENCE`, `LOOP_SPEED`.
+- **Testler:** Seviye sınırları, arka plan müziği olmaması, kaydırıcı-grup eşlemesi, ducking (%40 ve süre uzatma), kayıt doğrulama.
+
+**Studio'da bakılmalı**
+- Ortam seslerinin bölgede duyulup 60 stud'da sönmesi.
+- Kaydırıcının telefonda rahat sürüklenmesi.
+- Volcano fokurdamasının pes ve hoş durması.
+- Meydan ve Pazar sessiz kalıyor; ID'ler seçilince doluyor.

@@ -514,17 +514,30 @@ function Hud.create(callbacks: Callbacks)
 	-- Settings: one volume row per sound group, big - / + buttons for touch screens.
 	local settingsPanel, settingsList = makePanel(L.t("settings.title"))
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = settingsList })
+	-- Two sliders (0-100): Ambience and Effects (SoundCatalog.SETTINGS). Dragging changes the
+	-- sound at once; the value is sent to the server (saved) when the finger lifts.
 	local volumeLevels: { [string]: number } = {}
+	local volumesLoaded = false
 	local volumeLabels: { [string]: TextLabel } = {}
-	local volumeBars: { [string]: Frame } = {}
-	local function showVolume(group: string)
-		local v = volumeLevels[group] or 0
-		volumeLabels[group].Text = string.format("%d%%", math.floor(v * 100 + 0.5))
-		volumeBars[group].Size = UDim2.fromScale(v, 1)
+	local volumeFills: { [string]: Frame } = {}
+	local volumeKnobs: { [string]: Frame } = {}
+	local function showVolume(name: string)
+		local v = volumeLevels[name] or 0
+		volumeLabels[name].Text = tostring(math.floor(v * 100 + 0.5))
+		volumeFills[name].Size = UDim2.fromScale(v, 1)
+		volumeKnobs[name].Position = UDim2.fromScale(v, 0.5)
 	end
-	for order, group in SoundCatalog.GROUPS do
+	local dragging: { name: string, track: GuiObject }? = nil
+	local function setFromX(name: string, track: GuiObject, x: number)
+		local width = math.max(track.AbsoluteSize.X, 1)
+		local v = math.clamp((x - track.AbsolutePosition.X) / width, 0, 1)
+		volumeLevels[name] = math.floor(v * 100 + 0.5) / 100
+		showVolume(name)
+		Sfx.setVolumes(volumeLevels)
+	end
+	for order, name in SoundCatalog.SETTINGS do
 		local row = Ui.make("Frame", {
-			Size = UDim2.new(1, -10, 0, 52),
+			Size = UDim2.new(1, -10, 0, 56),
 			BackgroundColor3 = Ui.Colors.panelLight,
 			LayoutOrder = order,
 			ZIndex = 5,
@@ -534,57 +547,78 @@ function Hud.create(callbacks: Callbacks)
 		Ui.label({
 			Size = UDim2.new(0.3, 0, 1, 0),
 			Position = UDim2.fromOffset(10, 0),
-			Text = L.t("settings." .. group),
+			Text = L.t("settings." .. name),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			MaxTextSize = 22,
 			ZIndex = 5,
 			Parent = row,
 		})
-		local track = Ui.make("Frame", {
-			Size = UDim2.new(0.38, 0, 0, 14),
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0.33, 52, 0.5, 0),
-			BackgroundColor3 = Ui.Colors.slotEmpty,
-			ZIndex = 5,
+		-- The whole strip is the touch target (tall enough for a finger); the bar is drawn inside.
+		local hit = Ui.make("TextButton", {
+			Size = UDim2.new(0.5, 0, 1, 0),
+			Position = UDim2.new(0.33, 0, 0, 0),
+			BackgroundTransparency = 1,
+			Text = "",
+			ZIndex = 6,
 			Parent = row,
 		})
-		Ui.corner(track, 7)
-		local fill = Ui.make("Frame", {
+		local track = Ui.make("Frame", {
+			Size = UDim2.new(1, -24, 0, 12),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundColor3 = Ui.Colors.slotEmpty,
+			ZIndex = 5,
+			Parent = hit,
+		})
+		Ui.corner(track, 6)
+		volumeFills[name] = Ui.make("Frame", {
 			Size = UDim2.fromScale(0, 1),
 			BackgroundColor3 = Ui.Colors.good,
 			ZIndex = 5,
 			Parent = track,
 		})
-		Ui.corner(fill, 7)
-		volumeBars[group] = fill
-		volumeLabels[group] = Ui.label({
+		Ui.corner(volumeFills[name], 6)
+		volumeKnobs[name] = Ui.make("Frame", {
+			Size = UDim2.fromOffset(28, 28),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0, 0.5),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			ZIndex = 6,
+			Parent = track,
+		})
+		Ui.corner(volumeKnobs[name], 14)
+		volumeLabels[name] = Ui.label({
 			Size = UDim2.fromOffset(60, 40),
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -56, 0.5, 0),
+			Position = UDim2.new(1, -10, 0.5, 0),
 			Text = "",
-			MaxTextSize = 18,
+			MaxTextSize = 20,
 			ZIndex = 5,
 			Parent = row,
 		})
-		for _, step in { -1, 1 } do
-			local button = Ui.button({
-				Size = UDim2.fromOffset(44, 44),
-				AnchorPoint = Vector2.new(if step < 0 then 0 else 1, 0.5),
-				Position = if step < 0 then UDim2.new(0.33, 0, 0.5, 0) else UDim2.new(1, -6, 0.5, 0),
-				Text = if step < 0 then "−" else "+",
-				ZIndex = 5,
-				Parent = row,
-			})
-			button.Activated:Connect(function()
-				local v = math.clamp(math.floor(((volumeLevels[group] or 0) + step * 0.1) * 10 + 0.5) / 10, 0, 1)
-				volumeLevels[group] = v
-				showVolume(group)
-				Sfx.setVolumes(volumeLevels)
-				Sfx.play("ui.click")
-				callbacks.onSetVolume(group, v)
-			end)
-		end
+		hit.InputBegan:Connect(function(input)
+			local kind = input.UserInputType
+			if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+				dragging = { name = name, track = track }
+				setFromX(name, track, input.Position.X)
+			end
+		end)
 	end
+	UserInputService.InputChanged:Connect(function(input)
+		local kind = input.UserInputType
+		if dragging and (kind == Enum.UserInputType.MouseMovement or kind == Enum.UserInputType.Touch) then
+			setFromX(dragging.name, dragging.track, input.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		local kind = input.UserInputType
+		if dragging and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
+			local name = dragging.name
+			dragging = nil
+			Sfx.play("ui.click")
+			callbacks.onSetVolume(name, volumeLevels[name])
+		end
+	end)
 
 	-- "Watch the tour again" under the volume rows.
 	local replayButton = Ui.button({
@@ -1028,9 +1062,17 @@ function Hud.create(callbacks: Callbacks)
 		if settingsPanel.Visible then
 			hidePanel(settingsPanel)
 		else
-			for _, group in SoundCatalog.GROUPS do
-				volumeLevels[group] = if state and state.volumes then state.volumes[group] or 0 else 0
-				showVolume(group)
+			-- Saved values once; after that the sliders keep their own (newer) values.
+			if not volumesLoaded and state then
+				volumesLoaded = true
+				local saved = SoundCatalog.sanitizeVolumes(state.volumes)
+				for name, v in saved do
+					volumeLevels[name] = v
+				end
+			end
+			for _, name in SoundCatalog.SETTINGS do
+				volumeLevels[name] = volumeLevels[name] or SoundCatalog.DEFAULT_SETTINGS[name]
+				showVolume(name)
 			end
 			showPanel(settingsPanel)
 		end

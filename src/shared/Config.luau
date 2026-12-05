@@ -29,7 +29,7 @@ Config.Remotes = {
 	SellResult = "SellResult",
 	Equip = "Equip",
 	RequestState = "RequestState",
-	SetVolume = "SetVolume", -- (group, 0-1) from the settings panel
+	SetVolume = "SetVolume", -- (slider name, 0-1) from the settings panel
 	BreakEgg = "BreakEgg", -- one hit on the player's own Mystery Egg
 	IntroSeen = "IntroSeen", -- the first-visit tour finished or was skipped
 	-- server -> client

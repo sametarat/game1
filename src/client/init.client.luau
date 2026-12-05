@@ -99,6 +99,7 @@ remote(R.BrewStarted).OnClientEvent:Connect(function(info: any)
 		return
 	end
 	local seconds = if type(info.seconds) == "number" then info.seconds else Config.BREW_SECONDS
+	Sfx.duckFor(seconds + 1) -- ambience softens for the whole mixing show
 	showId += 1
 	local myShow = showId
 	hud.holdCoins(true)
@@ -182,6 +183,9 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 	-- silhouette first and the colour reveal; the result card appears at that moment.
 	-- A known recipe skips the camera move and the silhouette (Reveal.intro): flash, card, flight.
 	local intro = Reveal.intro(outcome.isNewForPlayer == true)
+	-- Ambience stays ducked through the show and the result card (Shared.SoundCatalog.DUCK).
+	local cardSeconds = Reveal.timeline(outcome.isNewForPlayer == true, rarity, false).total
+	local showSeconds = cardSeconds + 0.5
 	if intro.cinematic then
 		local state = hud.getState()
 		local mixesBefore = if state then math.max(0, (state.totalMixes or 1) - 1) else 0
@@ -189,10 +193,11 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 		Cinematic.play(cinematicSeconds)
 		-- Sound: riser under the camera move, drum roll under the silhouette, then both signatures
 		-- together and the rarity hit a child can recognise (Gloop gets a funny blorp instead).
-		Sfx.duckMusic(cinematicSeconds + 1)
+		showSeconds += cinematicSeconds
 		Sfx.play("mix.riser")
 		task.delay(0.1, Sfx.play, "mix.drumroll")
 	end
+	Sfx.duckFor(showSeconds)
 	local mix = lastMix
 	-- A tap before the result opens (camera move, silhouette) skips the whole show: camera back,
 	-- silhouette opens at once and the card goes straight to its "+1" flight. After it opens the
@@ -236,6 +241,8 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 				Sfx.haptic(0.5, 0.2)
 			end
 			if outcome.isNewDiscovery then
+				-- Music only in moments: a short happy jingle with the discovery fanfare.
+				Sfx.play("jingle.discover")
 				task.delay(0.9, Sfx.play, "discovery.reward")
 			end
 		end
@@ -258,6 +265,7 @@ remote(R.EggBroken).OnClientEvent:Connect(function(outcome: any)
 		hud.notice(L.t("egg.opened"))
 	end
 	hud.holdCoins(true)
+	Sfx.duckFor(Effects.SILHOUETTE_SECONDS + Reveal.timeline(true, info.rarity, false).total + 0.5)
 	Effects.reveal(outcome.resultId, function()
 		Sfx.play("ingredient." .. info.visual.base)
 		Sfx.play("rarity." .. info.rarity)
@@ -267,6 +275,7 @@ remote(R.EggBroken).OnClientEvent:Connect(function(outcome: any)
 		else
 			Sfx.haptic(0.5, 0.2)
 		end
+		Sfx.play("jingle.discover") -- an egg result is always a new discovery
 		task.delay(0.9, Sfx.play, "discovery.reward")
 		outcome.equipNow = true
 		hud.showResult(outcome)
