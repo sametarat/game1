@@ -21,7 +21,10 @@ return T.describe("Snow Buddy grows (G18j)", function()
 			local size = SnowBuddy.sizeFor(level)
 			T.expectTrue(size > last)
 			last = size
-			T.expectTrue(SnowBuddy.totalHeight(level) <= 5.01, "level " .. level .. ": " .. SnowBuddy.totalHeight(level))
+			T.expectTrue(
+				SnowBuddy.totalHeight(level) <= 5.01,
+				"level " .. level .. ": " .. SnowBuddy.totalHeight(level)
+			)
 			T.expectTrue(#SnowBuddy.accessories(level) >= (level - 1) * 1, "accessories at " .. level)
 		end
 		T.expectTrue(SnowBuddy.sizeFor(1) >= PetVisual.SIZE)
