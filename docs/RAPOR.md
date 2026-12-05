@@ -154,3 +154,28 @@ Sen yokken yapılanlar burada. Her görevin altında tasarım belgesinin **0.7 k
   - [x] Oyuncu metni filtreleniyor mu? Oyuncu metni yok.
   - [x] Para veya baskı içeren mekanik eklendi mi? Hayır.
   - [x] Flaş/ses 0.5'e uygun mu? Yeni flaş ya da ses yok; atlamak efekti sadece kısaltıyor.
+
+## Yayın hazırlığı (2026-12-05)
+Kodu okuyarak yaptığım denetim. Motor testi 403 yüzünden çalışmadığı için Roblox motorunda doğrulanmış bir şey yok. Bölüm sonunda dört **Riskli** madde var.
+
+| # | Madde | Durum | Not |
+|---|---|---|---|
+| 1 | Kayıt: DataStore, retry, oturum kilidi | **Tamam** | ProfileStore oturum kilitli `StartSessionAsync` kullanıyor. Yeniden deneme ve otomatik kayıt ProfileStore'un içinde. Yükleme başarısız olursa oyuncu nazik bir mesajla atılıyor; veri bozulmuyor. GDPR için `AddUserId` çağrılıyor. Test place ayrı bir store kullanıyor (`PlayerData_test`). |
+| 2 | Kayıt: çıkışta ve kapanışta kaydetme (BindToClose) | **Tamam** | Çıkışta `EndSession` çağrılıyor. Yarım kalan karışım `OnLastSave` içinde tamamlanıp kaydediliyor. Kapanışta ProfileStore kendisi kaydediyor; `BindToClose` ek olarak yarım karışımları bitiriyor. |
+| 3 | Satın alma (ProcessReceipt) | **Tamam (yok)** | Oyunda Robux satışı yok, bu yüzden `ProcessReceipt` gerekmiyor. Satış eklenirse CLAUDE.md'deki idempotent kural uygulanmalı. |
+| 4 | Sunucu yetkisi | **Tamam** | Para, envanter, karışım, satış, kuşanma ve yumurta sadece sunucuda değişiyor. Her remote parametresi doğrulanıyor: ID'ler Catalog'dan, slotlar `Inventory.isValidSlot` ile. Toplama, satın alma, karışım ve yumurtada mesafe ve hareket (ışınlanma/hız) kontrolü var. Tarif tablosu sunucuda; istemci sadece kendi keşfettiklerini biliyor. "Yeni / sunucuda ilk" bayraklarını sunucu hesaplıyor. |
+| 5 | Hız sınırı | **Tamam** | 8 istemci→sunucu remote'unun hepsi `bind()` üzerinden token-bucket sınırından geçiyor. Veri yüklenmeden istek işlenmiyor. Oyuncu çıkınca sınırlayıcılar, hareket kayıtları ve uyarı zamanları temizleniyor. |
+| 6 | Oyuncu metni filtresi | **Tamam (düzeltildi)** | Görünen adlar `TextFilter` ile süzülüyor. **Küçük düzeltme:** Ad artık oyuncu girer girmez arka planda süzülüyor. Önceden ilk duyuru ya da yumurta etiketi filtre yanıtını bekleyebiliyordu. |
+| 7 | Mobil ölçekleme | **Riskli** | Arayüz 800×450 tabana göre `UIScale` ile ölçekleniyor (0,7–1,6). En küçük telefonlarda (yaklaşık 568×320) ölçek 0,71'e düşüyor. Alttaki 10 slotlu çanta (~340 px genişlik) ekranın ortasında; sol alttaki joystick ve sağ alttaki zıplama butonuyla çakışıp çakışmadığı **cihazda görülmedi**. Studio'da "iPhone SE" ve küçük Android emülatöründe bakılmalı. |
+| 8 | Buton boyutu | **Riskli** | Ana butonlar (kapat, ayarlar, yuvalar) 44–58 px. 0,7–0,8 ölçekte gerçek boyut 31–40 pt'ye iniyor; dokunma için önerilen 44 pt'nin altında. Çözüm `MIN_SCALE`'i yükseltmek değil, çünkü o zaman küçük ekranda arayüz taşar. Küçük ekranda butonları ayrıca büyütmek gerekir. Görsel değişiklik olduğu için cihazda bakmadan yapmadım. |
+| 9 | Dokunmatik kontroller | **Tamam** | Bütün etkileşimler `Activated` ve ProximityPrompt ile çalışıyor (dokunma, fare, gamepad). Sonuç kartını atlama dokunuşu, butonlara ve joystick'e gelen dokunuşları (`gameProcessed`) yok sayıyor. |
+| 10 | StreamingEnabled | **Tamam (bilinçli kapalı)** | Kapalı. Harita küçük ve uzaktaki Gizemli Yumurta istemcide her zaman bulunmalı (TASARIM.md). Bölgeler eklenince (M21 / Ö31) açılmalı; yumurtaya `ModelStreamingMode = Persistent` verilmeli. |
+| 11 | Parça sayısı ve ışık bütçesi | **Riskli** | Sınırlar (<800 parça, ≤2 ışık, Neon ≤20) sadece motor testinde ölçülüyor ve bu test 403 yüzünden hiç çalışmadı. Lune testleri sadece eşya modellerini kontrol ediyor (her biri ≤8 parça). Harita Studio'da bir kez sayılmalı ya da yetki düzelince motor testi çalıştırılmalı. |
+| 12 | Döngüler | **Tamam** | Kare başı çalışan işler hafif ve sınırlı: bob/dönüş sadece yakındaki malzemelerde (`ACTIVE_DISTANCE`). Efekt döngüleri bitince bağlantılarını koparıyor. Uzun döngüler 0,2–12 sn aralıkla çalışıyor (kazan yakınlığı, rehber, gökyüzü). Sunucuda kare başı döngü yok. Not: Hud'daki Heartbeat her karede birkaç özellik atıyor; zararsız, ama ileride sadece değişince atanabilir. |
+| 13 | Yeni oyuncu "1/3" akışı | **Tamam** | `Tutorial.getStep` adımları: 1 → 2 malzeme topla, 2 → kazana git, 3 → karıştır; testleri var. Rehber izi, tarifte eşi olan malzemeyi gösteriyor (sunucu `guidePartners` gönderiyor). Kazanda doğru çift otomatik seçiliyor. **İlk karışım hiç Gloop olmuyor** ("Başlangıç şansı"). Haritada en az 10 malzeme noktası var. Not: Bilinen tariflerde kamera hareketi kaldırıldı, ama ilk karışım her zaman yeni olduğu için ilk deneyim değişmedi. |
+| 14 | Motor içi otomatik test | **Eksik** | Saved sürüm yüklemesi 403 veriyor ("Scope not authorized."). Anahtara Mix Anything için şu yetkiler gerekiyor: **universe-places → Write** ve **luau-execution-session → Read ve Write**. |
+
+**Yayından önce önerdiğim sıra:**
+1. API yetkisini düzelt ve motor testini çalıştır. Parça ve ışık bütçesi böylece ölçülür (madde 11 ve 14).
+2. Studio'da telefon emülatörlerinde (iPhone SE, küçük Android) arayüze bak: çanta joystick ile çakışıyor mu, butonlar rahat basılıyor mu (madde 7 ve 8).
+3. Creator Dashboard'da olgunluk anketini doldur; hedef "Minimal" (tasarım belgesi 0.6).
