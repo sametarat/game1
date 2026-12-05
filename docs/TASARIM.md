@@ -616,6 +616,18 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
   - Güvenli bölgeler ve HUD yerleşimi (coin + seviye üst ortada, hedefler solda, menü sağda, tek sıra çanta altta).
 - Üstünde beyaz yazı olan mor yüzeyler `#7B3FE0` (kitteki `#9B5CFF` beyazla 3,9'da kalıyor). Denetim: `docs/ARAYUZ_RAPORU.md`.
 
+## Mağaza görselleri: Fotoğraf Stüdyosu (G17b)
+- Mağaza görselleri oyunun kendi modelleri ve ışığıyla çekiliyor; çizim ya da yapay zekâ görseli kullanılmıyor.
+- `Client.PhotoStudio` sadece Studio'da yükleniyor (`RunService:IsStudio()`), canlı sunucuda hiç çalışmıyor. Sahne yalnızca test edenin istemcisinde ve adanın altında kuruluyor (`PhotoShots.ORIGIN`):
+  - mor-pembe kavisli fon
+  - hafif yansıyan zemin
+  - üç nokta ışık (ana, dolgu, kontur)
+  - ürün renginde arka parıltı
+  - Atmosphere, Bloom, DepthOfField ve ColorCorrection efektleri
+- Çekim listesi saf modülde, `Shared.PhotoShots` (testli). Satıştaki her ürünün 512×512 ikonu, oyun ikonu ve 1920×1080 boyutunda 3 kapak var.
+  - Kapaklar gerçek haritada çekiliyor. Kapak 3 için önce Kış Mix'i `ForceEvent` ile aç.
+- **F9** sıradaki çekime geçer; sonuncudan sonra oyuna döner. **F10** bütün arayüzü ve köşe etiketini gizler.
+
 ## Etkinlikler (G18)
 - **Altyapı (`Shared.Events`, saf ve testli):** Bir etkinlik `{id, startUtc, endUtc}` olarak tanımlanır. Açık olup olmadığına sunucu kendi UTC saatiyle karar verir ve bunu `workspace` niteliği olarak yayınlar; istemci sadece çizer. Studio'da `Config.ForceEvent` niteliği bir etkinliği tarihten bağımsız açar.
 - **Kod:** `Server.EventService` her başlangıç/bitişte (en geç dakikada bir) `Event_<id>` ve `EventEnds_<id>` niteliklerini yazar ve `MixWorld.Events.<id>` klasörünü kurar ya da siler. İstemcide `Client.EventsClient.watch(id, fn)` var. Tarihler `Config.EventDates`'te. `ForceEvent` (Config ya da workspace niteliği) sadece Studio'da işler; test, yayında boş kaldığını doğrular.

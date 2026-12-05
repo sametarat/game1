@@ -803,3 +803,20 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 5. **Müzik:** Bölgeler arasında yürü. Melodi kopmadan başka enstrümanlara geçiyor mu? Müzik kaydırıcısı çalışıyor mu?
    - Not: Müzik dosyalarını (`assets/sesler/music.*.ogg`) yükleyip ID'leri `ses-idleri.json`'a ekleyene kadar müzik sessiz.
 6. **Geliştirmeler:** Seviye panelinden Büyük Çanta al; çantada 2 yuva daha görünmeli. Hızlı Kazan pass'in varsa Hızlı Karıştırma "zaten en hızlı" yazmalı.
+
+## Altıncı tur (2026-12-05)
+
+### G17a ek – Dört ekran tasarımı
+- Ayarlar, Keşif Kitabı, Butik ve Ben ekranları `docs/arayuz/*.png` tasarımlarına göre yeniden kuruldu. Ayrıntılar ve sapmalar `docs/ARAYUZ_RAPORU.md` içinde.
+
+### G17b – Fotoğraf Stüdyosu (sahne hazır, çekim modeller gelince)
+- Sahne, ışık ve kamera ön ayarları hazır: `Client.PhotoStudio`, `Shared.PhotoShots`. Çekim sırası 8 ürün, oyun ikonu ve 3 kapak, toplam 12.
+- **Çekim, modeller gelince yapılacak.** Şu an yer tutucu modellerle çalışıyor.
+- **Çekim adımları:**
+  1. Studio'da Lighting → Technology = **Future** yap. Betik bunu değiştiremiyor; değilse etiket "(Lighting: Future!)" diye uyarır.
+  2. Play'e bas, **F9** ile çekimler arasında ilerle.
+  3. Her çekimde önce **F10** ile arayüzü gizle, sonra ekran görüntüsünü al.
+  4. Görüntüyü etikette yazan adla `assets/magaza/ham/` klasörüne kaydet (ör. `urun_GalaxyHat.png`).
+  5. Kapak 3 için önce `ForceEvent = "WinterMix"` niteliğini ver.
+- Studio penceresini çekim boyutuna yakın tut: ikonlar için kare, kapaklar için 16:9. Logo, yazı ve konturu planlayıcı ekleyecek.
+

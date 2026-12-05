@@ -89,6 +89,8 @@ PromptView.start() -- kit-style in-world prompts (G17a)
 if game:GetService("RunService"):IsStudio() then
 	-- Studio only (never loaded on live servers): F8 sound audition panel (G16c).
 	require(script.SoundAudition).start()
+	-- F9 / F10 photo studio for the store images (G17b).
+	require(script.PhotoStudio).start()
 end
 hud = Hud.create({
 	onMix = function(slotA: number, slotB: number)
