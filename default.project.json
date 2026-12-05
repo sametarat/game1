@@ -68,7 +68,7 @@
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.28,
+          "Density": 0.25,
           "Offset": 0.1,
           "Color": [
             0.7843,
@@ -96,7 +96,7 @@
         "$className": "ColorCorrectionEffect",
         "$properties": {
           "Saturation": 0.15,
-          "Contrast": 0.05,
+          "Contrast": 0.08,
           "Brightness": 0,
           "TintColor": [
             1.0,

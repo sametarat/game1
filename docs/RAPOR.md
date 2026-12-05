@@ -488,3 +488,23 @@ Bu sayılara malzeme noktaları (oyuncu sayısına göre 10–23 nokta, her biri
 - **"Otomatik" kalite:** Normal sayılıyor, çünkü Roblox orada ayrıntıyı zaten kendisi düşürüyor.
 - **Ayar değişince:** Oyuncu oyun sırasında kaliteyi değiştirirse hemen yeniden uygulanıyor.
 - **Kendi hızını ayarlayan efektler:** Kazan kabarcıkları, buhar, konfeti, parlama ve gizli nokta ışıltısı hızlarını aynı bütçeden alıyor.
+
+### 7e. Işık ve malzemeler
+Çoğu zaten yerindeydi; iki değer istediğin seviyeye çekildi.
+- **Lighting.Technology:** Future. Değişmedi.
+- **Atmosphere Density:** 0.28'den 0.25'e indi (hafif sis). Meydan gökyüzü teması da 0.25 oldu; böylece oyun başlarken ilk geçişte sis zıplamıyor.
+- **Bloom:** Intensity 0.3, Threshold 2 ve Size 18 ile zaten hafif.
+- **ColorCorrection:** Saturation 0.15 kaldı, Contrast 0.05'ten 0.08'e çıktı.
+- **Zemin malzemeleri:**
+
+  | Yer | Malzeme |
+  |---|---|
+  | Ada | Grass |
+  | Meydan | Slate |
+  | Yollar | Cobblestone |
+  | Okyanus | Sand |
+  | Volkan | Basalt |
+  | Pazar | Pavement |
+  | Slime Lab | Slate |
+
+- **Test:** `tests/lighting.spec.luau`, `default.project.json` dosyasını ve meydan temasını birlikte kontrol ediyor.
