@@ -39,7 +39,10 @@ end
 
 -- Kar Dede (G18d): the giant snowman next to the tree, between it and the cauldron, facing the
 -- plaza. Footprint of the bottom ball at scale 1 (G18j makes him grow upwards).
-WinterLook.KAR_DEDE = { 21, -11 }
+-- Beside the tree on the billboard's side (user decision "C", 2026-12-05): from the billboard
+-- watchers the Ocean gate stays open, from the cauldron the tree's lower tiers stay open, and he is
+-- within 15 studs of the plaza edge (tests/KarDedeSight.luau checks all three at every height).
+WinterLook.KAR_DEDE = { 21, -30 }
 WinterLook.KAR_DEDE_RADIUS = 4.5
 WinterLook.KAR_DEDE_HEIGHT = 25
 

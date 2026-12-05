@@ -29,7 +29,7 @@ Sleigh.SIGN = { -29.2, 16.9 }
 
 -- Three chubby reindeer by the Christmas tree, facing the plaza.
 Sleigh.REINDEER = {
-	{ x = 21, z = -30, scarf = { 255, 107, 107 } },
+	{ x = 21, z = -11, scarf = { 255, 107, 107 } }, -- Kar Dede's old spot (he moved to 21, -30)
 	{ x = 16, z = -19, scarf = { 90, 170, 255 } },
 	{ x = 34, z = -37, scarf = { 120, 210, 120 } },
 }

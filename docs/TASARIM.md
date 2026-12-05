@@ -686,6 +686,14 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
     - Kar Dede büyürken `kis.stomp` + `egg.crack1/2/3` yükselen notalar. Hediye kutusu `kis.giftOpen` → `discovery.reward`. Dev olunca `kis.bellShake` + `rarity.Epic`; havai fişek sesi yok.
     - `kis.laugh/sneeze/shiver` anlarına bağlı ama boş: kullanıcının kendi kaydı gelene kadar sessiz.
     - Slime Lab'da jölenin altında `ambience.SlimeLab.layer` baloncukları. Bütün ortam sesleri müzikten en az 6 dB kısık (testli).
+  - **Kar Dede'nin yeri (kullanıcı kararı "C", 2026-12-05):** (21, −30), ağacın billboard tarafı. Geyiklerden biri onun eski yerine (21, −11) geçti.
+    - `tests/KarDedeSight.luau` bu yeri her boyda (0,5–1) üç şartla ölçüyor:
+      - billboard izleyicilerinden (0, 6, −15) ve (10,6, 6, −10,6) Ocean kapısı tamamen görünüyor,
+      - kazan önünden ağacın alt 3 katı açık,
+      - merkez meydan kenarına en fazla 15 stud uzakta.
+    - Adaylar tarandı. Üç şartı sağlayıp ağacın yanında kalan tek nokta bu. Meydanın güneyindeki diğer adaylar Ocean kapısını başka meydan köşelerinden kapatıyordu.
+    - Bedeli: billboard'un sağ kenarına 3,7 stud yakın. Billboard görüş çizgileri yine de açık.
+    - G18s (harita büyütme) sonrası test yeni ölçülerle aynı şartları yeniden denetler.
   - **Geyikler ve uçan kızak (G18k):** `Shared.Sleigh` saf ve testli (rota, döngü, binme kuralı, parça tarifleri). Sunucuda `Server.SleighService`, istemcide `Client.SleighView`.
     - **Geyikler:** Ağacın meydana bakan yanında 3 tıknaz geyik (21,−30), (16,−19), (34,−37). Renkli atkılar, büyük yuvarlak gözler, kahverengi burun (kırmızı burun yok). Geyik başına 23 parça.
       - İstemcide CFrame/Weld tween'iyle canlanıyorlar, fizik yok: kafa sallama, kulak oynatma, ara sıra zıplama. 18 stud yakındaki oyuncuya dönüp bakıyorlar.

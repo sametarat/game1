@@ -96,6 +96,24 @@ return T.describe("Winter look (G18b)", function()
 		end
 	end)
 
+	T.it(
+		"Kar Dede (every height): Ocean gate open for billboard watchers, lower tree open from the cauldron, near the plaza",
+		function()
+			local Sight = require("./KarDedeSight")
+			local x, z = WinterLook.KAR_DEDE[1], WinterLook.KAR_DEDE[2]
+			T.expectEqual(table.concat(Sight.problems(x, z), "; "), "")
+			-- The check itself sees the trouble at the old spot and the far one (option A).
+			T.expectTrue(#Sight.problems(21, -11) >= 2, "old spot hides the gate and the tree")
+			T.expectEqual(table.concat(Sight.problems(34, -38), "; "), "too far from the plaza")
+			-- The reindeer stay clear of him.
+			local Sleigh = require("../src/shared/Sleigh")
+			for _, deer in Sleigh.REINDEER do
+				local gap = math.sqrt((deer.x - x) ^ 2 + (deer.z - z) ^ 2) - WinterLook.KAR_DEDE_RADIUS
+				T.expectTrue(gap > 3, "a reindeer inside Kar Dede")
+			end
+		end
+	)
+
 	T.it("snow piles: three per zone, off paths, clear of spawns, egg and secret spots and decor", function()
 		local SecretSpots = require("../src/shared/SecretSpots")
 		local Catalog = require("../src/shared/Catalog")
