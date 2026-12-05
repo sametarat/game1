@@ -250,3 +250,20 @@ Her anahtar için 1. aday varsayılan olarak çalar; 2. ve 3. adaylar Studio'dak
 - Sentez ton setinin `.ogg` dosyaları ve `uret.py` silinmez; arşivde kalır, oyunda kullanılmaz.
 - Kesin seçim kullanıcıda: Studio'daki dinleme panelinde (G16c) her anahtarın adaylarını dinleyip seçer.
 - **Bağlandı (G16c):** Hepsi 1. adayla `SoundCatalog.STUDIO`'da. Panel: Studio'da Play → F8, ▶ ile dinle, "Seç", sonra "Seçimleri yazdır". Çıktıdaki `anahtar = id` satırlarını planlayıcıya gönder. `unlock` kilit açılışında `rarity.Rare` ile, `level.up` seviye atlayınca çalar.
+
+
+## Stüdyo kayıtları, 3. tur: gösteri, keşif ve yumurta (planlayıcı, 2026-12-05)
+| Anahtar | 1. aday | 2. aday | Not |
+|---|---|---|---|
+| `jingle.discover` | 1837765739 New Discovery sting (APM, 4 sn) | 9040172806 Small Discoveries sting b (APM) | Yeni tarif ilk kez bulununca |
+| `secret.hint` | 9116394545 Magic Glows Soft Chiming Hit (PSE, 1 sn) | 9116394876 (PSE) | Gizli noktaya yaklaşınca, kısık 0.3 |
+| `secret.found` | 9116395085 Magic Glows Soft Chiming Hit (PSE, 4 sn) | 9116395424 (PSE) | |
+| `ingredient.Glitter` | 9119447936 Sparkle Bell Tree Wind Chimes (PSE) | 9116394756 (PSE) | Bölge: ilk 1,2 sn |
+| `equip.trail` | 9125635426 Magical Exit Sparkling Pass By (PSE) | — | Bölge: ilk 1 sn, 0.25 |
+| `egg.fly` | 9119377637 Soft Whoosh 2 (PSE) | 9113842305 Cloth Whoosh | |
+| `egg.land` | 9119319842 Soccer Ball Bounce On Grass 4 (PSE, 1 sn) | 9119319826 (PSE) | Yumuşak "pof" |
+| `ui.whoosh` | 9119377608 Soft Whoosh 1 (PSE) | — | Bölge: ilk 0,6 sn |
+| `mix.riser` | 1840525370 Harp Glissando C (APM) | 1843084040 Speed Rise (APM) | Geri sayıma göre kırpılır |
+| `crowd.wow` | 1841221347 "Yeah" (APM, 3 sn) — **dinleyip onayla** | — | Çocuk "vaaay"ı bulunamadı. Kötüyse boş kalır; Rare/Epic'te sessiz olması sorun değil |
+
+Bilerek seçilmeyenler: "crowd ooh" sonuçları hayal kırıklığı/güreş seyircisi; "riser" sonuçları korku riser'ları; metal varil davul ruloları sert. Çocuk oyununa uymuyorlar.

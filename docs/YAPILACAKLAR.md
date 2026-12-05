@@ -488,7 +488,7 @@ Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikala
 
 **G16c ek (kullanıcı: "Mix PC'de item çıkınca gelen sesler yapay kalmış, cilalayalım"):** Tablodaki 22 anahtarın dışında, sonuç gösterisi zincirinde hâlâ stüdyo kaydı olmayan sesler var:
 - `mix.riser`: kullanıcı yüklemesi bir "magic sparkle". Aday: 1841313956 Reverse Cave Tinkler Whoosh (APM), 1840525370 Harp Glissando C (APM).
-- `crowd.wow`, `ingredient.Glitter`, `egg.fly`, `egg.land`, `jingle.discover`, `secret.hint`, `secret.found`: kaynakları belirsiz. Planlayıcı adayları `docs/SES.md`'ye ekleyecek; gelene kadar dokunma.
+- `crowd.wow`, `ingredient.Glitter`, `egg.fly`, `egg.land`, `jingle.discover`, `secret.hint`, `secret.found`, `equip.trail`, `ui.whoosh`: adaylar `docs/SES.md` → "Stüdyo kayıtları, 3. tur" tablosunda; bağla ve dinleme paneline ekle. Malzeme toplama sesleri ve müzik için adaylar sonra gelecek.
 
 Gösteri zincirini tek bir "sahne" gibi kur. Her ses bir öncekinin bittiği yerde başlasın, üst üste binmesin:
 1. Malzemeler kazana düşer: `mix.pipe` + `mix.bubble`.
