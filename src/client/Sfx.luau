@@ -339,6 +339,7 @@ function Sfx.setAmbience(weights: { [string]: number })
 		end
 	end
 	local levels = SoundMixer.ambienceLevels(all)
+	Sfx.loop("ambience.children.bed", SoundMixer.childrenBed(levels))
 	for zone, level in levels do
 		local key = "ambience." .. zone
 		if level > 0 or loops[key] then

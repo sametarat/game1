@@ -125,6 +125,18 @@ function SoundMixer.ambienceLevels(weights: { [string]: number }): { [string]: n
 	return levels
 end
 
+-- The everywhere children bed ("ambience.children.bed"): full outside, half while the zone
+-- you are in (the strongest weight) has its own strong ambience, so that one comes forward.
+SoundMixer.CHILDREN_BED_DUCK = { Ocean = true, Volcano = true, SlimeLab = true } :: { [string]: boolean }
+function SoundMixer.childrenBed(levels: { [string]: number }): number
+	for zone, level in levels do
+		if level > 0 and SoundMixer.CHILDREN_BED_DUCK[zone] then
+			return 0.5
+		end
+	end
+	return 1
+end
+
 -- Volume factor for a sound caused by another player's equipment at `distance` studs.
 function SoundMixer.otherPlayerFactor(distance: number): number
 	if distance > SoundMixer.OTHER_PLAYER.distance then

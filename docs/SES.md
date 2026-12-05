@@ -184,7 +184,8 @@ Kullanıcı sentezlenmiş ortam ve kış seslerini reddetti ("kışı ve kardan 
 | `ambience.SlimeLab` | 9114887802 | Jellyfish Movement Large Mass Of Jiggle (PSE) | Vıcık jöle, döngü, 0.10 (lav döngüsü buradan kalkar) |
 | `ambience.SlimeLab.layer` | 9112752575 | Bubbles Dribble Small Bloops 3 (PSE) | Hafif baloncuk, 0.06 |
 | `ambience.Volcano` | 318794788 (mevcut) | Lava Bubbling Boiling Loop | Kalır; hız 0.85, seviye 0.08 (korkutucu değil) |
-| `ambience.ToyMarket` | 9116180838 | Kids Game Distant Children Playing 2 (PSE) | Uzaktan çocuk sesi, çok kısık 0.05; melodisiz → `MUSICAL_AMBIENCE`'tan çıkar |
+| `ambience.ToyMarket` | 9116180838 | Kids Game Distant Children Playing 2 (PSE) | Uzaktan çocuk sesi, kısık 0.08; melodisiz → `MUSICAL_AMBIENCE`'tan çıkar |
+| `ambience.children.bed` | 9116180838 | Aynı kayıt | Her yerde 2D arka plan, 0.025; Okyanus, Volkan ve Slime Lab içinde yarıya iner (`SoundMixer.childrenBed`). Ambience kaydırıcısına bağlı |
 | `ambience.Ocean` | 137826155053556 (mevcut) | — | Kalır |
 | `kis.jingle` | 9114826043 | Horse Bells Sleigh Shaking Movement 2 (PSE, 5 sn) | Kar Dede ve geyik çıngırağı, 3B, rollOff 15–90, 12–20 sn arayla |
 | `kis.sleigh` | 9114826222 | Horse Bells Sleigh Shaking Movement 3 (PSE, 17 sn) | Uçan kızak üstünde 3B döngü, rollOff 20–120 |

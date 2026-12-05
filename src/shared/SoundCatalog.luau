@@ -253,6 +253,9 @@ SoundCatalog.Sounds = {
 	-- Natural sound per zone (see AMBIENCE): the plaza's here (morning birds, docs/SES.md
 	-- "Gerçek kayıtlar"); every zone's own comes from its zone file (added below).
 	["ambience.Plaza"] = entry("Ambience", 0.08, { "rbxassetid://9116970137" }, false, 0, true),
+	-- The Toy Market's distant children, very faint everywhere (2D, does not fade with distance):
+	-- the island feels alive. Halved inside Ocean, Volcano and Slime Lab (SoundMixer.childrenBed).
+	["ambience.children.bed"] = entry("Ambience", 0.025, { "rbxassetid://9116180838" }, false, 0, true),
 	-- Soft bubbling right over the cauldron (3D loop, heard within 8-40 studs).
 	["ambience.Plaza.cauldron"] = entry("Ambience", 0.15, { "rbxassetid://9125410132" }, true, 0, true),
 	-- Main theme (G16a), one version per zone; ids come from ~/oyunlar/ses-idleri.json

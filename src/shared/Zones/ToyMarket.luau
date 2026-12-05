@@ -25,7 +25,7 @@ return {
 		clockTime = 15.5,
 	},
 	-- Natural ambience (Shared.SoundCatalog, docs/SES.md): distant children playing, very quiet.
-	ambience = { ids = { "rbxassetid://9116180838" }, volume = 0.05 },
+	ambience = { ids = { "rbxassetid://9116180838" }, volume = 0.08 },
 	-- Hidden Discovery Spots: special elements of this zone and their zone-local (s, f) candidates
 	-- (Shared.SecretSpots; s = sideways, f = outwards).
 	secrets = {

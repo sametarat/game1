@@ -109,4 +109,17 @@ return T.describe("Sound mixer (G14c)", function()
 			T.expectTrue(e ~= nil and e.group == "Music" and e.loop, key)
 		end
 	end)
+
+	T.it("children bed: faint everywhere (2D), halved inside Ocean, Volcano and Slime Lab", function()
+		local bed = SoundCatalog.Sounds["ambience.children.bed"]
+		T.expectTrue(bed ~= nil and bed.group == "Ambience" and bed.loop)
+		T.expectEqual(bed.volume, 0.025)
+		T.expectTrue(SoundCatalog.Sounds["ambience.ToyMarket"].volume <= SoundCatalog.AMBIENCE.maxVolume)
+		T.expectEqual(SoundCatalog.Sounds["ambience.ToyMarket"].volume, 0.08)
+		T.expectEqual(SoundMixer.childrenBed({ Plaza = 1, Ocean = 0 }), 1)
+		T.expectEqual(SoundMixer.childrenBed({ ToyMarket = 1 }), 1)
+		for _, zone in { "Ocean", "Volcano", "SlimeLab" } do
+			T.expectEqual(SoundMixer.childrenBed({ [zone] = 1, Plaza = 0 }), 0.5)
+		end
+	end)
 end)
