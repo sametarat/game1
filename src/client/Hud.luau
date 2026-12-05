@@ -1472,6 +1472,13 @@ function Hud.create(callbacks: Callbacks)
 		end
 	end
 
+	-- Skips the result card on screen straight to its "+1" flight (no-op when none is showing).
+	function hud.skipCard()
+		if skipReveal then
+			skipReveal()
+		end
+	end
+
 	local announceQueue: { string } = {}
 	local announcing = false
 	function hud.announce(text: string)

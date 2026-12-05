@@ -31,6 +31,13 @@ function Cinematic.durationFor(mixesBefore: number): number
 	return if mixesBefore < Cinematic.FULL_FOR_FIRST_MIXES then Cinematic.FULL_SECONDS else Cinematic.SHORT_SECONDS
 end
 
+-- Stops a running cinematic now and gives the camera back (no-op when none is playing).
+function Cinematic.stop()
+	if stopCurrent then
+		stopCurrent()
+	end
+end
+
 function Cinematic.play(seconds: number)
 	local camera = workspace.CurrentCamera
 	if not camera then

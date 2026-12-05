@@ -5,6 +5,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
@@ -180,7 +181,32 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 		task.delay(0.1, Sfx.play, "mix.drumroll")
 	end
 	local mix = lastMix
-	Effects.reveal(outcome.resultId, function()
+	-- A tap before the result opens (camera move, silhouette) skips the whole show: camera back,
+	-- silhouette opens at once and the card goes straight to its "+1" flight. After it opens the
+	-- card handles taps itself (Hud).
+	local skipped, opened = false, false
+	local openNow: (() -> ())? = nil
+	local skipConn: RBXScriptConnection? = nil
+	if intro.cinematic or intro.silhouette then
+		skipConn = UserInputService.InputBegan:Connect(function(input, processed)
+			local kind = input.UserInputType
+			local isTap = kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1
+			if not isTap or processed or opened then
+				return
+			end
+			skipped = true
+			Cinematic.stop()
+			if openNow then
+				openNow()
+			end
+		end)
+	end
+	openNow = Effects.reveal(outcome.resultId, function()
+		opened = true
+		if skipConn then
+			skipConn:Disconnect()
+			skipConn = nil
+		end
 		if isGloop then
 			Sfx.play("gloop")
 		else
@@ -200,6 +226,9 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 			end
 		end
 		hud.showResult(outcome)
+		if skipped then
+			hud.skipCard()
+		end
 	end, nil, not intro.silhouette)
 end)
 

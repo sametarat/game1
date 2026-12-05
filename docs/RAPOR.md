@@ -141,3 +141,16 @@ Sen yokken yapılanlar burada. Her görevin altında tasarım belgesinin **0.7 k
 ## Ek (2026-12-05): Motor testi Saved sürümle
 - **Değişiklik:** Betik artık yayınlamıyor. Place'i test place'ine **Saved** sürüm olarak yüklüyor (`versionType=Saved`) ve testi dönen sürüm numarasıyla `/versions/{v}/luau-execution-session-tasks` üzerinde çalıştırıyor. Başlangıç place'i kontrolü aynen duruyor.
 - **Çalıştırma:** `[2/3]` kaydetme adımında **HTTP 403 "Scope not authorized."** hatası alındı. Bu uç nokta (Place Publishing API) `universe-places` sisteminde **write** yetkisi istiyor; `universe:publish` bunu karşılamıyor. Talimat gereği burada durdum.
+- **Tekrar çalıştırma (kullanıcı isteğiyle):** Sonuç aynı. `[2/3]` Saved sürüm yüklemesi **403 "Scope not authorized."** verdi. Gereken yetki: Mix Anything için **universe-places → Write** (benim bilgime göre; Roblox'un mesajı adını vermiyor). Ardından 3. adım için **luau-execution-session → Read ve Write** gerekecek. Burada durdum.
+
+## Ek: Kamera hareketi sırasında atlama
+- Yeni keşifte, sonuç açılmadan önce (kamera hareketi ve siyah siluet sırasında) ekrana dokunulursa:
+  - Kamera hemen oyuncuya döner.
+  - Siluet anında açılır.
+  - Sonuç kartı beklemeden "+1" uçuşuna geçer.
+- Kart açıldıktan sonra dokunma eskisi gibi çalışıyor.
+- **0.7 kontrol listesi:**
+  - [x] Yeni isim/görsel 0.1'e uygun mu? Yeni isim ya da görsel yok.
+  - [x] Oyuncu metni filtreleniyor mu? Oyuncu metni yok.
+  - [x] Para veya baskı içeren mekanik eklendi mi? Hayır.
+  - [x] Flaş/ses 0.5'e uygun mu? Yeni flaş ya da ses yok; atlamak efekti sadece kısaltıyor.

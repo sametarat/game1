@@ -282,6 +282,7 @@ Takas, iki kişilik tarifler, reklamlar, şansa dayalı ürünler, tüm sunucula
   - **Bilinen tarif (~0,8 sn):** Kart, isim ve uçuş. Şerit ve sarsıntı yok.
 - **İçerik:** Kartın solunda eşyanın 3B modeli ViewportFrame içinde yavaşça döner. Kart ekranın üst yarısında durur.
 - **Atlama:** Ekrana dokunmak (bir butona değil) doğrudan uçuşa geçer. Atlanınca coin ödülü de hemen uçar.
+  - **Açılmadan önce de atlanır:** Yeni keşifte kamera hareketi ya da siyah siluet sırasında yapılan dokunuş kamerayı hemen geri verir (`Cinematic.stop`) ve siluet anında açılır (`Effects.reveal`'in döndürdüğü fonksiyon). Ardından kart hiç beklemeden "+1" uçuşuna geçer (`hud.skipCard`).
 - **Giriş:** Kamera hareketi (G10e) ve siyah siluet sadece yeni keşifte oynar (`Reveal.intro`). Bilinen tarif doğrudan açılır.
 - **Yumurta sonucu:** "Hemen giy" butonu için kart 6 sn daha ekranda kalır.
 - **Efektleri azalt:** Bu seçenek (Ö11) sarsıntıyı kaldırır ve süreleri %60'a indirir. Ayar henüz yok, parametre hazır.

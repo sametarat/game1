@@ -385,10 +385,11 @@ end
 -- for a few seconds and flies to the player. `onOpen` fires at the moment of the colour reveal.
 -- `at` shows it somewhere else (a broken Mystery Egg) instead of above the cauldron.
 -- `quick` (a known recipe, Reveal.intro): no silhouette, opens at once and leaves sooner.
-function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?, quick: boolean?)
+function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?, quick: boolean?): () -> ()
 	localBrewing = false
+	local function noop() end
 	if not body then
-		return
+		return noop
 	end
 	body.CFrame = bodyCFrame
 	liquid.CFrame = liquidCFrame
@@ -416,7 +417,7 @@ function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?, qui
 		if onOpen then
 			onOpen()
 		end
-		return
+		return noop
 	end
 	local rarityColor = RARITY_COLORS[info.rarity] or Color3.new(1, 1, 1)
 	local isGloop = resultId == Catalog.GLOOP
@@ -431,7 +432,7 @@ function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?, qui
 		if onOpen then
 			onOpen()
 		end
-		return
+		return noop
 	end
 	local saved = silhouette(model)
 	-- Rarity hint: a soft coloured outline around the black silhouette.
@@ -460,10 +461,11 @@ function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?, qui
 	local baseScale = model:GetScale()
 	local opened = false
 	local t0 = os.clock()
+	local openAt = if quick then 0 else Effects.SILHOUETTE_SECONDS
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
-		local open = if quick then 0 else Effects.SILHOUETTE_SECONDS
+		local open = openAt
 		local done = open + (if quick then Effects.QUICK_SHOWCASE_SECONDS else Effects.SHOWCASE_SECONDS)
 		local position, scale = showAt, 1
 		if t < open then
@@ -505,6 +507,10 @@ function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?, qui
 		model:ScaleTo(baseScale * math.max(scale, 0.05))
 		model:PivotTo(CFrame.new(position) * CFrame.Angles(0, t * 1.2, 0))
 	end)
+	-- A tap during the silhouette opens it at once (the caller then skips the card too).
+	return function()
+		t0 = math.min(t0, os.clock() - openAt)
+	end
 end
 
 return Effects
