@@ -157,13 +157,48 @@ KIT = {
     "equip.off": lambda: arp([("A", 5), ("E", 5)], 0.06, marimba, decay=0.08),
 }
 
+def sleigh_bells(dur=1.2, shakes=6):
+    n = int(SR * dur)
+    out = np.zeros(n)
+    for k in range(shakes):
+        s = int(SR * (k * dur / shakes + RNG.uniform(0, 0.03)))
+        m = int(SR * 0.18)
+        t = np.arange(m) / SR
+        tone = sum(np.sin(2 * np.pi * f * t) for f in (hz("E", 7), hz("G", 7) * 1.002, hz("C", 8)))
+        noise = RNG.normal(0, 1, m)
+        x = (0.6 * tone + 0.5 * noise) * np.exp(-t / 0.05)
+        out[s:s + m] += x[: max(0, min(m, n - s))]
+    b, a = butter(2, [4500 / (SR / 2), 12000 / (SR / 2)], btype="band")
+    return lfilter(b, a, out) + 0.15 * out
+
+
+def sneeze():
+    n1 = int(SR * 0.5)
+    t1 = np.arange(n1) / SR
+    inhale = lowpass(RNG.normal(0, 1, n1), 2500) * (t1 / 0.5) ** 2 * 0.4
+    n2 = int(SR * 0.35)
+    t2 = np.arange(n2) / SR
+    burst = lowpass(RNG.normal(0, 1, n2), 3000) * np.exp(-t2 / 0.08)
+    return place([(0, inhale, 1.0), (0.5, burst, 1.0), (0.5, marimba(hz("C", 4), 0.4, 0.15), 0.6)])
+
+
+KIT.update({
+    "kis.jingle": lambda: sleigh_bells(),
+    "kis.motif": lambda: place([(0, sleigh_bells(0.6, 3), 0.6), (0.1, arp([("G", 5), ("A", 5), ("C", 6), ("E", 6)], 0.14, bell, decay=0.35), 0.9)]),
+    "kis.giggle": lambda: arp([("E", 5), ("G", 5), ("A", 5), ("G", 5), ("A", 5), ("C", 6)], 0.07, marimba, decay=0.08),
+    "kis.sneeze": lambda: sneeze(),
+    "kis.grow": lambda: arp([("C", 5), ("D", 5), ("E", 5), ("G", 5), ("A", 5), ("C", 6)], 0.09, bell, decay=0.3),
+    "kis.gift": lambda: place([(0, boing(hz("G", 4), 0.25), 0.5), (0.12, arp([("C", 6), ("E", 6), ("G", 6), ("C", 7)], 0.05, bell, decay=0.3), 0.9)]),
+    "kis.tree": lambda: place([(0, sleigh_bells(0.8, 4), 0.5), (0.05, bell(hz("C", 5), 2.0, 1.0), 0.5), (0.05, bell(hz("E", 5), 2.0, 1.0), 0.5), (0.05, bell(hz("G", 5), 2.0, 1.0), 0.5), (0.3, arp([("C", 6), ("E", 6), ("G", 6), ("C", 7)], 0.08, bell), 0.7)]),
+})
+
 # Loudness by role: interface quiet, reveals loud (peak values, before the game's own groups).
 PEAK = {"ui": 0.45, "coin": 0.55, "purchase": 0.6, "mix": 0.5, "rarity": 0.8, "discovery": 0.7,
-        "billboard": 0.5, "gloop": 0.6, "egg": 0.55, "equip": 0.5}
+        "billboard": 0.5, "gloop": 0.6, "egg": 0.55, "equip": 0.5, "kis": 0.55}
 
 
 # A few sounds are naturally louder than their role (long sustain or low notes): trim them.
-PEAK_KEY = {"gloop": 0.42, "egg.hint": 0.38, "rarity.Common": 0.65}
+PEAK_KEY = {"gloop": 0.42, "egg.hint": 0.38, "rarity.Common": 0.65, "kis.jingle": 0.4, "kis.sneeze": 0.5}
 
 
 def main():
