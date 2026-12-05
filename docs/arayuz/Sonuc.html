@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yeni keşif kartı</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; position: relative; overflow: hidden; font-family: Fredoka, sans-serif; color: #140B33; background: #2A1A63">
+<svg width="1280" height="720" viewBox="0 0 1280 720" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+<g fill="#4C8DFF" opacity="0.35">
+<polygon points="640,330 560,0 720,0"/><polygon points="640,330 960,40 1060,160"/><polygon points="640,330 1280,330 1280,460"/><polygon points="640,330 980,720 840,720"/><polygon points="640,330 440,720 300,720"/><polygon points="640,330 0,460 0,330"/><polygon points="640,330 220,160 320,40"/>
+</g>
+<g fill="#FFC83D"><circle cx="300" cy="120" r="6"/><circle cx="980" cy="110" r="7"/><circle cx="1100" cy="520" r="6"/><circle cx="180" cy="560" r="5"/></g>
+</svg>
+
+<section aria-label="Yeni keşif" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 520px; background: #FFFFFF; border: 6px solid #140B33; border-radius: 36px; box-shadow: 0 10px 0 #140B33; padding: 58px 32px 28px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 14px">
+<div style="position: absolute; top: -34px; left: 50%; transform: translateX(-50%); background: #FFC83D; border: 5px solid #140B33; border-radius: 20px; padding: 8px 30px; box-shadow: 0 5px 0 #140B33; white-space: nowrap">
+<h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: 1px">YENİ KEŞİF!</h1>
+</div>
+
+<div style="width: 220px; height: 220px; border-radius: 50%; background: #DCEBFF; border: 5px solid #4C8DFF; display: flex; align-items: center; justify-content: center">
+<svg width="170" height="170" viewBox="0 0 170 170" aria-hidden="true">
+<g stroke="#140B33" stroke-width="6" stroke-linejoin="round">
+<path d="M60 110 L46 150 L70 138 Z" fill="#FFC83D"/>
+<path d="M110 110 L124 150 L100 138 Z" fill="#FFC83D"/>
+<circle cx="85" cy="92" r="46" fill="#D8D8F5"/>
+<path d="M48 70 L40 22 L74 50 Z" fill="#D8D8F5"/>
+<path d="M122 70 L130 22 L96 50 Z" fill="#D8D8F5"/>
+<circle cx="85" cy="92" r="32" fill="#BFE9FF"/>
+</g>
+<circle cx="74" cy="90" r="6" fill="#140B33"/>
+<circle cx="96" cy="90" r="6" fill="#140B33"/>
+<path d="M78 106 Q85 112 92 106" fill="none" stroke="#140B33" stroke-width="4" stroke-linecap="round"/>
+</svg>
+</div>
+
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<h2 style="margin: 0; font-size: 40px; font-weight: 700">Astro Kitty</h2>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="font-size: 16px; font-weight: 700; color: #FFFFFF; background: #2F6FE0; border: 3px solid #140B33; border-radius: 99px; padding: 3px 14px">RARE</span>
+<span style="font-size: 17px; font-weight: 600; color: #4A3F73">Kitten + Rocket</span>
+</div>
+</div>
+
+<div style="display: flex; gap: 10px">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 700; background: #FFF6D6; border: 3px solid #140B33; border-radius: 14px; padding: 6px 14px">
+<svg width="24" height="24" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14" fill="#FFC83D" stroke="#140B33" stroke-width="3"/></svg>+100</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 700; background: #E6FFEE; border: 3px solid #140B33; border-radius: 14px; padding: 6px 14px">+40 XP</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 700; background: #F1E6FF; border: 3px solid #140B33; border-radius: 14px; padding: 6px 14px">12/30</span>
+</div>
+
+<div style="display: flex; gap: 14px; margin-top: 4px">
+<button style="height: 64px; padding: 0 30px; background: #4CFF8A; border: 5px solid #140B33; border-radius: 22px; box-shadow: 0 6px 0 #140B33; font-size: 24px; font-weight: 700; color: #140B33">Hemen giy</button>
+<button style="height: 64px; padding: 0 30px; background: #FFFFFF; border: 5px solid #140B33; border-radius: 22px; box-shadow: 0 6px 0 #140B33; font-size: 24px; font-weight: 700; color: #140B33">Tamam</button>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Mix paneli</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; position: relative; overflow: hidden; font-family: Fredoka, sans-serif; color: #140B33; background: #4A6F8F">
+<div style="position: absolute; inset: 0; background: rgba(20,11,51,0.55)"></div>
+
+<section aria-label="Mix paneli" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 760px; background: #F7F2FF; border: 6px solid #140B33; border-radius: 34px; box-shadow: 0 10px 0 #140B33; padding: 22px 30px 26px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 18px">
+<div style="position: absolute; top: -30px; left: 50%; transform: translateX(-50%); background: #9B5CFF; color: #FFFFFF; border: 5px solid #140B33; border-radius: 18px; padding: 6px 30px; box-shadow: 0 5px 0 #140B33">
+<h1 style="margin: 0; font-size: 30px; font-weight: 700; letter-spacing: 1px">MIX BİLGİSAYARI</h1>
+</div>
+<button aria-label="Kapat" style="position: absolute; top: 14px; right: 14px; width: 50px; height: 50px; border-radius: 50%; background: #FF6B6B; border: 4px solid #140B33; box-shadow: 0 4px 0 #140B33; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 4 L18 18 M18 4 L4 18" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/></svg>
+</button>
+
+<div style="display: flex; align-items: center; gap: 22px; margin-top: 26px">
+<div style="width: 150px; height: 150px; background: #FFFFFF; border: 5px solid #140B33; border-radius: 28px; box-shadow: 0 6px 0 #140B33; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+<svg width="84" height="84" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="13" fill="#FFB347" stroke="#140B33" stroke-width="2"/><path d="M9 16 L8 4 L17 11 Z M31 16 L32 4 L23 11 Z" fill="#FFB347" stroke="#140B33" stroke-width="2" stroke-linejoin="round"/><circle cx="15" cy="21" r="2.5" fill="#140B33"/><circle cx="25" cy="21" r="2.5" fill="#140B33"/></svg>
+<span style="font-size: 18px; font-weight: 600">Kitten</span>
+</div>
+<span style="font-size: 54px; font-weight: 700; color: #9B5CFF">+</span>
+<div style="width: 150px; height: 150px; background: #FFFFFF; border: 5px solid #140B33; border-radius: 28px; box-shadow: 0 6px 0 #140B33; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+<svg width="84" height="84" viewBox="0 0 40 40" aria-hidden="true"><path d="M10 12 L13 36 L27 36 L30 12 Z" fill="#F2E3C6" stroke="#140B33" stroke-width="2" stroke-linejoin="round"/><rect x="8" y="8" width="24" height="6" rx="2" fill="#FF9EC7" stroke="#140B33" stroke-width="2"/><line x1="23" y1="8" x2="27" y2="1" stroke="#140B33" stroke-width="2.5"/><g fill="#3B2F5C"><circle cx="16" cy="31" r="2.5"/><circle cx="21" cy="32" r="2.5"/><circle cx="25" cy="30" r="2.5"/></g></svg>
+<span style="font-size: 18px; font-weight: 600">Bubble Tea</span>
+</div>
+<span style="font-size: 54px; font-weight: 700; color: #9B5CFF">=</span>
+<div style="width: 150px; height: 150px; background: #140B33; border: 5px solid #140B33; border-radius: 28px; box-shadow: 0 6px 0 #6B4FD8; display: flex; align-items: center; justify-content: center">
+<span style="font-size: 96px; font-weight: 700; color: #FFC83D; line-height: 1">?</span>
+</div>
+</div>
+
+<p style="margin: 0; font-size: 18px; font-weight: 500; color: #4A3F73">Bu ikili henüz denenmedi. Belki yeni bir keşif!</p>
+
+<button style="width: 340px; height: 82px; background: #4CFF8A; border: 6px solid #140B33; border-radius: 26px; box-shadow: 0 8px 0 #140B33; font-size: 40px; font-weight: 700; color: #140B33; letter-spacing: 2px">MIX!</button>
+
+<div style="width: 100%; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 16px; font-weight: 600; color: #4A3F73">Çantan: bir malzemeye dokun</span>
+<div style="display: flex; gap: 10px; justify-content: center">
+<div style="width: 64px; height: 64px; background: #FFFFFF; border: 4px solid #9B5CFF; border-radius: 16px; display: flex; align-items: center; justify-content: center"><svg width="42" height="42" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="13" fill="#FFB347" stroke="#140B33" stroke-width="2.5"/><path d="M9 16 L8 4 L17 11 Z M31 16 L32 4 L23 11 Z" fill="#FFB347" stroke="#140B33" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+<div style="width: 64px; height: 64px; background: #FFFFFF; border: 4px solid #9B5CFF; border-radius: 16px; display: flex; align-items: center; justify-content: center"><svg width="42" height="42" viewBox="0 0 40 40" aria-hidden="true"><path d="M10 12 L13 36 L27 36 L30 12 Z" fill="#F2E3C6" stroke="#140B33" stroke-width="2.5"/><rect x="8" y="8" width="24" height="6" rx="2" fill="#FF9EC7" stroke="#140B33" stroke-width="2.5"/></svg></div>
+<div style="width: 64px; height: 64px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 16px; display: flex; align-items: center; justify-content: center"><svg width="42" height="42" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 Q34 20 34 26 Q34 36 20 36 Q6 36 6 26 Q6 20 20 4 Z" fill="#7BD66B" stroke="#140B33" stroke-width="2.5"/></svg></div>
+<div style="width: 64px; height: 64px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 16px; display: flex; align-items: center; justify-content: center"><svg width="42" height="42" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="13" fill="#B07A4A" stroke="#140B33" stroke-width="2.5"/><circle cx="10" cy="11" r="5" fill="#B07A4A" stroke="#140B33" stroke-width="2.5"/><circle cx="30" cy="11" r="5" fill="#B07A4A" stroke="#140B33" stroke-width="2.5"/></svg></div>
+<div style="width: 64px; height: 64px; background: #ECE6F7; border: 4px dashed #B7A8E0; border-radius: 16px"></div>
+<div style="width: 64px; height: 64px; background: #ECE6F7; border: 4px dashed #B7A8E0; border-radius: 16px"></div>
+</div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -485,6 +485,13 @@ Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikala
 # Altıncı tur – Kış Mix etkinliği ve büyüme özellikleri – G17'den sonra, sırayla, onay beklemeden; G19'da dur
 Hedef: ~20 Aralık civarı yayında ve etkinlik açık. Önce TASARIM.md'ye "Etkinlikler" ve "Büyüme" bölümlerini yaz.
 
+## G17a – Arayüzü tasarım kitine göre yenile (altıncı turun ilk işi)
+- `docs/ARAYUZ.md` kurallarını ve `docs/arayuz/*.png` referans görüntülerini oku. Mevcut arayüzü (HUD, hedefler, menü, çanta, mix paneli, keşif kartı, bildirimler, dünya içi istemler) bu görüntülere birebir benzeyecek şekilde yeniden kur. Ortak parçaları tek bir modülde topla (`src/client/UiKit.luau`: kart, düğme + basılabilir gölge + basma animasyonu, hap gösterge, ilerleme çubuğu, ikon kutusu, panel açılış animasyonu); bütün ekranlar bunu kullansın.
+- Tasarımı olan kış ekranlarını (KisHUD, KarDedeHediye, KardanKanka) G18 görevlerinde yine bu kite göre yap.
+- Tasarımı olmayan ekranları (butik, karakter, defter, ayarlar, kilit, seviye atlama, günlük hediye) aynı dille güncelle.
+- Telefon kontrolü: Studio'da 3 cihaz görünümünde (küçük telefon, büyük telefon, tablet) ekran görüntüsü alınamıyorsa en azından yerleşim mantığını saf fonksiyonla test et: güvenli bölgelerde etkileşimli öğe yok, hiçbir düğme 44 px'ten küçük değil (ölçeklenmiş hâlde).
+- Bitince harita-testci yerine ayrıca bir "arayüz denetimi" yap: kontrast (metin/zemin ≥4.5:1, renkler ARAYUZ.md'den), dokunma hedefleri, güvenli bölgeler. Sonucu `docs/ARAYUZ_RAPORU.md`'ye yaz.
+
 ## G18a – Etkinlik altyapısı
 - `src/shared/Events.luau` (saf, testli): etkinlik tanımı `{id, startUtc, endUtc, ...}`; sunucu saatine göre aktif mi? Kış Mix: 2026-12-19 00:00 UTC – 2027-01-07 00:00 UTC (Config'den değişebilir). Studio'da test için `Config.ForceEvent` niteliği.
 - Etkinlik kapanınca etkinliğe özel her şey (kar, ağaç, kar tanesi, kartopu, ödül yolu) kendiliğinden kalkar; keşifler ve kazanılan ödüller kalır. Geri sayım GERÇEK bitiş tarihini gösterir.
