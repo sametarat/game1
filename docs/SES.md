@@ -27,7 +27,7 @@ Hedef: Gözü kapalı oynayan bir çocuk bile ne olduğunu sesten anlasın ve he
 | `mix.tick` | 3-2-1 geri sayım | tik-tak, giderek tizleşen | 0,2 sn | SFX | 0.6 | clock tick single cartoon | (geçici) |
 | `mix.riser` | Sinematik kamera başlar | yükselen gerilim | 1,5–3 sn | SFX | 0.5 | cartoon riser tension build up short |  |
 | `mix.drumroll` | Siluet görünür | davul trampeti | 0,6 sn | SFX | 0.6 | drum roll short snare |  |
-| `mix.explode` | Kazan patlar | yumuşak "puf" + konfeti | 0,8 sn | SFX | 0.6 | magic poof puff confetti pop | (geçici) |
+| `mix.explode` | Kazan patlar | yumuşak "puf" + konfeti | 0,8 sn | SFX | 0.25 | magic poof puff confetti pop | (geçici) |
 | `rarity.Common` | Common açılış | kısa tatlı çan | 0,6 sn | SFX | 0.7 | single bell ding cute | (geçici) |
 | `rarity.Rare` | Rare açılış | parıltılı arpej | 1,2 sn | SFX | 0.75 | sparkle arpeggio magic win | (geçici) |
 | `rarity.Epic` | Epic açılış (başkalarına da kısık duyulur) | büyük fanfar | 2,5 sn | SFX | 0.8 | fanfare short orchestral win kids | (geçici) |
