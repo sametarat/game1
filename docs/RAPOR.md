@@ -373,3 +373,15 @@ Tek commit'te. Push yapılmadı. Testler 190/190 (15 yeni gizli nokta testi ve t
 - **Henüz yok:**
   - Düşük grafik kalitesinde parçacıkları azaltma: 7d maddesinde gelecek.
   - Pet'in elemente bakıp zıplaması: kanca hazır, pet büyümesi gelince bağlanacak.
+
+## Yayın öncesi 7 madde (2026-12-05)
+Her madde ayrı commit'te. Push yapılmadı.
+
+### 1. Mix paneli sonuç gösterisini kapatmıyor
+- **Sorun:** Karıştırma bitince oyuncu hâlâ Mix Bilgisayarı'nın yanında duruyor. Panel hemen yeniden açılıp sonuç kartını ve "… ilk kez keşfetti!" duyurusunu kapatıyordu.
+- **Çözüm:** `Shared.PanelGate`.
+  - Gösteri sürerken panel kapalı kalıyor: karıştırma, açılış, sonuç kartı, duyuru ve yumurta uçuşu.
+  - Gösteri, kart ve duyuru ekrandan 0,5 sn boyunca kalkınca bitmiş sayılıyor. Takılı kalırsa en geç 30 sn sonra kendiliğinden bitiyor.
+  - Gösteriden sonra panel kendiliğinden açılmıyor. Oyuncu "Karıştır" prompt'una basınca ya da uzaklaşıp yeniden gelince açılıyor.
+  - Gösteri sırasında prompt'a basmak paneli açmıyor.
+- **Testler:** 5 yeni test (`tests/panelgate.spec.luau`).

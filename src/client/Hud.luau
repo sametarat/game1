@@ -20,6 +20,7 @@ local Tutorial = require(ReplicatedStorage.Shared.Tutorial)
 local FlyTarget = require(ReplicatedStorage.Shared.FlyTarget)
 local Reveal = require(ReplicatedStorage.Shared.Reveal)
 local SecretSpots = require(ReplicatedStorage.Shared.SecretSpots)
+local PanelGate = require(ReplicatedStorage.Shared.PanelGate)
 local Sfx = require(script.Parent.Sfx)
 local L = require(script.Parent.L)
 local Ui = require(script.Parent.Ui)
@@ -54,6 +55,7 @@ function Hud.create(callbacks: Callbacks)
 	local brewEndsAt = 0
 	local openPanel: Frame? = nil
 	local nearCauldron = false
+	local panelGate = PanelGate.new() -- keeps the mix panel shut during and after a mix show
 	local holdCoins = false -- true during the reveal so coins can "fly" into the counter
 	local shownCoins = 0
 
@@ -668,7 +670,7 @@ function Hud.create(callbacks: Callbacks)
 	------------------------------------------------------------------ rendering
 	local function renderCauldronPanel()
 		local brewing = state ~= nil and state.isBrewing
-		cauldronPanel.Visible = nearCauldron and not brewing and openPanel == nil
+		cauldronPanel.Visible = PanelGate.canOpen(panelGate, nearCauldron) and not brewing and openPanel == nil
 		local inventory = if state then state.inventory else {}
 		for index, box in { boxA, boxB } do
 			local id = inventory[selected[index] or 0]
@@ -1115,6 +1117,7 @@ function Hud.create(callbacks: Callbacks)
 			return
 		end
 		nearCauldron = near
+		PanelGate.setNear(panelGate, near)
 		-- Arriving with nothing picked: pre-select a good pair (a new recipe if the bag has one).
 		if near and state and #selected < 2 and not state.isBrewing then
 			local pair = Tutorial.suggestPair(state.inventory, state.guidePartners)
@@ -1124,6 +1127,22 @@ function Hud.create(callbacks: Callbacks)
 		end
 		renderSlots()
 		renderStatus()
+	end
+
+	-- The mix show started (BrewStarted): the panel stays shut until it is over.
+	function hud.beginShow()
+		PanelGate.mixStarted(panelGate, os.clock())
+	end
+
+	-- The show's result (card, egg flight) is out; the show ends once the screen is quiet.
+	function hud.resultShown()
+		PanelGate.resultShown(panelGate)
+	end
+
+	-- The player pressed the Mix prompt.
+	function hud.promptMix()
+		PanelGate.prompt(panelGate)
+		hud.setNearCauldron(true)
 	end
 
 	function hud.isNearCauldron(): boolean
@@ -1716,8 +1735,9 @@ function Hud.create(callbacks: Callbacks)
 
 	-- Brew progress bar and countdown (display only; the server decides when it is done).
 	RunService.Heartbeat:Connect(function()
+		PanelGate.update(panelGate, os.clock(), resultFrame.Visible or announcing)
 		local brewing = state ~= nil and state.isBrewing
-		cauldronPanel.Visible = nearCauldron and not brewing and openPanel == nil
+		cauldronPanel.Visible = PanelGate.canOpen(panelGate, nearCauldron) and not brewing and openPanel == nil
 		brewBar.Visible = brewing
 		if brewing then
 			local total = Config.BREW_SECONDS

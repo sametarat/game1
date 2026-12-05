@@ -101,6 +101,7 @@ remote(R.BrewStarted).OnClientEvent:Connect(function(info: any)
 	end
 	local seconds = if type(info.seconds) == "number" then info.seconds else Config.BREW_SECONDS
 	Sfx.duckFor(seconds + 1) -- ambience softens for the whole mixing show
+	hud.beginShow() -- the mix panel stays shut until the show is over
 	showId += 1
 	local myShow = showId
 	hud.holdCoins(true)
@@ -168,11 +169,13 @@ end
 remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 	if type(outcome) == "table" and type(outcome.egg) == "table" and typeof(outcome.egg.position) == "Vector3" then
 		showId += 1
+		hud.resultShown()
 		eggFlies(outcome.egg)
 		return
 	end
 	if type(outcome) ~= "table" or type(outcome.resultId) ~= "string" then
 		hud.holdCoins(false)
+		hud.resultShown()
 		return
 	end
 	showId += 1
@@ -248,6 +251,7 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 			end
 		end
 		hud.showResult(outcome)
+		hud.resultShown()
 		if skipped then
 			hud.skipCard()
 		end
@@ -399,7 +403,7 @@ Prompts.start({
 	onShopOpen = hud.openShop,
 	onMixOpen = function()
 		Sfx.play("ui.open")
-		hud.setNearCauldron(true)
+		hud.promptMix()
 	end,
 	onShopClose = hud.closeShop,
 })
