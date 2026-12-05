@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local DiscoveryFeed = require(ReplicatedStorage.Shared.DiscoveryFeed)
+local TextFilter = require(script.Parent.TextFilter)
 
 local Billboard = {}
 
@@ -30,13 +31,13 @@ function Billboard.addDiscovery(player: Player, resultId: string)
 	if not info or resultId == Catalog.GLOOP then
 		return
 	end
-	DiscoveryFeed.add(feed, "discovery", player.UserId, player.DisplayName, resultId, info.rarity)
+	DiscoveryFeed.add(feed, "discovery", player.UserId, TextFilter.playerName(player), resultId, info.rarity)
 	publish()
 end
 
 -- A mystery egg is out there: shows "??? ... <player> is searching!" (result kept secret).
 function Billboard.addHunt(player: Player, rarity: string)
-	DiscoveryFeed.add(feed, "hunt", player.UserId, player.DisplayName, nil, rarity)
+	DiscoveryFeed.add(feed, "hunt", player.UserId, TextFilter.playerName(player), nil, rarity)
 	publish()
 end
 

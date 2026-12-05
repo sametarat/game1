@@ -236,3 +236,11 @@ Takas, iki kişilik tarifler, reklamlar, şansa dayalı ürünler, tüm sunucula
 - **Billboard:** En son 3 keşif ve ilk 3 kâşif gösterilir; yazılar doğma noktasından okunacak büyüklüktedir.
 - **Streaming:** `Workspace.StreamingEnabled` kapalı. Harita küçük ve yumurta gibi uzaktaki nesneler her zaman istemcide olmalı.
 - **Test place:** `IsTestPlace` işaretli derleme ayrı bir DataStore (`PlayerData_test`) kullanır.
+
+## İçerik güvenliği (M1 / Ö0)
+- **Yasaklı kelimeler:** `Shared.ContentPolicy` İngilizce ve Türkçe yasaklı kelime listesini tutar: şiddet, korku, alkol/tütün/uyuşturucu, kumar, yetişkin içerik, hakaret.
+  - `tests/content.spec.luau` bütün oyun metinlerini (her dilde) ve eşya ID'lerini bu listeye karşı tarar. Yasaklı bir isim eklenince test kırmızı olur.
+  - Kelimeler bütün olarak eşleşir: "Glass" ya da "Kanatlı" yanlışlıkla takılmaz.
+- **Oyuncu metni:** Başka oyunculara gösterilen her oyuncu metni `TextFilter` üzerinden geçer (TextService `FilterStringAsync` → `GetNonChatStringForBroadcastAsync`). Bugün bu sadece görünen ad: duyuru, billboard, yumurta etiketi.
+  - Filtre çalışmazsa güvenli tarafta kalır: süzülmemiş metin yerine "Alchemist" gösterilir.
+  - Bir test, sunucuda `TextFilter` dışında `DisplayName` ya da `player.Name` okunmadığını kontrol eder.

@@ -16,6 +16,7 @@ local Analytics = require(script.Parent.Analytics)
 local Billboard = require(script.Parent.Billboard)
 local EggHunt = require(script.Parent.EggHunt)
 local EggService = require(script.Parent.EggService)
+local TextFilter = require(script.Parent.TextFilter)
 local DataService = require(script.Parent.DataService)
 local EquipVisuals = require(script.Parent.EquipVisuals)
 local MovementCheck = require(script.Parent.MovementCheck)
@@ -257,7 +258,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 		-- Clients format the text in their own language.
 		remotes.Announcement:FireAllClients({
 			kind = "discovery",
-			player = player.DisplayName,
+			player = TextFilter.playerName(player),
 			resultId = outcome.resultId,
 		})
 		Billboard.addDiscovery(player, outcome.resultId)
@@ -307,7 +308,7 @@ local function grantEgg(player: Player, data: Data, position: Vector3?)
 	if outcome.isNewDiscovery then
 		remotes.Announcement:FireAllClients({
 			kind = "discovery",
-			player = player.DisplayName,
+			player = TextFilter.playerName(player),
 			resultId = outcome.resultId,
 		})
 		Billboard.addDiscovery(player, outcome.resultId)

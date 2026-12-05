@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EggHunt = require(script.Parent.EggHunt)
+local TextFilter = require(script.Parent.TextFilter)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
 
@@ -49,7 +50,7 @@ function EggService.place(player: Player, egg: EggHunt.PendingEgg, rarity: strin
 	part.CanTouch = false
 	part.CastShadow = false
 	part:SetAttribute("OwnerId", player.UserId)
-	part:SetAttribute("OwnerName", player.DisplayName)
+	part:SetAttribute("OwnerName", TextFilter.playerName(player))
 	part:SetAttribute("Rarity", rarity)
 	part:SetAttribute("Hits", 0)
 	part:SetAttribute("SpotKey", EggHunt.spotKey(egg.zone, egg.spot))
