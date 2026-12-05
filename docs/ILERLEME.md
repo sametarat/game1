@@ -820,3 +820,13 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
   5. Kapak 3 için önce `ForceEvent = "WinterMix"` niteliğini ver.
 - Studio penceresini çekim boyutuna yakın tut: ikonlar için kare, kapaklar için 16:9. Logo, yazı ve konturu planlayıcı ekleyecek.
 
+### G18a – Etkinlik altyapısı
+- `Shared.Events`, `Server.EventService` ve `Client.EventsClient` hazır. Kış Mix tarihleri: 19 Aralık 2026 – 7 Ocak 2027 (UTC).
+
+### G18b – Kış görünümü
+- Karlı zemin, kar kapakları, 3 kardan adam ve ışık zincirleri sunucuda; kar yağışı, kutup ışığı ve kış gökyüzü istemcide. Hepsi sadece etkinlik açıkken var.
+- **Studio'da dene:** workspace'e `ForceEvent = "WinterMix"` niteliğini ekle. Kontrol et:
+  - Kar, telefonda göz yormuyor mu?
+  - Işık zincirleri tentelerin dış kenarında mı?
+  - Ağaç kapakları ağaçların tepesine oturuyor mu? Studio ağaç modelleri gelince yeniden bak.
+

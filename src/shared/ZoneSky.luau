@@ -40,7 +40,21 @@ ZoneSky.Themes = {
 		cloudColor = { 255, 255, 255 },
 		clockTime = 14,
 	},
+	-- Winter Mix (G18b): the plaza becomes a pink-purple winter evening. Still inside the G8
+	-- limits (the sun stays up); only used while the event is on (ZoneSky.withWinter).
+	WinterPlaza = {
+		atmosphereColor = { 226, 196, 246 },
+		atmosphereDecay = { 170, 120, 220 },
+		density = 0.3,
+		haze = 1.6,
+		tint = { 250, 240, 255 },
+		saturation = 0.1,
+		cloudCover = 0.6,
+		cloudColor = { 255, 236, 250 },
+		clockTime = 17.2,
+	},
 } :: { [string]: Theme }
+ZoneSky.WINTER = "WinterPlaza"
 -- Every zone's own theme comes from its zone file (Shared.Zones).
 for _, zone in Zones.list do
 	ZoneSky.Themes[zone.id] = zone.sky :: any
@@ -75,6 +89,17 @@ function ZoneSky.weightsAt(x: number, z: number): { [string]: number }
 		weights[ZoneSky.PLAZA] = 1 - zoneTotal
 	end
 	return weights
+end
+
+-- During Winter Mix the plaza's share of the weights uses the winter theme instead.
+function ZoneSky.withWinter(weights: { [string]: number }, winter: boolean): { [string]: number }
+	if not winter or not weights[ZoneSky.PLAZA] then
+		return weights
+	end
+	local out = table.clone(weights)
+	out[ZoneSky.WINTER] = out[ZoneSky.PLAZA]
+	out[ZoneSky.PLAZA] = nil
+	return out
 end
 
 -- Blends the themes by weight (colours and numbers mix linearly).

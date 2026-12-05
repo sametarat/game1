@@ -36,6 +36,7 @@ local Sfx = require(script.Sfx)
 local SoundMixer = require(ReplicatedStorage.Shared.SoundMixer)
 local Ui = require(script.Ui)
 local SkyController = require(script.SkyController)
+local WinterView = require(script.WinterView)
 
 local player = Players.LocalPlayer
 local remotesFolder = ReplicatedStorage:WaitForChild("Remotes")
@@ -73,6 +74,7 @@ local function setReduceEffects(on: boolean)
 	ZoneGatesView.setReduced(on)
 	Effects.setReduced(on)
 	CosmeticLod.setReduceEffects(on)
+	WinterView.setReduceEffects(on)
 end
 
 local hud
@@ -606,7 +608,8 @@ do
 	end
 end
 IngredientBob.start(world:WaitForChild("IngredientSpawns"))
-SkyController.start(Cinematic.isPlaying, Sfx.setAmbience)
+SkyController.start(Cinematic.isPlaying, Sfx.setAmbience, WinterView.isWinter)
+WinterView.start() -- Winter Mix snow and aurora (G18b), only while the event is on
 EggHunt.start(world, function()
 	remote(R.BreakEgg):FireServer()
 end)

@@ -633,7 +633,11 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
 - **Kod:** `Server.EventService` her başlangıç/bitişte (en geç dakikada bir) `Event_<id>` ve `EventEnds_<id>` niteliklerini yazar ve `MixWorld.Events.<id>` klasörünü kurar ya da siler. İstemcide `Client.EventsClient.watch(id, fn)` var. Tarihler `Config.EventDates`'te. `ForceEvent` (Config ya da workspace niteliği) sadece Studio'da işler; test, yayında boş kaldığını doğrular.
 - **Kapanış:** Etkinlik bitince ona özel her şey kendiliğinden kalkar: kar, ağaç, Kar Dede, kar yığınları, ödül yolu. Kazanılan keşifler, ödüller ve kozmetikler kalır. Geri sayım gerçek bitiş zamanını gösterir; sahte aciliyet yok.
 - **Kış Mix:** 2026-12-19 00:00 UTC ile 2027-01-07 00:00 UTC arası.
-  - **Görünüm:** kar yağışı ve karlı ada.
+  - **Görünüm (G18b):** Sayılar `Shared.WinterLook` içinde, testli.
+    - **Sunucu (`Server.WinterDecor`, etkinlik klasörüne):** Ada ve adacıkların çimi kara döner; etkinlik bitince geri gelir. Market ve butik çatılarına, kenar ağaçlarına kar kapağı. Kazanın çaprazlarında, ona bakan 3 küçük kardan adam (yollardan ve diğer nesnelerden uzak). Tentelerde ışık zinciri: tek Beam, parça değil.
+    - **İstemci (`Client.WinterView`):** Kameranın üstünde hafif kar yağıyor. Masaüstünde 60, telefonda 30, "Efektleri azalt" açıkken 12 tanecik/sn. Yükseklerde soluk kutup ışığı şeritleri var.
+    - **Gökyüzü:** Meydan teması pembe-mor kış akşamına dönüyor (`ZoneSky.WinterPlaza`, saat 17.2, G8 sınırları içinde). Bölge temaları değişmiyor.
+    - **Bütçe:** en fazla 45 parça; neon parça yok.
   - **Meydan:** dev Yılbaşı Ağacı (topluluk hedefi: kar taneleri süs olur) ve Kar Dede (günlük hediye, hediye ver şovu; kartopları onu büyütür).
   - **İçerik:** Kar Tanesi malzemesi ve 4 kış tarifi. Gizli Havuç + Kömür = Kardan Kanka.
   - **Kartopu:** hasarsız. Ayarlardan "bana atılmasın" seçilebilir.

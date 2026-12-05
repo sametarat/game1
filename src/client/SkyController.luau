@@ -41,7 +41,12 @@ end
 
 -- `isCinematic` tells whether the cinematic camera is running (then the plaza theme is used).
 -- `onWeights` gets the blend weights too (zone ambience sounds crossfade with the sky).
-function SkyController.start(isCinematic: () -> boolean, onWeights: ((weights: { [string]: number }) -> ())?)
+-- `isWinter` (G18b) swaps the plaza theme for the winter evening while Winter Mix is on.
+function SkyController.start(
+	isCinematic: () -> boolean,
+	onWeights: ((weights: { [string]: number }) -> ())?,
+	isWinter: (() -> boolean)?
+)
 	local terrain = workspace:FindFirstChildOfClass("Terrain")
 	local clouds: Clouds? = nil
 	if terrain then
@@ -55,6 +60,7 @@ function SkyController.start(isCinematic: () -> boolean, onWeights: ((weights: {
 		clouds = found
 	end
 	local applied: { [string]: number }? = nil
+	local appliedWinter = false
 	task.spawn(function()
 		while true do
 			local weights: { [string]: number }
@@ -65,9 +71,11 @@ function SkyController.start(isCinematic: () -> boolean, onWeights: ((weights: {
 			else
 				weights = ZoneSky.weightsAt(rootPart.Position.X, rootPart.Position.Z)
 			end
-			if ZoneSky.changed(applied, weights) then
+			local winter = isWinter ~= nil and isWinter()
+			if ZoneSky.changed(applied, weights) or winter ~= appliedWinter then
 				applied = weights
-				apply(ZoneSky.blend(weights), clouds)
+				appliedWinter = winter
+				apply(ZoneSky.blend(ZoneSky.withWinter(weights, winter)), clouds)
 				if onWeights then
 					onWeights(weights)
 				end
