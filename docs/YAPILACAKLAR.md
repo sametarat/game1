@@ -705,6 +705,20 @@ Malzeme dükkânına (Oyuncak Pazarı / büyücü pazarı) canlılık: bir **dü
 - **Etkileşim:** Çocuklara dokununca kısa bir dans hareketi ve bir nota patlaması; 10 sn bekleme.
 - Parça bütçesi: NPC başına R15 standart; notalar parçacık, ekstra parça yok. harita-testci: NPC'ler yolu ve tezgâhı kapatmıyor, mobil kadrajda tezgâh görünüyor.
 
+## G18q – Mega Mikser: kazanın yerine (kullanıcı onayladı: "A")
+- Meydanın ortasındaki cadı kazanı yerine **Mega Mikser** geliyor: `ReplicatedStorage.Assets.Models.MegaMixer` (planlayıcı üretti, place sürüm 11). Model 7 parça: `base_geom`, `jar_geom`, `liquid_geom`, `lid_geom`, `blade_geom`, `buttons_geom`, `dial_geom`. Yaklaşık 9,6 × 16 × 9,9 stud.
+- **Görünüm:** Hazne (`jar_geom`) Glass malzemesi, Transparency 0.45. Sıvı (`liquid_geom`) Neon değil SmoothPlastic, rengi karıştırılan iki malzemenin renklerinin karışımı (Catalog renkleri). Düğmeler hafif parlar (PointLight ≤ 1).
+- **Gösteri (sinematik akış aynı, sadece görsel değişir):** malzemeler haznenin üstünden içeri düşer → kapak kapanır → bıçak döner (istemcide CFrame, hızlanarak), sıvı girdap gibi döner ve rengi iki malzeme renginden sonuç rengine geçer → kadran döner, düğmeler sırayla yanar (geri sayım tikleriyle eş zamanlı) → kapak fırlar, sonuç haznenin içinden yukarı fırlayıp kameraya doğru gelir. Sesler aynı zincir; `mix.bubble` yerine stüdyo kaydı bir "blender whirr" adayı planlayıcıdan gelecek.
+- Mix Bilgisayarı'nın boruları mikserin tabanına bağlansın. Kazan modeli ve kazan parçaları kaldırılır; yer tutucu olarak eski kazan kalmasın (model yoksa basit parçalı bir mikser yer tutucusu).
+- **Metinler:** "Kazan" geçen bütün oyuncu metinleri "Mikser" olur (TR), "Cauldron" → "Mixer" (EN). Kazan geliştirmeleri → "Mikser geliştirmeleri". İkon `Assets.Icons.cauldron` şimdilik kalır; planlayıcı mikser ikonu üretecek.
+- Çarpışma: model çarpışması kapalı, etrafında görünmez silindir çarpışma (yarıçap 5). harita-testci: mikser kadrajı, billboard görünürlüğü, sinematik kamera.
+
+## G18r – Harita nesnelerinin modelleri (planlayıcı üretiyor)
+Planlayıcı Studio'da şu modelleri `Assets.Models`'e koyacak; geldikçe parçalı binaların yerine geçir, gelmeyenler için eski parçalar kalsın:
+`ShopStall` (dükkân binası), `MixComputer`, `BoutiqueShop`, `BillboardFrame`, `GateSlimeLab`, `GateOcean`, `GateVolcano`, `GiftBoxBig`, `SleighStop`, `WinterTree`, `KarDede`, `Reindeer`, `Sleigh`, `KardanKanka`, süsler: `Lantern`, `Barrel`, `Bench`, `FlowerPot`, `CoralTree`, `SlimeMushroom`, `LavaRock`.
+- Her model için: pivot tabanda, ön yüz −Z; ölçek MapLayout ölçüsüne göre (model kendi boyuyla gelir, `Fit` ile sığdır). Görünmez kutu çarpışmaları; model parçalarında CanCollide/CanQuery kapalı, CastShadow sadece büyük olanlarda.
+- Parça ve üçgen bütçesini harita-testci ile ölç; telefon için toplam üçgen ≤ 250k sahnede.
+
 ## G18h – İnceleme
 - kidemli-inceleyici: etkinlik tarih mantığı (saat dilimi, bitişte temizlik), topluluk ağacı sayacının sömürüsü, kartopu spam/taciz önleme, günlük ödül tekrar alma açığı, politika kontrolü. harita-testci: ağaç ve Kar Dede görüşü kapatıyor mu, kar yığınlarına yol var mı. Motor testi 0 hata.
 
