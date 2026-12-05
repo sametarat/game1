@@ -155,6 +155,21 @@ Bölge görsellerini sadece gerektiği kadar yeniden temala (isim tabelası, bir
 - Roblox'un otomatik çevirisi diğer diller için açık kalabilsin diye metinleri tam cümle olarak tut, parça parça birleştirme yapma.
 - Malzeme seti bölgeye/dile göre DEĞİŞMEZ: herkes aynı 10 malzeme ve 30 tarifi görür (keşif billboard'u ve arkadaşlarla paylaşım ortak kalsın). Bölgeye özel içerik ileride sınırlı süreli etkinlik olarak düşünülecek; şimdi kodlama.
 
+## G10i – Her bölgenin kendi gökyüzü (G11'den önce yap)
+Kullanıcı isteği: Dört bölgenin her biri gökyüzüyle birlikte ortak bir temaya sahip olsun. Bölge sayısı 4 kalır (oyuncular yakın kalsın).
+- Gökyüzü/ışık ayarları istemcide yerel olarak değişir: oyuncu bir bölgeye girdikçe Atmosphere (Color, Decay, Density, Haze), ColorCorrection (TintColor, Saturation), Clouds (Cover, Color) ve gerekiyorsa ClockTime yumuşakça (≈1.5 sn Tween) o bölgenin ayarına geçer. Sert geçiş yok: bölge sınırına yakın yerlerde iki ayar mesafeye göre karışsın, sınırda titreme olmasın (histerezis).
+- Temalar:
+  - Meydan: nötr, açık gündüz (mevcut ayar).
+  - Volkan (kuzey): turuncu-pembe gün batımı, hafif pus, havada yavaş süzülen kıvılcımlar.
+  - Okyanus & Gökkuşağı (doğu): berrak parlak mavi, gökyüzünde uzaktan görünen dev gökkuşağı kemeri, beyaz kabarık bulutlar.
+  - Slime Lab (batı): mor-yeşil alacakaranlık, yıldızlar, yavaş dalgalanan yeşil "slime aurora" şeritleri.
+  - Oyuncak Pazarı (güney): pamuk şeker pembe-şeftali pastel gökyüzü, yuvarlak bulutlar.
+- Bölge, gökyüzünde uzaktan tanınacak bir işaret de taşısın (gökkuşağı kemeri, volkan dumanı, aurora, sıcak hava balonu gibi), böylece meydandan bakan çocuk nereye gideceğini görsün.
+- G8 parlaklık sınırları geçerli; hiçbir tema ekranı patlatmasın, yazılar ve billboard her temada okunsun. Gökyüzü dekorları toplam ≤60 parça; parçacıklar mobilde düşük oranlı.
+- Konumdan bölge ve karışım ağırlığını hesaplayan fonksiyon ve tema değerleri `src/shared` altında saf veri olsun; Lune testi: her bölgenin merkezi kendi temasını verir, meydan nötr, sınırda ağırlıklar toplamı 1.
+- Sinematik kamera (G10f) sırasında meydan teması kullanılır.
+- harita-testci her temada okunabilirliği ve parlaklığı kontrol etsin.
+
 ## G11 → DUR
 - ILERLEME.md'ye G8–G10 özeti ve harita raporunun kısa özetini yaz. DUR ve kullanıcıya özet ver.
 - Not: Malzeme temalarının yenilenmesi (trend öğeler) ve para kazanma kararları kullanıcıdan gelecek; şimdilik dokunma.
