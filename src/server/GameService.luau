@@ -280,6 +280,9 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 		return
 	end
 	remotes.BrewResult:FireClient(player, CraftResult.build(outcome, data.discovered, serverFirsts))
+	if outcome.autoEquipped then
+		applyEquipVisual(player, data) -- the first pet appears beside the player right away
+	end
 	if outcome.isNewDiscovery then
 		-- This server only (MVP: no cross-server announcements).
 		-- Clients format the text in their own language.
@@ -328,6 +331,9 @@ local function grantEgg(player: Player, data: Data, position: Vector3?)
 	local payload: any = CraftResult.build(outcome, data.discovered, serverFirsts)
 	payload.position = position
 	remotes.EggBroken:FireClient(player, payload)
+	if outcome.autoEquipped then
+		applyEquipVisual(player, data)
+	end
 	if outcome.isNewDiscovery then
 		remotes.Announcement:FireAllClients({
 			kind = "discovery",

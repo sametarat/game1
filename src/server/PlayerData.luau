@@ -19,6 +19,9 @@ local SoundCatalog: typeof(require(game.ReplicatedStorage.Shared.SoundCatalog)) 
 local SecretSpots: typeof(require(game.ReplicatedStorage.Shared.SecretSpots)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.SecretSpots)
 	else (require :: any)("../shared/SecretSpots")
+local PetEquip: typeof(require(game.ReplicatedStorage.Shared.PetEquip)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.PetEquip)
+	else (require :: any)("../shared/PetEquip")
 local RecipeBook = if script then require(script.Parent.RecipeBook) else require("./RecipeBook")
 local EggHunt = if script then require(script.Parent.EggHunt) else require("./EggHunt")
 
@@ -68,6 +71,7 @@ export type BrewOutcome = {
 	reward: number,
 	beginnersLuck: boolean, -- first ever brew was upgraded from Gloop to a real recipe
 	egg: PendingEgg?, -- set when the result became a Mystery Egg (nothing granted yet)
+	autoEquipped: boolean?, -- the player's first pet: equipped by itself
 }
 
 function PlayerData.newTemplate(): Data
@@ -324,8 +328,13 @@ function PlayerData.finishBrew(
 		}
 	end
 
+	local hadPet = PetEquip.ownsPet(data.collection)
 	data.collection[resultId] = (data.collection[resultId] or 0) + 1
 	data.stats.totalMixes += 1
+	local autoEquipped = PetEquip.shouldAutoEquip(resultId, hadPet)
+	if autoEquipped then
+		data.equipped = resultId
+	end
 
 	local isNew = false
 	local reward = 0
@@ -347,6 +356,7 @@ function PlayerData.finishBrew(
 		isNewDiscovery = isNew,
 		reward = reward,
 		beginnersLuck = beginnersLuck,
+		autoEquipped = autoEquipped,
 	}
 end
 
@@ -358,7 +368,12 @@ function PlayerData.breakEgg(data: Data): BrewOutcome?
 	end
 	data.pendingEgg = nil
 	local resultId = egg.resultId
+	local hadPet = PetEquip.ownsPet(data.collection)
 	data.collection[resultId] = (data.collection[resultId] or 0) + 1
+	local autoEquipped = PetEquip.shouldAutoEquip(resultId, hadPet)
+	if autoEquipped then
+		data.equipped = resultId
+	end
 	local reward = 0
 	local isNew = not data.discovered[egg.recipeKey]
 	if isNew then
@@ -373,6 +388,7 @@ function PlayerData.breakEgg(data: Data): BrewOutcome?
 		isNewDiscovery = isNew,
 		reward = reward,
 		beginnersLuck = false,
+		autoEquipped = autoEquipped,
 	}
 end
 

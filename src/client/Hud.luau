@@ -21,6 +21,7 @@ local FlyTarget = require(ReplicatedStorage.Shared.FlyTarget)
 local Reveal = require(ReplicatedStorage.Shared.Reveal)
 local SecretSpots = require(ReplicatedStorage.Shared.SecretSpots)
 local PanelGate = require(ReplicatedStorage.Shared.PanelGate)
+local PetEquip = require(ReplicatedStorage.Shared.PetEquip)
 local Sfx = require(script.Parent.Sfx)
 local L = require(script.Parent.L)
 local Ui = require(script.Parent.Ui)
@@ -304,7 +305,7 @@ function Hud.create(callbacks: Callbacks)
 	Ui.corner(bannerLabel, 10)
 	local bannerScale = Ui.make("UIScale", { Parent = bannerLabel })
 	Ui.make("UIStroke", { Thickness = 2, Color = Color3.fromRGB(90, 60, 0), Parent = resultSub })
-	-- "Wear it now!" under the card (Mystery Egg results).
+	-- "Equip" (pets) or "Wear it now!" (Mystery Egg gear) under the card (Shared.PetEquip).
 	local equipNowButton = Ui.button({
 		Size = UDim2.new(0.6, 0, 0, 44),
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -638,8 +639,23 @@ function Hud.create(callbacks: Callbacks)
 		callbacks.onReplayIntro()
 	end)
 
-	local itemsPanel, itemsList = makePanel(L.t("items.title"))
+	local itemsPanel, itemsList, itemsTitle = makePanel(L.t("items.title"))
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = itemsList })
+	-- Two tabs: Pets (first) and Gear.
+	itemsTitle.Size = UDim2.new(1, -330, 0, 40)
+	local itemsKind = "Pet"
+	local itemTabs: { [string]: TextButton } = {}
+	for k, kind in { "Pet", "Gear" } do
+		itemTabs[kind] = Ui.button({
+			Size = UDim2.fromOffset(120, 44),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -60 - (2 - k) * 128, 0, 6),
+			Text = if kind == "Pet" then L.t("items.tabPet") else L.t("items.tabGear"),
+			BackgroundColor3 = Ui.Colors.blue,
+			ZIndex = 5,
+			Parent = itemsPanel,
+		})
+	end
 
 	local bookPanel, bookList, bookTitle = makePanel(L.t("book.title", { found = 0, total = 0, percent = 0 }))
 	Ui.make("UIGridLayout", {
@@ -736,9 +752,15 @@ function Hud.create(callbacks: Callbacks)
 		if not state then
 			return
 		end
+		for kind, tab in itemTabs do
+			tab.BackgroundColor3 = if kind == itemsKind then Ui.Colors.good else Ui.Colors.panelLight
+		end
 		local ids = {}
 		for id in state.collection do
-			table.insert(ids, id)
+			local info = Catalog.Results[id]
+			if info and info.kind == itemsKind then
+				table.insert(ids, id)
+			end
 		end
 		table.sort(ids, function(x, y)
 			return L.result(x) < L.result(y)
@@ -746,7 +768,10 @@ function Hud.create(callbacks: Callbacks)
 		if #ids == 0 then
 			Ui.label({
 				Size = UDim2.new(1, -12, 0, 40),
-				Text = L.t("items.empty"),
+				Text = if next(state.collection) == nil
+					then L.t("items.empty")
+					elseif itemsKind == "Pet" then L.t("items.emptyPet")
+					else L.t("items.emptyGear"),
 				TextColor3 = Ui.Colors.textDim,
 				ZIndex = 5,
 				Parent = itemsList,
@@ -779,7 +804,10 @@ function Hud.create(callbacks: Callbacks)
 				Size = UDim2.fromOffset(120, 40),
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -150, 0.5, 0),
-				Text = if isEquipped then L.t("items.unequip") else L.t("items.equip"),
+				Text = if isEquipped
+					then L.t("items.unequip")
+					elseif PetEquip.isPet(id) then L.t("items.equipPet")
+					else L.t("items.equip"),
 				BackgroundColor3 = if isEquipped then Ui.Colors.panel else Ui.Colors.blue,
 				ZIndex = 5,
 				Parent = row,
@@ -1173,6 +1201,14 @@ function Hud.create(callbacks: Callbacks)
 		end
 	end
 
+	for kind, tab in itemTabs do
+		tab.Activated:Connect(function()
+			Sfx.play("ui.click")
+			itemsKind = kind
+			renderItems()
+		end)
+	end
+
 	itemsButton.Activated:Connect(function()
 		if itemsPanel.Visible then
 			hidePanel(itemsPanel)
@@ -1513,6 +1549,7 @@ function Hud.create(callbacks: Callbacks)
 		reward: number,
 		beginnersLuck: boolean?,
 		equipNow: boolean?,
+		autoEquipped: boolean?,
 		category: string?,
 		isFirstInServer: boolean?,
 	})
@@ -1549,8 +1586,15 @@ function Hud.create(callbacks: Callbacks)
 		bannerLabel.Text = if bannerKey then L.t(bannerKey) else ""
 		bannerLabel.Visible = false
 
-		equipNowId = if outcome.equipNow then outcome.resultId else nil
-		equipNowButton.Visible = outcome.equipNow == true
+		local buttonKey = PetEquip.cardButton(
+			outcome.resultId,
+			outcome.autoEquipped == true,
+			if state then state.equipped else nil,
+			outcome.equipNow == true
+		)
+		equipNowId = if buttonKey then outcome.resultId else nil
+		equipNowButton.Text = if buttonKey then L.t(buttonKey) else ""
+		equipNowButton.Visible = buttonKey ~= nil
 
 		resultScale.Scale = 0
 		resultFrame.Position = RESULT_POSITION
@@ -1581,8 +1625,11 @@ function Hud.create(callbacks: Callbacks)
 			resultTitle.Text = fullTitle
 			local plan = hud.planFor(outcome.resultId, outcome.category, isNew)
 			hud.flyItem(outcome.resultId, plan, centerOf(resultFrame))
-			if outcome.equipNow then
-				-- Mystery Egg: the card waits a while for "Wear it now!".
+			if outcome.autoEquipped then
+				hud.notice(L.t("pet.joined", { name = L.result(outcome.resultId) }))
+			end
+			if buttonKey then
+				-- The card waits a while for the Equip / "Wear it now!" button.
 				task.delay(6, function()
 					if id == revealId then
 						resultFrame.Visible = false

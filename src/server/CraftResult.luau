@@ -24,6 +24,7 @@ export type Payload = {
 	recipeKey: string?,
 	isNewDiscovery: boolean,
 	beginnersLuck: boolean,
+	autoEquipped: boolean, -- the player's first pet, equipped by itself (no Equip button)
 }
 
 -- Recipes someone on this server already discovered (one per server instance).
@@ -50,6 +51,7 @@ function CraftResult.build(
 		isNewDiscovery: boolean,
 		reward: number,
 		beginnersLuck: boolean,
+		autoEquipped: boolean?,
 	},
 	discovered: { [string]: boolean },
 	firsts: ServerFirsts
@@ -68,6 +70,7 @@ function CraftResult.build(
 		recipeKey = outcome.recipeKey,
 		isNewDiscovery = outcome.isNewDiscovery,
 		beginnersLuck = outcome.beginnersLuck,
+		autoEquipped = outcome.autoEquipped == true,
 	}
 end
 

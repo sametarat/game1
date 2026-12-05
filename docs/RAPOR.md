@@ -411,3 +411,13 @@ Her madde ayrı commit'te. Push yapılmadı.
   - Kavisin ortası en az 25 stud yüksekte.
   - Hiçbir geçiş uçlarından daha alçağa inmiyor.
   - Kamera Mix Bilgisayarı'na 12 stud'dan fazla yaklaşmıyor; tek istisna, durağın kendisi daha yakın olan pano çekimi.
+
+### 5. Pet görünmüyordu
+- **Sebep:** Pet sadece kuşanınca görünüyordu ve hiçbir şey otomatik kuşanmıyordu. Plush Shark çantada duruyordu ama kuşanılmamıştı.
+- **İlk pet:** Oyuncunun ilk gerçek pet'i (Gloop sayılmaz) keşfedilince kendiliğinden kuşanılıyor. Yumurtadan çıkan pet de buna dahil. Kartın altında "🐾 {ad} artık seninle!" notu çıkıyor.
+- **Sonraki pet'ler:** Sonuç kartında "🐾 Yanıma al / Equip" butonu var. Kart bu buton için 6 sn bekliyor. Pet zaten kuşanılıysa buton çıkmıyor. Yumurtadan çıkan eşyalarda eski "Hemen giy!" butonu kaldı.
+- **Items paneli:** "🐾 Pet'ler" ve "🎒 Eşyalar" sekmeleri var. Pet'ler önce geliyor. Pet satırındaki buton "Yanıma al".
+- **Takip:** Pet artık karaktere yapıştırılmış değil. Omzun yanında, biraz arkada süzülüp oyuncuyu takip ediyor, koşunca ya da dönünce hafifçe geride kalıyor. Bunu her karede çalışan bir betik değil, fizik kısıtları (AlignPosition ve AlignOrientation) yapıyor. Pet'in fiziğini oyuncunun kendi cihazı hesaplıyor.
+- **Kayıt:** Kuşanılan pet kayıtta tutuluyor ve yeniden doğunca geri geliyor (`data.equipped`, karakter eklenince yeniden takılıyor).
+- **Testler:** 5 yeni test (`tests/petequip.spec.luau`).
+- **Studio'da bakılmalı:** Pet'in takip mesafesi ve hızı; telefonda karakter zıplarken titreme olup olmadığı.
