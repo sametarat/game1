@@ -1,18 +1,48 @@
 # Motor içi harita testi raporu (G10l)
 
-- **Tarih:** 2026-12-05
-- **Sonuç:** **ATLANDI.** `~/.config/oyun1/roblox.env` dosyası var ve API anahtarı dolu. Ancak `ROBLOX_UNIVERSE_ID` ve `ROBLOX_TEST_PLACE_ID` henüz sayı değil, yer tutucu metin. Script bu durumda hiçbir şey yayınlamadan 0 ile çıkıyor.
+- **Tarih:** 2026-12-05 17:35
+- **Test place sürümü:** 5
+- **Görev durumu:** COMPLETE
+- **Sonuç:** BAŞARILI
 
-ID'ler doldurulunca `scripts/engine-test.sh` bu dosyanın üzerine gerçek sonuçları yazacak (kurulum: README → "Motor içi harita testi").
+`scripts/engine-test.sh` üretir; elle düzenleme.
 
-## Çalışacak kontroller (`tests/engine/map_test.luau`)
-- **Yol bulma:**
-  - Doğma noktasından 23 malzeme noktasına, 20 yumurta saklanma noktasına, dükkân tezgâhına ve Mix Bilgisayarı'na yol var mı?
-  - Yürüme süresi ≤ 15 sn mi?
-  - Butik/ayna henüz yok, bu hedef atlanıyor.
-- **Görüş:** Doğma noktası → kazan; sinematik kamera → kazan üstündeki sonuç; sinematik kamera → billboard.
-- **Düşme/sıkışma:** Malzeme ve saklanma noktalarının altında 10 stud içinde zemin var mı, noktada çarpışan bir obje var mı?
-- **Denetim:**
-  - Toplam parça < 800, ışıklar ≤ 2, parçacık LightEmission ≤ 0,5, Neon parça ≤ 20.
-  - Bloom, Atmosphere ve Lighting G8 sınırlarında mı?
-- **Ada sınırı:** 72 yönde kenara yürüyen bot çite takılıyor mu, zıplayarak çit aşılabiliyor mu?
+| Kontrol | Sonuç | Ayrıntı |
+|---|---|---|
+| Yol bulma: doğma noktasından 47 hedefe yol var ve ≤15 sn | ✅ | en uzak: yumurta Volcano #3 9.8 sn |
+| Yol bulma: butik/ayna | ✅ | haritada butik/ayna yok (henüz yapılmadı), atlandı |
+| Görüş: doğma noktasından kazan görünüyor | ✅ |  |
+| Görüş: sinematik kameradan kazan üstündeki sonuç | ✅ |  |
+| Görüş: sinematik kameradan billboard | ✅ |  |
+| Düşme: her malzeme ve saklanma noktasının altında 10 stud içinde zemin var | ✅ |  |
+| Sıkışma: hiçbir nokta bir objenin içinde değil | ✅ |  |
+| Denetim: toplam parça < 800 | ✅ | 403 parça (malzeme modelleri hariç; onlar oyunda World ile gelir) |
+| Denetim: ışıklar Brightness ≤ 2 | ✅ |  |
+| Denetim: parçacık LightEmission ≤ 0.5 | ✅ |  |
+| Denetim: Neon parça sayısı (sadece küçük vurgular) | ✅ | 19 Neon parça |
+| Denetim: Bloom G8 sınırında (Intensity ≤ 0.3, Threshold ≥ 2) | ✅ | Intensity 0.30 Threshold 2.00 Size 18 |
+| Denetim: Atmosphere okunabilir (Density ≤ 0.4) | ✅ | Density 0.25 Haze 1.20 |
+| Denetim: Lighting.Brightness ≤ 2.5, ExposureCompensation ≤ 0 | ✅ | Brightness 2.20 Exposure -0.15 |
+| Ada sınırı: kenara yürüyen bot çite takılıyor (72 yön) | ✅ |  |
+| Ada sınırı: zıplayarak çit aşılamıyor | ✅ |  |
+
+## Log
+
+```
+[OK] Yol bulma: doğma noktasından 47 hedefe yol var ve ≤15 sn en uzak: yumurta Volcano #3 9.8 sn
+[OK] Yol bulma: butik/ayna haritada butik/ayna yok (henüz yapılmadı), atlandı
+[OK] Görüş: doğma noktasından kazan görünüyor 
+[OK] Görüş: sinematik kameradan kazan üstündeki sonuç 
+[OK] Görüş: sinematik kameradan billboard 
+[OK] Düşme: her malzeme ve saklanma noktasının altında 10 stud içinde zemin var 
+[OK] Sıkışma: hiçbir nokta bir objenin içinde değil 
+[OK] Denetim: toplam parça < 800 403 parça (malzeme modelleri hariç; onlar oyunda World ile gelir)
+[OK] Denetim: ışıklar Brightness ≤ 2 
+[OK] Denetim: parçacık LightEmission ≤ 0.5 
+[OK] Denetim: Neon parça sayısı (sadece küçük vurgular) 19 Neon parça
+[OK] Denetim: Bloom G8 sınırında (Intensity ≤ 0.3, Threshold ≥ 2) Intensity 0.30 Threshold 2.00 Size 18
+[OK] Denetim: Atmosphere okunabilir (Density ≤ 0.4) Density 0.25 Haze 1.20
+[OK] Denetim: Lighting.Brightness ≤ 2.5, ExposureCompensation ≤ 0 Brightness 2.20 Exposure -0.15
+[OK] Ada sınırı: kenara yürüyen bot çite takılıyor (72 yön) 
+[OK] Ada sınırı: zıplayarak çit aşılamıyor 
+```

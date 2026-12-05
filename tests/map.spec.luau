@@ -250,4 +250,14 @@ return T.describe("Map layout", function()
 			end
 		end
 	end)
+	T.it("a walking agent (radius 2) fits between the shop's door wall and its counter", function()
+		local frontWallInner = 1 -- the door wall is 1 stud thick, flush with the front edge
+		local counterFront = MapLayout.SHOP_COUNTER_INSET - MapLayout.SHOP_COUNTER_DEPTH / 2
+		T.expectTrue(counterFront - frontWallInner >= 4, "gap " .. (counterFront - frontWallInner))
+		-- The shopkeeper stands behind the counter, inside the back wall.
+		local counterBack = MapLayout.SHOP_COUNTER_INSET + MapLayout.SHOP_COUNTER_DEPTH / 2
+		T.expectTrue(MapLayout.SHOPKEEPER_INSET > counterBack)
+		T.expectTrue(MapLayout.SHOPKEEPER_INSET < MapLayout.SHOP_SIZE[2] - 1)
+		T.expectTrue(MapLayout.SHOP_DOOR_WIDTH >= 6, "the door fits a radius-2 agent with room")
+	end)
 end)

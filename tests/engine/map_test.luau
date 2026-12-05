@@ -56,6 +56,25 @@ do
 	-- Stand in front of the shop counter (on the door side) and the Mix Computer.
 	local shop = built.shopPosition
 	local toPlaza = Vector3.new(-shop.X, 0, -shop.Z).Unit
+	-- Where a broken path stops: just outside the door, just inside it, then the counter.
+	local doorOut = MapLayout.SHOP_COUNTER_INSET + 3
+	local doorIn = MapLayout.SHOP_COUNTER_INSET - 2.5
+	table.insert(
+		targets,
+		{
+			name = "dükkân kapısı önü",
+			pos = Vector3.new(shop.X, floorY + 3, shop.Z) + toPlaza * doorOut,
+			ground = false,
+		}
+	)
+	table.insert(
+		targets,
+		{
+			name = "dükkân kapısı içi",
+			pos = Vector3.new(shop.X, floorY + 3, shop.Z) + toPlaza * doorIn,
+			ground = false,
+		}
+	)
 	table.insert(
 		targets,
 		{ name = "dükkân tezgâhı", pos = Vector3.new(shop.X, floorY + 3, shop.Z) + toPlaza * 2.5, ground = false }
@@ -177,7 +196,8 @@ check("Denetim: Neon parça sayısı (sadece küçük vurgular)", neon <= 20, ne
 local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
 check(
 	"Denetim: Bloom G8 sınırında (Intensity ≤ 0.3, Threshold ≥ 2)",
-	bloom ~= nil and bloom.Intensity <= 0.3 and bloom.Threshold >= 2,
+	-- Small tolerance: the properties are float32 (0.3 reads back as 0.30000001).
+	bloom ~= nil and bloom.Intensity <= 0.3 + 1e-4 and bloom.Threshold >= 2 - 1e-4,
 	if bloom
 		then string.format("Intensity %.2f Threshold %.2f Size %d", bloom.Intensity, bloom.Threshold, bloom.Size)
 		else "Bloom yok"

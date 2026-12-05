@@ -70,6 +70,12 @@ end
 -- Shop building in the market (zone-local), door facing the plaza.
 MapLayout.SHOP_LOCAL = { 0, 24 }
 MapLayout.SHOP_SIZE = { 18, 12 } -- width, depth
+-- Counter and shopkeeper, measured inwards from the door wall (local -Z edge). The gap between
+-- the front wall and the counter must fit a walking agent (engine test: radius 2 -> >= 4 studs).
+MapLayout.SHOP_COUNTER_INSET = 6.5 -- counter centre
+MapLayout.SHOP_DOOR_WIDTH = 7 -- wide enough for the pathfinding agent (radius 2) and for crowds
+MapLayout.SHOP_COUNTER_DEPTH = 2
+MapLayout.SHOPKEEPER_INSET = 8.5
 MapLayout.SHOP_DISPLAY_LOCAL = { { -10, 15 }, { 10, 15 } } -- display stands left/right of the door
 
 function MapLayout.getZoneCenter(zoneIndex: number): (number, number)

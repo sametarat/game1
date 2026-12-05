@@ -207,7 +207,7 @@ if not ok then
 	return
 end
 local root = workspace:FindFirstChild("MixWorld")
-local total, shadow, collide, query, touch, unanchored = 0, 0, 0, 0, 0, 0
+local total, shadow, collide, query, touch, unanchored, neon = 0, 0, 0, 0, 0, 0, 0
 local perFolder = {}
 for _, d in root:GetDescendants() do
 	if d:IsA("BasePart") then
@@ -227,6 +227,9 @@ for _, d in root:GetDescendants() do
 		if not d.Anchored then
 			unanchored += 1
 		end
+		if d.Material == roblox.Enum.Material.Neon then
+			neon += 1
+		end
 		local top = d
 		while top.Parent and top.Parent ~= root do
 			top = top.Parent
@@ -236,13 +239,14 @@ for _, d in root:GetDescendants() do
 end
 print(
 	string.format(
-		"parts=%d castShadow=%d canCollide=%d canQuery=%d canTouch=%d unanchored=%d",
+		"parts=%d castShadow=%d canCollide=%d canQuery=%d canTouch=%d unanchored=%d neon=%d",
 		total,
 		shadow,
 		collide,
 		query,
 		touch,
-		unanchored
+		unanchored,
+		neon
 	)
 )
 local names = {}

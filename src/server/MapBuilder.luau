@@ -456,7 +456,8 @@ local function buildPlaza(root: Instance): (Part, Vector3)
 				0.1,
 				top + 0.05,
 				Color3.fromRGB(155, 92, 255),
-				Enum.Material.Neon
+				-- Bright purple, not Neon: 8 floor discs would break the Neon budget (G8, <= 20).
+				Enum.Material.SmoothPlastic
 			)
 			r.CanCollide = false
 		end)
@@ -575,7 +576,7 @@ local SHOP_ROOF = Color3.fromRGB(140, 85, 225)
 local function buildShopBuilding(root: Instance, base: CFrame)
 	local w, d = MapLayout.SHOP_SIZE[1], MapLayout.SHOP_SIZE[2]
 	local wallH = 8
-	local door = 5
+	local door = MapLayout.SHOP_DOOR_WIDTH
 	local function wall(name: string, size: Vector3, offset: Vector3, color: Color3, material: Enum.Material)
 		part(root, {
 			Name = name,
@@ -893,15 +894,15 @@ local function buildShop(root: Instance): Vector3
 	-- distance check use.
 	local counter = part(root, {
 		Name = "Shop",
-		Size = Vector3.new(8, 3.2, 2),
-		CFrame = facing * CFrame.new(0, 2, -d / 2 + 4.5),
+		Size = Vector3.new(8, 3.2, MapLayout.SHOP_COUNTER_DEPTH),
+		CFrame = facing * CFrame.new(0, 2, -d / 2 + MapLayout.SHOP_COUNTER_INSET),
 		Color = SHOP_WOOD,
 		Material = Enum.Material.WoodPlanks,
 	})
 	if not Models.place("ShopStall", facing, 22, root, true) then
 		buildShopBuilding(root, facing)
 	end
-	buildShopkeeper(root, facing * CFrame.new(0, 3, -d / 2 + 6.5) * CFrame.Angles(0, math.pi, 0))
+	buildShopkeeper(root, facing * CFrame.new(0, 3, -d / 2 + MapLayout.SHOPKEEPER_INSET) * CFrame.Angles(0, math.pi, 0))
 	buildShopDisplays(root, facing)
 	return counter.Position
 end

@@ -742,3 +742,23 @@ Her kontrolü hem ilk giriş hem tekrar giriş durumunda yap. İlk giriş için 
   - Yukarıdaki 18 maddelik elle kontrol listesi.
 - **Motor içi test:** Yine 2. adımda (kaydetme) 403 veriyor: "Scope not authorized". Anahtarın place kaydetme yetkisi yok.
 - **Push:** Yapılmadı.
+
+## Motor içi test ilk kez çalıştı (2026-12-05)
+- **Önce:** `git pull --rebase` yapıldı. Uzakta 2 commit vardı:
+  - YAPILACAKLAR.md'ye G12a–G13 görev metni eklenmişti.
+  - Karıştırma patlama sesi 0.6'dan 0.25'e indirilmişti.
+  39 yerel commit bunların üstüne taşındı. Tek çakışma SoundCatalog ve SES.md'deki ses satırlarıydı. Çözümde bizim ses ID'lerimiz kaldı, `mix.explode` uzaktaki gibi 0.25 oldu.
+- **Anahtar:** ID'ler doldurulunca `scripts/engine-test.sh` kaydetme adımını geçti (test place sürüm 3–5). İlk çalıştırmada 16 kontrolün 3'ü başarısızdı.
+
+| Kontrol | Neden | Düzeltme |
+|---|---|---|
+| Yol bulma: dükkân tezgâhı (NoPath) | Dükkân kapısı 5 stud genişliğindeydi; Roblox'un yol bulma ızgarası 4 stud'luk hücrelerle çalıştığı için 2 yarıçaplı ajan geçemiyordu. Tezgâh ile ön duvar arası da sadece 2,5 stud'du. | Kapı 7 stud'a genişledi (`MapLayout.SHOP_DOOR_WIDTH`). Tezgâh ve dükkâncı 2 stud geri alındı; tezgâhın önünde 4,5 stud boşluk var. Tezgâh kapıdan 6,5 stud içeride, prompt menzili 12 stud. Teste kapının önü ve kapının içi diye iki ara hedef eklendi; yol koparsa nerede koptuğu görünecek. |
+| Neon parça sayısı 27 (sınır 20) | Fener başları 14, rün diskleri 8, dükkân lambası 1, Mix düğmeleri 3, anten ucu 1 | Plazadaki 8 rün diski Neon yerine parlak mor SmoothPlastic oldu. Toplam 19. |
+| Bloom: Intensity 0.30 sınırda kaldı | Testin kendi hatası: özellik float32 olduğu için 0.3 geri okununca 0.30000001 oluyor. | Testte 1e-4 tolerans. Değerin kendisi değişmedi. |
+
+- **Sonuç:** Motor içi test **16/16** geçti. 47 hedefe yol var; en uzağı yumurta Volcano #3, 9,8 sn.
+- **Yeni Lune testleri:**
+  - haritada en fazla 20 Neon parça (`count_parts` sayıyor)
+  - tezgâhın önünde 2 yarıçaplı ajanın sığacağı boşluk
+  - kapı en az 6 stud
+- **Diğer kontroller:** Testler 245/245, analiz hatasız, build sorunsuz.

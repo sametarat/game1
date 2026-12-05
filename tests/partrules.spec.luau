@@ -104,6 +104,13 @@ local second = T.describe("Map part rules: decor only (urgent fix)", function()
 		end
 		T.expectEqual(found, 5)
 	end)
+
+	T.it("the built map keeps the Neon budget (G8: small accents only, <= 20 parts)", function()
+		local result = process.exec("lune", { "run", "scripts/count_parts" })
+		T.expectTrue(result.ok, result.stderr)
+		local neon = tonumber(string.match(result.stdout, "neon=(%d+)"))
+		T.expectTrue(neon ~= nil and neon <= 20, "neon=" .. tostring(neon))
+	end)
 end)
 
 -- One file, one suite: the decor-only cases join the 7c ones.
