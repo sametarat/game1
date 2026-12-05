@@ -286,6 +286,20 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
 - Developer Product: "Ingredient Pack" (içeriği sabit ve önceden belli, şansa dayalı değil). Artık "Malzeme Paketi".
 - Ücretsiz oyuncu her tarifi keşfedebilir; para sadece hızlandırır.
 
+## Pet belirginliği (G12d)
+- **Boyut:** 3,2 stud. Epic pet `visual.scale` ile en fazla 4 stud.
+- **Konum:** Karakterin sağ-önünde, 3,2 stud yanda, omzun biraz altında. Kameranın arkada durduğu normal bakışta gövdenin arkasında kalmıyor.
+- **Hareket:**
+  - 0,4 stud yukarı-aşağı süzülme (1,5 sn).
+  - Takip biraz gecikmeli (Responsiveness 10).
+  - Dururken yavaşça 40° oyuncuya dönük duruyor.
+  - Süzülme, sahibin istemcisinde takip noktasının tween'i; pet fiziğini sahip simüle ettiği için herkes görüyor.
+- **Okunurluk (`Client.PetMotion`):**
+  - İnce beyaz kontur: kendi petinde hep, başkalarınınkinde 30 stud içinde.
+  - Rare/Epic pette nadirlik renginde yarı saydam zemin halkası (Neon yok).
+  - Petin üstünde adı, oyuncunun kendi dilinde; 40 stud'dan uzakta gizli.
+- **Yedek görünüm:** Mesh yüklenemezse petin kodla kurulan yer tutucusu gösteriliyor. Küre sadece son çare. Ayrıntı `docs/ASSETS.md`'de.
+
 ## Bildirimler (G12c)
 - Bildirimler kendi ScreenGui'sinde (`MixNotices`, DisplayOrder 20): HUD panelleri, butik ve karakter ekranı dahil her şeyin üstünde.
 - Panel açıkken üst kenarda, kapalıyken çantanın hemen üstünde. Koyu zemin ve kırmızı kenarla okunur; uzun mesajlar biraz daha uzun kalır (2,5–5 sn).

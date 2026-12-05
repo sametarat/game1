@@ -1,7 +1,7 @@
 # Motor içi harita testi raporu (G10l)
 
-- **Tarih:** 2026-12-05 18:08
-- **Test place sürümü:** 11
+- **Tarih:** 2026-12-05 18:27
+- **Test place sürümü:** 12
 - **Görev durumu:** COMPLETE
 - **Sonuç:** BAŞARILI
 
@@ -26,8 +26,8 @@
 | Denetim: Lighting.Brightness ≤ 2.5, ExposureCompensation ≤ 0 | ✅ | Brightness 2.20 Exposure -0.15 |
 | Ada sınırı: kenara yürüyen bot çite takılıyor (72 yön) | ✅ |  |
 | Ada sınırı: zıplayarak çit aşılamıyor | ✅ |  |
-| Pet: PlushShark R15 test karakterinin yanında görünür ve takibe hazır | ✅ | 15 parça, 15 görünür, 3.1 stud, Pet |
-| Pet: PlushShark R6 test karakterinin yanında görünür ve takibe hazır | ✅ | 15 parça, 15 görünür, 3.1 stud, Pet |
+| Pet: PlushShark R15 test karakterinin yanında görünür, ≥3 stud, ≤5 stud uzakta ve takibe hazır | ✅ | 15 parça, 15 görünür, boyut 3.2, 3.4 stud, Pet |
+| Pet: PlushShark R6 test karakterinin yanında görünür, ≥3 stud, ≤5 stud uzakta ve takibe hazır | ✅ | 15 parça, 15 görünür, boyut 3.2, 3.4 stud, Pet |
 
 ## Log
 
@@ -49,8 +49,8 @@
 [OK] Denetim: Lighting.Brightness ≤ 2.5, ExposureCompensation ≤ 0 Brightness 2.20 Exposure -0.15
 [OK] Ada sınırı: kenara yürüyen bot çite takılıyor (72 yön) 
 [OK] Ada sınırı: zıplayarak çit aşılamıyor 
-[PetEquip] user 0 equipped PlushShark: model created (placeholder), parent Workspace.PetDummy, at 2.59999942779541, 6.099999904632568, 56.60000228881836, 15 parts, meshes: none
-[OK] Pet: PlushShark R15 test karakterinin yanında görünür ve takibe hazır 15 parça, 15 görünür, 3.1 stud, Pet
-[PetEquip] user 0 equipped PlushShark: model created (placeholder), parent Workspace.PetDummy, at 2.5999999046325684, 4.599999904632568, 56.599998474121094, 15 parts, meshes: none
-[OK] Pet: PlushShark R6 test karakterinin yanında görünür ve takibe hazır 15 parça, 15 görünür, 3.1 stud, Pet
+[PetEquip] user 0 equipped PlushShark: model created (placeholder), parent Workspace.PetDummy, at 3.200000762939453, 5.499999523162842, 54, 15 parts, meshes: none
+[OK] Pet: PlushShark R15 test karakterinin yanında görünür, ≥3 stud, ≤5 stud uzakta ve takibe hazır 15 parça, 15 görünür, boyut 3.2, 3.4 stud, Pet
+[PetEquip] user 0 equipped PlushShark: model created (placeholder), parent Workspace.PetDummy, at 3.200000047683716, 4, 54, 15 parts, meshes: none
+[OK] Pet: PlushShark R6 test karakterinin yanında görünür, ≥3 stud, ≤5 stud uzakta ve takibe hazır 15 parça, 15 görünür, boyut 3.2, 3.4 stud, Pet
 ```

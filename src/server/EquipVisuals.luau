@@ -125,7 +125,8 @@ local function follow(rootPart: BasePart, resultId: string, size: number): Model
 	if not target then
 		local made = Instance.new("Attachment")
 		made.Name = "PetTarget"
-		made.Position = PET_OFFSET
+		-- Turned towards the player, so a standing pet looks at its owner.
+		made.CFrame = CFrame.new(PET_OFFSET) * CFrame.Angles(0, math.rad(PetVisual.TURN_DEGREES), 0)
 		made.Parent = rootPart
 		target = made
 	end
@@ -136,15 +137,39 @@ local function follow(rootPart: BasePart, resultId: string, size: number): Model
 	local align = Instance.new("AlignPosition")
 	align.Attachment0 = own
 	align.Attachment1 = target
-	align.Responsiveness = 18
+	align.Responsiveness = PetVisual.FOLLOW_RESPONSIVENESS
 	align.MaxForce = 1e6
 	align.Parent = main
 	local turn = Instance.new("AlignOrientation")
 	turn.Attachment0 = own
 	turn.Attachment1 = target
-	turn.Responsiveness = 12
+	turn.Responsiveness = PetVisual.TURN_RESPONSIVENESS
 	turn.MaxTorque = 1e6
 	turn.Parent = main
+	-- Rare/Epic: a soft rarity-coloured ring under the pet (everyone sees it; G8: no Neon).
+	local info = Catalog.Results[resultId]
+	local ring = info and PetVisual.RING_COLORS[info.rarity]
+	if ring then
+		local r = Instance.new("Part")
+		r.Name = "RarityRing"
+		r.Shape = Enum.PartType.Cylinder
+		r.Size = Vector3.new(0.12, size * 0.8, size * 0.8)
+		r.CFrame = CFrame.new(main.Position - Vector3.new(0, size / 2 + 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		r.Color = Color3.fromRGB(ring[1], ring[2], ring[3])
+		r.Material = Enum.Material.SmoothPlastic
+		r.Transparency = 0.35
+		r.Anchored = false
+		r.CanCollide = false
+		r.CanQuery = false
+		r.CanTouch = false
+		r.Massless = true
+		r.CastShadow = false
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = main
+		w.Part1 = r
+		w.Parent = r
+		r.Parent = model
+	end
 	return model
 end
 
@@ -205,7 +230,9 @@ function EquipVisuals.applySlot(player: Player, slot: string, resultId: string)
 	if (slot == "Follower") ~= isPet then
 		return -- a result in the wrong slot (PlayerData.wear refuses this; never build it)
 	end
-	local size = Models.sizeFor(resultId) * math.clamp(info.visual.scale, 0.6, 1.6)
+	local size = if isPet
+		then PetVisual.sizeFor(info.rarity, info.visual.scale)
+		else Models.sizeFor(resultId) * math.clamp(info.visual.scale, 0.6, 1.6)
 	if isPet then
 		local model = follow(rootPart, resultId, size)
 		local source = if Models.get(resultId) then "Studio model" else "placeholder"

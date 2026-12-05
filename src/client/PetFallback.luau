@@ -2,20 +2,23 @@
 -- Backup look for pets whose meshes cannot load (e.g. a proxy blocking the asset CDN: NetFail).
 -- For every equipped pet (the server marks it with a PetId attribute) the client preloads the
 -- pet's mesh/texture ids; if any fails, or nothing of the pet is visible, the mesh parts are
--- hidden locally and a coloured ball with the pet's name is welded in their place. Local only;
+-- hidden locally and the pet's code-built placeholder (a ball as last resort) is welded in
+-- their place. Studio prints one warning per pet naming the ids that failed. Local only;
 -- the server's pet (and its following) is unchanged. Rules in Shared.PetVisual.
 
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Models = require(ReplicatedStorage.Shared.Models)
 local PetVisual = require(ReplicatedStorage.Shared.PetVisual)
-local L = require(script.Parent.L)
 
 local PetFallback = {}
 
 local FALLBACK_NAME = "PetFallback"
+local warned: { [string]: boolean } = {}
 
 local function contentOf(model: Model): { string }
 	local values = {}
@@ -55,6 +58,36 @@ local function addFallback(model: Model, petId: string)
 			d.LocalTransparencyModifier = 1
 		end
 	end
+	-- First choice: the code-built placeholder (the pet's two ingredient shapes), at the pet's
+	-- size; a plain coloured ball only if even that cannot be made.
+	local _, size = model:GetBoundingBox()
+	local target = math.max(size.X, size.Y, size.Z, PetVisual.FALLBACK_SIZE)
+	local placeholder = Models.makePlaceholder(petId)
+	if placeholder then
+		placeholder.Name = FALLBACK_NAME
+		local _, psize = placeholder:GetBoundingBox()
+		local largest = math.max(psize.X, psize.Y, psize.Z)
+		if largest > 0 then
+			placeholder:ScaleTo(placeholder:GetScale() * target / largest)
+		end
+		placeholder:PivotTo(main.CFrame)
+		for _, d in placeholder:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = false
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				d.Massless = true
+				d.CastShadow = false
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = main
+				weld.Part1 = d
+				weld.Parent = d
+			end
+		end
+		placeholder.Parent = model
+		return
+	end
 	local info = Catalog.Results[petId]
 	local c = if info then info.visual.color else { 255, 200, 120 }
 	local ball = Instance.new("Part")
@@ -73,22 +106,7 @@ local function addFallback(model: Model, petId: string)
 	weld.Part0 = main
 	weld.Part1 = ball
 	weld.Parent = ball
-	local tag = Instance.new("BillboardGui")
-	tag.Size = UDim2.fromOffset(140, 30)
-	tag.StudsOffset = Vector3.new(0, PetVisual.FALLBACK_SIZE, 0)
-	tag.AlwaysOnTop = false
-	tag.MaxDistance = 40
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
-	label.Text = L.result(petId)
-	label.Parent = tag
-	tag.Parent = ball
-	ball.Parent = model
+	ball.Parent = model -- (Client.PetMotion adds the name tag to every pet)
 end
 
 local function check(model: Model)
@@ -115,6 +133,16 @@ local function check(model: Model)
 			if status ~= "Success" then
 				table.insert(failed, id .. "=" .. status)
 			end
+		end
+		if RunService:IsStudio() and not warned[petId] then
+			warned[petId] = true
+			warn(
+				string.format(
+					"[PetEquip] Assets.Models.%s could not load its meshes (%s): showing the placeholder. See docs/ASSETS.md.",
+					petId,
+					if #failed == 0 then "nothing visible" else table.concat(failed, ", ")
+				)
+			)
 		end
 		print(
 			string.format(

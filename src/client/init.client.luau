@@ -27,6 +27,7 @@ local IntroTourView = require(script.IntroTourView)
 local L = require(script.L)
 local Prompts = require(script.Prompts)
 local PetFallback = require(script.PetFallback)
+local PetMotion = require(script.PetMotion)
 local QualityView = require(script.QualityView)
 local SecretSpotsView = require(script.SecretSpotsView)
 local Sfx = require(script.Sfx)
@@ -503,7 +504,8 @@ end)
 
 QualityView.start() -- particle and light budget by graphics quality (Shared.Quality)
 CosmeticLod.start() -- other players' far-away auras/trails thinned out
-PetFallback.start() -- coloured ball + name when a pet's meshes cannot load
+PetFallback.start() -- placeholder look when a pet's meshes cannot load
+PetMotion.start() -- pet name tags, outline, bob
 IngredientBob.start(world:WaitForChild("IngredientSpawns"))
 SkyController.start(Cinematic.isPlaying, Sfx.setAmbience)
 EggHunt.start(world, function()

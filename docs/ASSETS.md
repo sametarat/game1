@@ -17,9 +17,25 @@
 |---|---|---|---|
 | _(Studio'daki [AssetMeshes] çıktısından doldurulacak)_ | | | |
 
+## Mesh'ler neden yüklenmiyor? (G12d)
+- **Sahip raporu:** Sunucu açılınca her mesh/doku ID'si için Output'a şu satır yazılıyor:
+  ```
+  [AssetOwners] <id>: owner <ad> (User/Group), public domain <true/false>, type <tür>
+  ```
+- **Bu oturumda kesin cevap verilemedi:** Mesh'ler repoda değil; sadece senin place dosyandaki `Assets.Models` içinde. Motor testi ise Rojo derlemesini yayınladığı için o modelleri görmüyor. Başlangıç yerine dokunmama kuralı yüzünden oradan okumadım.
+- **İki olası neden:**
+  1. **Ağ:** 7430071xxx serisi bu ağda (proxy/VPN) `NetFail` veriyor. Başka bir ağda, örneğin telefon hotspot'unda, Studio'yu açınca yükleniyorsa sebep ağdır. Oyuncular etkilenmez.
+  2. **Sahiplik:** `owner` senin hesabın (ColdHolly0050) ya da grubun değilse ve `public domain false` ise, mesh o oyunda yüklenmeyebilir.
+- **Yapılacaklar, adım adım:**
+  1. Studio'da Play'e bas. Output'ta `[AssetOwners]` satırlarını bul ve bu tabloya kopyala (ya da bana gönder).
+  2. `owner` ColdHolly0050 değilse ve `public domain false` ise: modeli Creator Store'daki ücretsiz bir sürümle değiştir. Ya da kendi dosyan varsa onu 3D Importer ile kendi hesabına yükle (Asset Manager'da "Owned by me" altında görünmeli).
+  3. `owner` sensen: Creator Dashboard → Creations → Development Items → Meshes içinde mesh'in "Moderation: Approved" olduğuna bak. Onaylı değilse yüklenmez.
+  4. Sahip ve onay doğruysa sebep ağdır: başka bir ağda dene.
+
 ## Mesh yüklenemezse
 - **Pet'ler:** `Client.PetFallback`, kuşanılan her pet'in mesh ve doku ID'lerini istemcide yüklemeyi deniyor. Biri yüklenemezse (NetFail ya da başka bir hata) veya pet'in hiçbir parçası görünmüyorsa, şunlar oluyor:
   - pet'in parçaları sadece o oyuncunun ekranında gizleniyor
-  - yerine pet'in renginde bir küre ve adını yazan bir etiket konuyor
+  - yerine pet'in kodla kurulan yer tutucusu (iki malzemenin şekli, pet boyutunda) konuyor; o da kurulamazsa renkli bir küre
+  - Studio'da her pet için bir kez uyarı çıkıyor (hangi model, hangi ID'ler)
   Takip yine sunucudaki pet modeliyle çalışıyor. Output'ta şu satır görünüyor: `[PetEquip] client: <id> shows the backup look ...`
 - **Diğer modeller:** Ortadaki bölge parçaları, vitrin modelleri gibi diğer modellerde şimdilik yedek görünüm yok.

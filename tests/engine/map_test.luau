@@ -309,7 +309,11 @@ do
 	local Catalog = require(ReplicatedStorage.Shared.Catalog)
 	local petId = "PlushShark"
 	for _, rig in { Enum.HumanoidRigType.R15, Enum.HumanoidRigType.R6 } do
-		local label = "Pet: " .. petId .. " " .. rig.Name .. " test karakterinin yanında görünür ve takibe hazır"
+		local label = "Pet: "
+			.. petId
+			.. " "
+			.. rig.Name
+			.. " test karakterinin yanında görünür, ≥3 stud, ≤5 stud uzakta ve takibe hazır"
 		local ok, good, detail = pcall(function()
 			local dummy = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), rig)
 			dummy.Name = "PetDummy"
@@ -348,8 +352,14 @@ do
 				if visible == 0 then
 					table.insert(problems, "görünür parça yok")
 				end
-				if distance > 6 then
-					table.insert(problems, string.format("karaktere %.1f stud uzak", distance))
+				-- G12d: big enough to notice and close to the character.
+				local _, box = model:GetBoundingBox()
+				local largest = math.max(box.X, box.Y, box.Z)
+				if largest < 3 then
+					table.insert(problems, string.format("en büyük kenar %.1f stud (< 3)", largest))
+				end
+				if distance > 5 then
+					table.insert(problems, string.format("karaktere %.1f stud uzak (> 5)", distance))
 				end
 				if anchored > 0 then
 					table.insert(problems, anchored .. " parça sabit (takip edemez)")
@@ -364,9 +374,10 @@ do
 					table.insert(
 						problems,
 						string.format(
-							"%d parça, %d görünür, %.1f stud, %s",
+							"%d parça, %d görünür, boyut %.1f, %.1f stud, %s",
 							parts,
 							visible,
+							largest,
 							distance,
 							Catalog.Results[petId].kind
 						)

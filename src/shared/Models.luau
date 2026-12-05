@@ -116,6 +116,18 @@ local function buildPlaceholder(id: string): Model?
 	return model
 end
 
+-- The code-built placeholder for `id` only (never the Studio model), pivot at its centre. Used
+-- when a Studio model's meshes cannot load (Client.PetFallback).
+function Models.makePlaceholder(id: string): Model?
+	local model = buildPlaceholder(id)
+	if not model then
+		return nil
+	end
+	local box = model:GetBoundingBox()
+	model.WorldPivot = CFrame.new(box.Position)
+	return model
+end
+
 -- A new copy of the model for `id` (Studio model first, then placeholder), with its pivot at the
 -- centre of its bounding box. Nil for map objects without a Studio model.
 function Models.make(id: string): Model?
