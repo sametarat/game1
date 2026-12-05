@@ -558,6 +558,13 @@ Amaç: "Bir daha vereyim, arkadaşım da görsün" dedirten bir gösteri. Hediye
 - **Kurallar:** Kartopu boyu sunucuda hesaplanır (istemci "dev kartopum var" diyemez); hız sınırı; Kardan Kanka seviyesi ve gizli malzeme sayıları saf modülde testli. Sesler tek tonlu setten (büyüme için yükselen notalar; planlayıcıdan iste).
 - GORSEL.md'ye Havuç, Kömür, Kardan Kanka (5 seviye aksesuarlarıyla) mesh prompt'larını ekle.
 
+## G18k – Çıngırak, geyikler ve uçan kızak (kullanıcı isteği: "her şey kardan adam ve geyikler")
+- **Kar Dede çıngırağı (3D):** Kar Dede'nin üstünde mesafeye göre duyulan bir çıngırak sesi: yakında net, uzaklaştıkça kısılır ve kaybolur (rollOff 15–90 stud). Belirli aralıklarla (12–20 sn) kısa bir çıngırak + tek tonlu setten 3–4 notalık küçük bir motif. Sesleri planlayıcı üretecek (`kis.jingle`, `kis.motif`, ses-idleri.json'dan bağla). Oyuncu kazana mix yaparken çıngırak çalmasın (mix sesleri öncelikli).
+- **Geyikler:** Meydanın kenarında, ağacın yakınında 3 sevimli, tıknaz geyik (kırmızı burunlu olmasın; özgün tasarım: renkli atkılar, büyük yuvarlak gözler). Boşta dururken kafa sallama, kulak oynatma, ara sıra zıplama animasyonu (istemcide, CFrame ile, fizik yok). Yaklaşınca dönüp oyuncuya bakar; dokununca küçük bir sevinç zıplaması ve çıngırak.
+- **Uçan kızak (araç):** Geyiklerin çektiği, küçük bir kardan adamın sürdüğü kızak, adanın üstünde belirli bir rotada döner (60–90 sn'lik tur, istemcide çizilen yumuşak eğri). Arkasında kar parıltısı izi. Belirli aralıklarla meydandaki **Kızak Durağı**'na iner.
+- **Kızak turu (sosyal):** Durakta 20 sn bekler, ProximityPrompt "Kızağa bin" ile en fazla 4 oyuncu oturur. Sonra 40 sn'lik manzaralı bir tur atar (bütün bölgelerin üstünden, kilitli bölgeler de görünür → merak), sonra durağa döner. Oyuncular koltuğa kaynaklanır (sunucu kontrolünde), tur yolu sabit ve sunucu tarafından yürütülür; istemci kamerası yumuşak takip eder. Tur sırasında inmek için "İn" düğmesi; inince durağa ışınlanır. Hız sınırı, tur başına tek binme, AFK oyuncu turdan sonra otomatik indirilir.
+- Parça bütçesi: geyik başına ≤ 25, kızak ≤ 30; mobilde uzaktaki kızak basitleştirilmiş çizilsin. harita-testci: kızak rotası billboard/sinematik kadrajı kapatmıyor; motor testi: durağa yol var.
+
 ## G18h – İnceleme
 - kidemli-inceleyici: etkinlik tarih mantığı (saat dilimi, bitişte temizlik), topluluk ağacı sayacının sömürüsü, kartopu spam/taciz önleme, günlük ödül tekrar alma açığı, politika kontrolü. harita-testci: ağaç ve Kar Dede görüşü kapatıyor mu, kar yığınlarına yol var mı. Motor testi 0 hata.
 
