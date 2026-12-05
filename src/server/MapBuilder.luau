@@ -521,10 +521,22 @@ local function buildPlaza(root: Instance): (Part, Vector3)
 		Material = Enum.Material.Glass,
 		CanCollide = false,
 	})
-	-- A Studio model replaces the iron body; the body stays as an invisible hitbox and the
-	-- liquid stays as the anchor for the client effects.
-	if Models.place("Cauldron", CFrame.new(position.X, top, position.Z), CAULDRON_DIAMETER + 2, root, true) then
+	-- The Mega Mixer model (G18q) replaces the iron body, else a Cauldron Studio model does.
+	-- The body stays as the invisible hitbox ("Cauldron", what scripts look up) and the liquid
+	-- as the invisible anchor for the client effects, moved to the top of the model. Placed
+	-- models get their own names: a Model called "Cauldron" next to the Part broke clients.
+	local liquid = root:FindFirstChild("CauldronLiquid") :: BasePart
+	local look = if Models.get("MegaMixer")
+		then Models.place("MegaMixer", CFrame.new(position.X, top, position.Z), MapLayout.MIXER_HEIGHT, root, false)
+		else Models.place("Cauldron", CFrame.new(position.X, top, position.Z), CAULDRON_DIAMETER + 2, root, true)
+	if look then
+		look.Name = if look.Name == "Cauldron" then "CauldronModel" else "MegaMixerModel"
 		body.Transparency = 1
+		if look.Name == "MegaMixerModel" then
+			local box, size = look:GetBoundingBox()
+			liquid.Transparency = 1
+			liquid.CFrame = CFrame.new(box.Position.X, box.Position.Y + size.Y / 2 + 0.2, box.Position.Z) * UPRIGHT
+		end
 	end
 	-- Low enough not to cover the giant billboard behind it (seen from the spawn).
 	local sign = billboard(body, "world.cauldron", UDim2.fromScale(10, 2.4), 3.6, 300)
@@ -1260,7 +1272,9 @@ local function buildComputer(root: Instance): Part
 		Color = Color3.fromRGB(90, 70, 140),
 		Material = Enum.Material.SmoothPlastic,
 	})
-	if Models.place("MixComputer", base, 6, root, true) then
+	local computerLook = Models.place("MixComputer", base, 6, root, true)
+	if computerLook then
+		computerLook.Name = "MixComputerModel" -- the Part keeps the name scripts look up
 		desk.Transparency = 1
 	else
 		local screen = part(root, {

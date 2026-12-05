@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local PromptView = require(script.Parent.PromptView)
 local L = require(script.Parent.L)
+local WorldParts = require(script.Parent.WorldParts)
 
 export type Callbacks = {
 	onCollect: (spawnId: number, ingredientId: string, position: Vector3) -> (),
@@ -74,7 +75,7 @@ function Prompts.start(callbacks: Callbacks)
 	shopPrompt.PromptHidden:Connect(callbacks.onShopClose)
 
 	-- Mix Computer: "Mix" opens the mix panel (it also opens by itself when standing close).
-	local computer = world:WaitForChild("MixComputer", 30)
+	local computer = WorldParts.wait(world, "MixComputer", 30)
 	if computer then
 		local mixPrompt = makePrompt(computer, L.t("prompt.mix"), L.t("world.computer"))
 		mixPrompt.Triggered:Connect(callbacks.onMixOpen)

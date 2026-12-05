@@ -12,6 +12,10 @@ MapLayout.FENCE_RADIUS = 126 -- low railing around the edge
 MapLayout.PLAZA_RADIUS = 22 -- compact on purpose: players meet in the middle
 MapLayout.PLAZA_HEIGHT = 1.5 -- the plaza is raised; the cauldron stands on it
 MapLayout.CAULDRON_RADIUS = 6
+-- The Mega Mixer model (Assets.Models.MegaMixer) stands where the cauldron was. Its height is
+-- capped so the billboard stays visible over it from the spawn (tests/map.spec); G18s (bigger
+-- plaza, billboard moved) lets it grow to the planned giant size.
+MapLayout.MIXER_HEIGHT = 7.5
 MapLayout.ZONE_DISTANCE = 78 -- zone centre distance from the map centre
 MapLayout.ZONE_RADIUS = 28
 MapLayout.ZONE_FLOOR_TOP = 0.2

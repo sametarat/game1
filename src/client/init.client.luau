@@ -39,6 +39,7 @@ local SkyController = require(script.SkyController)
 local DailyGiftView = require(script.DailyGiftView)
 local SnowView = require(script.SnowView)
 local SleighView = require(script.SleighView)
+local WorldParts = require(script.WorldParts)
 local InviteView = require(script.InviteView)
 local KarDedeGiftView = require(script.KarDedeGiftView)
 local EventsClient = require(script.EventsClient)
@@ -58,9 +59,10 @@ local R = Config.Remotes
 local world = workspace:WaitForChild("MixWorld")
 L.bindWorld(world)
 BillboardView.start(world:WaitForChild("DiscoveryBillboard") :: BasePart)
-local cauldron = world:WaitForChild("Cauldron") :: BasePart
-local computer = world:WaitForChild("MixComputer") :: BasePart
-local liquid = world:WaitForChild("CauldronLiquid") :: BasePart
+-- The parts, never a Studio model of the same name (WorldParts).
+local cauldron = WorldParts.wait(world, "Cauldron") :: BasePart
+local computer = WorldParts.wait(world, "MixComputer") :: BasePart
+local liquid = WorldParts.wait(world, "CauldronLiquid") :: BasePart
 Effects.setupCauldron(cauldron, liquid)
 Sfx.loopAt("ambience.Plaza.cauldron", cauldron, 8, 40) -- soft bubbling right over the cauldron (G16a)
 

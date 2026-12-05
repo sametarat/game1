@@ -174,8 +174,10 @@ return T.describe("Map layout", function()
 				)
 			end
 		end
-		-- The billboard screen is above the cauldron in the view line from the spawn (eye 5 studs).
-		local eye, cauldronTop = 5, MapLayout.PLAZA_HEIGHT + 6
+		-- The billboard screen is above the cauldron and the Mega Mixer in the view line from the
+		-- spawn (eye 5 studs).
+		local eye = 5
+		local cauldronTop = MapLayout.PLAZA_HEIGHT + math.max(6, MapLayout.MIXER_HEIGHT)
 		local t = s[2] / (s[2] - b[2]) -- fraction of the way at the cauldron (z = 0)
 		T.expectTrue(eye + (MapLayout.BILLBOARD_BOTTOM - eye) * t > cauldronTop, "cauldron hides the billboard")
 	end)
