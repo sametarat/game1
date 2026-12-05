@@ -161,6 +161,16 @@ Hedef: Ses dengeli ve yorucu değil, her an ne olduğunu anlatıyor; hiçbir ses
 - **Tonsuz sesler:** Malzeme imzaları, kazan fokurtusu, patlama ve ortamlar kütüphaneden kaldı. Sert olanlar kısıldı: `ingredient.Rocket` 0.6 → 0.4, `ingredient.DinoEgg` 0.7 → 0.45. Daha yumuşak, çizgi film tarzı karşılıklarını Studio'da dinleyip seçmek kullanıcıya kaldı (ajan sesleri dinleyemiyor). Ortamlarda melodi yok; melodili olan (Oyuncak Pazarı çanları, henüz boş) yarım seviyede çalar.
 
 
+## Ana tema müziği (G16a)
+Planlayıcının bestesi: Do pentatonik, C–Am–F–G, 112 BPM, 16 ölçü (34,3 sn), ek yeri olmadan döner. Her bölgenin aynı melodiyi başka enstrümanlarla çalan bir versiyonu var. Bölge değişince bir sonraki ölçü başında (2,14 sn), aynı konumdan 1,5 sn çapraz geçiş yapılır. Okyanus Plaza versiyonunu kullanır. Music grubunda çalar, "Müzik" kaydırıcısıyla ayarlanır (varsayılan %60) ve gösteride kısılır. Ortamlar müzikten en az 6 dB kısık (test). ID'ler kullanıcı `assets/sesler/music.*.ogg` dosyalarını yükleyince `~/oyunlar/ses-idleri.json`'dan bağlanır; o zamana kadar müzik sessizdir.
+
+| Anahtar | Dosya | Kullanım | Seviye |
+|---|---|---|---|
+| `music.Plaza` | assets/sesler/music.Plaza.ogg | Meydan ve Okyanus | 0.3 |
+| `music.ToyMarket` | assets/sesler/music.ToyMarket.ogg | Oyuncak Pazarı | 0.3 |
+| `music.SlimeLab` | assets/sesler/music.SlimeLab.ogg | Slime Lab | 0.3 |
+| `music.Volcano` | assets/sesler/music.Volcano.ogg | Volkan | 0.3 |
+
 ## Gerçek kayıtlar: kış ve bölge ortamları (planlayıcı, 2026-12-05)
 Kullanıcı sentezlenmiş ortam ve kış seslerini reddetti ("kışı ve kardan adamı çağrıştırsın"). Bunların yerine kütüphaneden tanınabilir **gerçek kayıtlar** kullanılacak. Kaynaklar sadece lisanslı kütüphaneler (ProSoundEffects, APM). Telif riski olan karakter ve anime sesleri, DistroKid şarkıları ve kumarhane ortamları (çocuk oyunu) bilerek seçilmedi.
 

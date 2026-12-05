@@ -112,14 +112,17 @@ return T.describe("SoundCatalog", function()
 		T.expectEqual(SoundCatalog.sanitizeVolumes("x").Effects, 1)
 	end)
 
-	T.it("levels: ambience at most 0.08, mix and discovery 0.4-0.5, UI 0.25, no background music", function()
+	T.it("levels: ambience quiet and >= 6 dB under the music, mix and discovery 0.4-0.5, UI 0.25", function()
 		for key, e in SoundCatalog.Sounds do
 			if e.group == "Ambience" then
-				T.expectTrue(e.volume <= SoundCatalog.AMBIENCE.maxVolume, key .. " too loud")
+				-- Zone beds at most maxVolume; a small 3D point source (the cauldron) a bit more.
+				local cap = if e.spatial then 0.15 else SoundCatalog.AMBIENCE.maxVolume
+				T.expectTrue(e.volume <= cap, key .. " too loud")
+				T.expectTrue(e.volume <= SoundCatalog.MUSIC.volume / 2, key .. " not 6 dB under the music")
 				T.expectTrue(e.loop, key .. " should loop")
 			end
 		end
-		T.expectEqual(SoundCatalog.AMBIENCE.maxVolume, 0.08)
+		T.expectEqual(SoundCatalog.AMBIENCE.maxVolume, 0.1)
 		for _, key in { "mix.drumroll", "mix.riser", "crowd.wow", "jingle.discover" } do
 			local v = SoundCatalog.Sounds[key].volume
 			T.expectTrue(v >= 0.4 and v <= 0.5, key .. " " .. v)
@@ -127,29 +130,38 @@ return T.describe("SoundCatalog", function()
 		for _, key in { "ui.boop", "ui.open", "ui.close", "mix.beep" } do
 			T.expectEqual(SoundCatalog.Sounds[key].volume, 0.25)
 		end
-		T.expectEqual(SoundCatalog.Sounds["music.plaza"], nil)
+		-- Background music only from the main theme versions (G16a).
 		for key, e in SoundCatalog.Sounds do
-			T.expectTrue(not (e.group == "Music" and e.loop and key ~= "music.event"), key .. " is background music")
+			if e.group == "Music" and e.loop and key ~= "music.event" then
+				T.expectTrue(string.match(key, "^music%.%a+$") ~= nil, key .. " is unexpected background music")
+				T.expectEqual(e.volume, SoundCatalog.MUSIC.volume)
+			end
 		end
 		T.expectEqual(SoundCatalog.LOOP_SPEED["ambience.Volcano"], 0.85)
 		T.expectEqual(SoundCatalog.AMBIENCE.rollOffMax, 60)
 		T.expectEqual(SoundCatalog.AMBIENCE.fadeSeconds, 1.5)
 	end)
 
-	T.it("two sliders: Ambience drives ambience, Effects drives everything else", function()
-		local settings = { Ambience = 0.5, Effects = 0.8 }
+	T.it("three sliders: Music, Ambience, Effects (G16a)", function()
+		local settings = { Music = 0.3, Ambience = 0.5, Effects = 0.8 }
 		T.expectEqual(SoundCatalog.groupVolume("Ambience", settings, false), 0.5)
 		T.expectEqual(SoundCatalog.groupVolume("SFX", settings, false), 0.8)
 		T.expectEqual(SoundCatalog.groupVolume("UI", settings, false), 0.8)
-		T.expectEqual(SoundCatalog.groupVolume("Music", settings, false), 0.8)
-		T.expectEqual(table.concat(SoundCatalog.SETTINGS, ","), "Ambience,Effects")
+		T.expectEqual(SoundCatalog.groupVolume("Music", settings, false), 0.3)
+		T.expectEqual(table.concat(SoundCatalog.SETTINGS, ","), "Music,Ambience,Effects")
+		T.expectEqual(SoundCatalog.DEFAULT_SETTINGS.Music, 0.6)
+		-- Saves from before G16a get the Music default and keep their other sliders.
+		local older = SoundCatalog.sanitizeVolumes({ Ambience = 0.2, Effects = 0.7 })
+		T.expectEqual(older.Music, 0.6)
+		T.expectEqual(older.Ambience, 0.2)
 		T.expectEqual(SoundCatalog.DEFAULT_SETTINGS.Ambience, 0.6)
 		T.expectEqual(SoundCatalog.DEFAULT_SETTINGS.Effects, 1)
 	end)
 
-	T.it("ducking: ambience drops to 40 % during the show, effects do not", function()
-		local settings = { Ambience = 1, Effects = 1 }
+	T.it("ducking: ambience and music drop to 40 % during the show, effects do not", function()
+		local settings = { Music = 1, Ambience = 1, Effects = 1 }
 		T.expectTrue(math.abs(SoundCatalog.groupVolume("Ambience", settings, true) - 0.4) < 1e-9)
+		T.expectTrue(math.abs(SoundCatalog.groupVolume("Music", settings, true) - 0.4) < 1e-9)
 		T.expectEqual(SoundCatalog.groupVolume("SFX", settings, true), 1)
 		T.expectEqual(SoundCatalog.groupVolume("UI", settings, true), 1)
 		T.expectEqual(SoundCatalog.DUCK.downSeconds, 0.4)

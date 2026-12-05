@@ -24,7 +24,7 @@ return {
 		clockTime = 13,
 	},
 	-- Natural ambience: 3D at the zone centre, at most AMBIENCE.maxVolume (Shared.SoundCatalog). waves.
-	ambience = { ids = { "rbxassetid://137826155053556" } },
+	ambience = { ids = { "rbxassetid://137826155053556" }, volume = 0.08 },
 	-- Hidden Discovery Spots: special elements of this zone and their zone-local (s, f) candidates
 	-- (Shared.SecretSpots; s = sideways, f = outwards).
 	secrets = {

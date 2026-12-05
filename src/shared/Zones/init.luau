@@ -19,7 +19,7 @@ export type ZoneDef = {
 	floorMaterial: string,
 	market: boolean?,
 	sky: { [string]: any }, -- Shared.ZoneSky theme
-	ambience: { ids: { string }, speed: number? },
+	ambience: { ids: { string }, speed: number?, volume: number? }, -- volume: base level (<= AMBIENCE.maxVolume)
 	secrets: { SecretDef },
 	model: string, -- Studio model name in ReplicatedStorage.Assets.Models
 }

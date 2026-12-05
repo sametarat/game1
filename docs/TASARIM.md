@@ -286,6 +286,12 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
 - Developer Product: "Ingredient Pack" (içeriği sabit ve önceden belli, şansa dayalı değil). Artık "Malzeme Paketi".
 - Ücretsiz oyuncu her tarifi keşfedebilir; para sadece hızlandırır.
 
+## Müzik ve ortam (G16a)
+- **Ana tema:** Do pentatonik, 112 BPM, 16 ölçü; her bölgenin kendi enstrümanlı versiyonu var (Okyanus meydanınkini çalar). Bölge değişince bir sonraki ölçü başında, aynı konumdan 1,5 sn çapraz geçiş yapılır; melodi kopmaz (`SoundCatalog.MUSIC`, `Sfx.setMusicZone`).
+- Ayarlarda üç kaydırıcı var: Müzik (varsayılan %60), Ortam ve Efektler. Gösteri sırasında müzik ve ortam kısılır.
+- **Ortamlar:** Kütüphaneden gerçek kayıtlar: meydanda kuşlar, kazanın üstünde 3B fokurtu, Slime Lab'da jöle, Volkan'da yumuşak lav, Oyuncak Pazarı'nda uzaktan çocuk sesi. Hepsi müzikten en az 6 dB kısık (test). Kimlikler `docs/SES.md` dosyasında.
+- Müzik dosyaları yüklenene kadar müzik sessiz; boş anahtar hata vermez.
+
 ## İlerleme (G16)
 Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikalarda bunalmasın, geri gelmek için sebebi olsun. Kurallar saf `Shared.Progression` (bölgeler, XP, seviye, geliştirmeler) ve sunucuya özel `Server.Goals` (hedefler; tarifleri bildiği için sunucuda) modüllerinde, testli.
 

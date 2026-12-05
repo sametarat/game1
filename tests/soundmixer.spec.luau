@@ -92,4 +92,21 @@ return T.describe("Sound mixer (G14c)", function()
 		local stateBlock = string.match(init, "R%.StateUpdate%)%.OnClientEvent:Connect(.-)\nend%)") or ""
 		T.expectEqual(string.find(stateBlock, "equip.on", 1, true), nil)
 	end)
+
+	T.it("main theme: one version per zone, switches on the next bar (G16a)", function()
+		T.expectEqual(SoundCatalog.musicKey("Volcano"), "music.Volcano")
+		T.expectEqual(SoundCatalog.musicKey("Ocean"), "music.Plaza") -- no own version
+		T.expectEqual(SoundCatalog.musicKey(nil), "music.Plaza")
+		local bar = SoundCatalog.barSeconds()
+		T.expectTrue(math.abs(bar - 2.142857) < 1e-5)
+		T.expectEqual(SoundCatalog.untilNextBar(0), 0)
+		T.expectTrue(math.abs(SoundCatalog.untilNextBar(1) - (bar - 1)) < 1e-9)
+		T.expectTrue(math.abs(SoundCatalog.untilNextBar(bar * 3 + 0.5) - (bar - 0.5)) < 1e-9)
+		-- 16 bars make the loop (34.3 s at 112 BPM).
+		T.expectTrue(math.abs(16 * bar - SoundCatalog.MUSIC.loopSeconds) < 0.05)
+		for _, key in SoundCatalog.MUSIC.versions do
+			local e = SoundCatalog.Sounds[key]
+			T.expectTrue(e ~= nil and e.group == "Music" and e.loop, key)
+		end
+	end)
 end)

@@ -24,7 +24,7 @@ return {
 		clockTime = 17.4,
 	},
 	-- Natural ambience: 3D at the zone centre, at most AMBIENCE.maxVolume (Shared.SoundCatalog). bubbling, lower than the lab.
-	ambience = { ids = { "rbxassetid://318794788" }, speed = 0.85 },
+	ambience = { ids = { "rbxassetid://318794788" }, speed = 0.85, volume = 0.08 },
 	-- Hidden Discovery Spots: special elements of this zone and their zone-local (s, f) candidates
 	-- (Shared.SecretSpots; s = sideways, f = outwards).
 	secrets = {

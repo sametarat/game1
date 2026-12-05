@@ -310,7 +310,74 @@ function Sfx.setAmbience(weights: { [string]: number })
 		if level > 0 or loops[key] then
 			Sfx.loop(key, level)
 		end
+		if level > 0 then
+			Sfx.setMusicZone(zone)
+		end
 	end
+end
+
+-- Main theme (G16a): the version of the zone you are in. A change waits for the next bar and
+-- crossfades from the same position, so the melody goes on in the new instruments.
+local music: { key: string, sound: Sound }? = nil
+local musicTarget: string? = nil
+function Sfx.setMusicZone(zone: string)
+	local key = SoundCatalog.musicKey(zone)
+	if musicTarget == key then
+		return
+	end
+	musicTarget = key
+	ensureStarted()
+	local entry = SoundCatalog.get(key)
+	local id = pick(key, 0, 0.5)
+	if not entry or not id then
+		return -- not uploaded yet: silent
+	end
+	local function start(at: number): Sound
+		local sound = makeSound(key, entry, id, 1, 0)
+		sound.Looped = true
+		sound.Parent = SoundService
+		sound.TimePosition = at
+		sound:Play()
+		TweenService
+			:Create(sound, TweenInfo.new(SoundCatalog.MUSIC.crossfadeSeconds), { Volume = entry.volume * entry.gain })
+			:Play()
+		return sound
+	end
+	local current = music
+	if not current then
+		music = { key = key, sound = start(0) }
+		return
+	end
+	task.delay(SoundCatalog.untilNextBar(current.sound.TimePosition), function()
+		if musicTarget ~= key or music ~= current then
+			return
+		end
+		local new = start(current.sound.TimePosition)
+		music = { key = key, sound = new }
+		local old = current.sound
+		local fade = TweenService:Create(old, TweenInfo.new(SoundCatalog.MUSIC.crossfadeSeconds), { Volume = 0 })
+		fade.Completed:Once(function()
+			old:Destroy()
+		end)
+		fade:Play()
+	end)
+end
+
+-- A 3D loop fixed on a part (the bubbling over the cauldron, G16a), heard within min-max studs.
+function Sfx.loopAt(key: string, part: BasePart, minDistance: number, maxDistance: number)
+	ensureStarted()
+	local entry = SoundCatalog.get(key)
+	local id = pick(key, math.random(), 0.5)
+	if not entry or not id then
+		return
+	end
+	local sound = makeSound(key, entry, id, 1, 1) -- makeSound applies volume and gain
+	sound.Looped = true
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance = minDistance
+	sound.RollOffMaxDistance = maxDistance
+	sound.Parent = part
+	sound:Play()
 end
 
 -- Ambience ducks to 40 % (in 0.4 s) for `seconds` from now, during the mix show and the

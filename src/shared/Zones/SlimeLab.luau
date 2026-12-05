@@ -23,8 +23,9 @@ return {
 		cloudColor = { 190, 170, 230 },
 		clockTime = 17.8, -- dusk, but the sun is still up so the dark floor stays readable
 	},
-	-- Natural ambience: 3D at the zone centre, at most AMBIENCE.maxVolume (Shared.SoundCatalog). bubbling.
-	ambience = { ids = { "rbxassetid://318794788" } },
+	-- Natural ambience (Shared.SoundCatalog, docs/SES.md): a jiggly jelly mass (the lava loop
+	-- belongs to the volcano only). The small-bloops layer (9112752575) waits for a layer slot.
+	ambience = { ids = { "rbxassetid://9114887802" }, volume = 0.1 },
 	-- Hidden Discovery Spots: special elements of this zone and their zone-local (s, f) candidates
 	-- (Shared.SecretSpots; s = sideways, f = outwards).
 	secrets = {

@@ -23,23 +23,63 @@ export type Entry = {
 }
 
 SoundCatalog.GROUPS = { "Music", "SFX", "UI", "Ambience" } :: { Group }
--- The player's two sliders (settings panel, saved, 0-1) and which groups each one drives.
--- Music only plays in short moments now (jingle, event music), so Effects covers it.
-SoundCatalog.SETTINGS = { "Ambience", "Effects" }
-SoundCatalog.DEFAULT_SETTINGS = { Ambience = 0.6, Effects = 1 } :: { [string]: number }
+-- The player's three sliders (settings panel, saved, 0-1) and which groups each one drives.
+-- G16a: the main theme plays in the background, so Music has its own slider (default 60 %).
+SoundCatalog.SETTINGS = { "Music", "Ambience", "Effects" }
+SoundCatalog.DEFAULT_SETTINGS = { Music = 0.6, Ambience = 0.6, Effects = 1 } :: { [string]: number }
 SoundCatalog.SETTING_FOR_GROUP = {
-	Music = "Effects",
+	Music = "Music",
 	Ambience = "Ambience",
 	SFX = "Effects",
 	UI = "Effects",
 } :: { [string]: string }
 
 -- Mix and reveal ducking: ambience drops to LEVEL within DOWN seconds, back in UP.
-SoundCatalog.DUCK = { level = 0.4, downSeconds = 0.4, upSeconds = 1, groups = { Ambience = true } }
+SoundCatalog.DUCK = { level = 0.4, downSeconds = 0.4, upSeconds = 1, groups = { Ambience = true, Music = true } }
 
 -- Ambience: never louder than MAX (base volume), fades with distance from its zone
 -- (InverseTapered, silent past ROLL_OFF_MAX studs) and crossfades between zones in FADE seconds.
-SoundCatalog.AMBIENCE = { maxVolume = 0.08, rollOffMin = 15, rollOffMax = 60, fadeSeconds = 1.5 }
+-- G16a: real library recordings, each zone at its own level (zone file `ambience.volume`), all
+-- at least 6 dB (half) under the music (test).
+SoundCatalog.AMBIENCE = { maxVolume = 0.1, rollOffMin = 15, rollOffMax = 60, fadeSeconds = 1.5 }
+
+-- The main theme (G16a): one 16-bar tune at 112 BPM in C pentatonic, one version per zone
+-- (same melody, other instruments, same length and level). A zone change crossfades to the
+-- other version at the next bar, at the same position, so the melody never breaks.
+SoundCatalog.MUSIC = {
+	bpm = 112,
+	beatsPerBar = 4,
+	loopSeconds = 34.3,
+	crossfadeSeconds = 1.5,
+	volume = 0.3,
+	-- Zone -> version; zones without their own (Ocean) use the plaza version.
+	versions = {
+		Plaza = "music.Plaza",
+		ToyMarket = "music.ToyMarket",
+		SlimeLab = "music.SlimeLab",
+		Volcano = "music.Volcano",
+	} :: { [string]: string },
+}
+
+-- The theme version for a zone (the plaza one when the zone has none).
+function SoundCatalog.musicKey(zone: string?): string
+	return SoundCatalog.MUSIC.versions[zone or ""] or SoundCatalog.MUSIC.versions.Plaza
+end
+
+-- One bar in seconds (4 beats at 112 BPM = 2.14 s).
+function SoundCatalog.barSeconds(): number
+	return SoundCatalog.MUSIC.beatsPerBar * 60 / SoundCatalog.MUSIC.bpm
+end
+
+-- Seconds from `position` (in the loop) to the start of the next bar; 0 right on a bar line.
+function SoundCatalog.untilNextBar(position: number): number
+	local bar = SoundCatalog.barSeconds()
+	local into = position % bar
+	if into < 0.02 then
+		return 0
+	end
+	return bar - into
+end
 
 -- Playback speed of looping sounds that differ from 1 (the volcano bubbles lower than the lab).
 SoundCatalog.LOOP_SPEED = {} :: { [string]: number }
@@ -85,7 +125,8 @@ SoundCatalog.GLUE = {
 -- Measured gains (Client.SoundMeter in Studio -> docs/SES_SEVIYELERI.md). Keys not listed: 1.
 SoundCatalog.GAINS = {} :: { [string]: number }
 -- Ambience with a melody (chimes, music boxes) clashes with the tonal kit: half level (G14c).
-SoundCatalog.MUSICAL_AMBIENCE = { ["ambience.ToyMarket"] = true } :: { [string]: boolean }
+-- (G16a: the Toy Market's chimes were replaced by a distant crowd recording, so none now.)
+SoundCatalog.MUSICAL_AMBIENCE = {} :: { [string]: boolean }
 
 local function entry(
 	group: Group,
@@ -191,9 +232,31 @@ SoundCatalog.Sounds = {
 	-- Soft, quiet "+1" flight whoosh (0.5: never sudden or loud).
 	["ui.whoosh"] = entry("UI", 0.35, { "rbxasset://sounds/swoosh.wav" }, false, 0.08, false),
 	["ui.boop"] = entry("UI", 0.25, { "rbxassetid://86065787319739" }, false, 0.3, false),
-	-- Natural sound per zone (3D at the zone, see AMBIENCE): the plaza's here (birds + a light
-	-- breeze, id to be chosen); every zone's own comes from its zone file (added below).
-	["ambience.Plaza"] = entry("Ambience", 0.08, {}, false, 0, true),
+	-- Natural sound per zone (see AMBIENCE): the plaza's here (morning birds, docs/SES.md
+	-- "Gerçek kayıtlar"); every zone's own comes from its zone file (added below).
+	["ambience.Plaza"] = entry("Ambience", 0.08, { "rbxassetid://9116970137" }, false, 0, true),
+	-- Soft bubbling right over the cauldron (3D loop, heard within 8-40 studs).
+	["ambience.Plaza.cauldron"] = entry("Ambience", 0.15, { "rbxassetid://9125410132" }, true, 0, true),
+	-- Main theme (G16a), one version per zone; ids come from ~/oyunlar/ses-idleri.json
+	-- (scripts/ses-idlerini-bagla.py) once the user has uploaded assets/sesler/music.*.ogg.
+	["music.Plaza"] = entry("Music", 0.3, {}, false, 0, true),
+	["music.ToyMarket"] = entry("Music", 0.3, {}, false, 0, true),
+	["music.SlimeLab"] = entry("Music", 0.3, {}, false, 0, true),
+	["music.Volcano"] = entry("Music", 0.3, {}, false, 0, true),
+	-- Winter Mix recordings (docs/SES.md "Gerçek kayıtlar"; played from G18 on).
+	["kis.jingle"] = entry("SFX", 0.5, { "rbxassetid://9114826043" }, true, 12, false),
+	["kis.sleigh"] = entry("SFX", 0.4, { "rbxassetid://9114826222" }, true, 0, true),
+	["kis.bellShake"] = entry("SFX", 0.5, { "rbxassetid://1836360485" }, false, 1, false),
+	["kis.snowPuff"] = entry("SFX", 0.5, {
+		"rbxassetid://9119310905",
+		"rbxassetid://9119310356",
+		"rbxassetid://9119310917",
+		"rbxassetid://9119310649",
+	}, true, 0.15, false),
+	["kis.snowballHit"] = entry("SFX", 0.5, { "rbxassetid://9119311802", "rbxassetid://9119312087" }, true, 0.2, false),
+	["kis.stomp"] = entry("SFX", 0.6, { "rbxassetid://9125965296" }, true, 0.5, false),
+	["kis.giftOpen"] = entry("SFX", 0.6, { "rbxassetid://9113722325" }, false, 0.3, false),
+	["kis.roll"] = entry("SFX", 0.35, { "rbxassetid://9120077708" }, true, 0, true),
 	-- Music only in moments (no background music): a short happy jingle on a new discovery, and
 	-- the hourly event's music (later).
 	["jingle.discover"] = entry("Music", 0.45, {}, false, 1, false),
@@ -218,8 +281,11 @@ SoundCatalog.Sounds = {
 
 -- Keys that stay silent on purpose for now (no id chosen yet); no Studio warning for them.
 SoundCatalog.OPTIONAL = {
-	["ambience.Plaza"] = true,
 	["pet.idle"] = true,
+	["music.Plaza"] = true,
+	["music.ToyMarket"] = true,
+	["music.SlimeLab"] = true,
+	["music.Volcano"] = true,
 	["jingle.discover"] = true,
 	["music.event"] = true,
 } :: { [string]: boolean }
@@ -228,7 +294,8 @@ SoundCatalog.OPTIONAL = {
 -- with its playback speed; a zone whose sound is not chosen yet stays quiet without a warning.
 for _, zone in Zones.list do
 	local key = "ambience." .. zone.id
-	local level = SoundCatalog.AMBIENCE.maxVolume * (if SoundCatalog.MUSICAL_AMBIENCE[key] then 0.5 else 1)
+	local own = math.min(zone.ambience.volume or SoundCatalog.AMBIENCE.maxVolume, SoundCatalog.AMBIENCE.maxVolume)
+	local level = own * (if SoundCatalog.MUSICAL_AMBIENCE[key] then 0.5 else 1)
 	SoundCatalog.Sounds[key] = entry("Ambience", level, zone.ambience.ids, false, 0, true)
 	if zone.ambience.speed then
 		SoundCatalog.LOOP_SPEED[key] = zone.ambience.speed
@@ -254,8 +321,11 @@ for key, gain in SoundCatalog.GAINS do
 end
 
 -- Used instead of a key's ids when they fail to load (Sfx checks this once at start).
--- Empty for now: egg.land's broken id was replaced by its fallback directly.
-SoundCatalog.FALLBACK = {} :: { [string]: string }
+-- (egg.land's broken id was replaced by its fallback directly.)
+SoundCatalog.FALLBACK = {
+	["ambience.Plaza"] = "rbxassetid://9112831284", -- Morning Birds 1
+	["kis.giftOpen"] = "rbxassetid://9114054547", -- the short box
+} :: { [string]: string }
 
 function SoundCatalog.get(key: string): Entry?
 	return SoundCatalog.Sounds[key]

@@ -52,6 +52,7 @@ local cauldron = world:WaitForChild("Cauldron") :: BasePart
 local computer = world:WaitForChild("MixComputer") :: BasePart
 local liquid = world:WaitForChild("CauldronLiquid") :: BasePart
 Effects.setupCauldron(cauldron, liquid)
+Sfx.loopAt("ambience.Plaza.cauldron", cauldron, 8, 40) -- soft bubbling right over the cauldron (G16a)
 
 -- Mixing happens at the Mix Computer in front of the cauldron.
 local function distanceToComputer(): number
