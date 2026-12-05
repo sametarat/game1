@@ -12,6 +12,7 @@ local BillboardView = require(script.BillboardView)
 local Effects = require(script.Effects)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
+local IngredientBob = require(script.IngredientBob)
 local L = require(script.L)
 local Prompts = require(script.Prompts)
 local Sfx = require(script.Sfx)
@@ -153,6 +154,7 @@ Prompts.start({
 	onShopClose = hud.closeShop,
 })
 
+IngredientBob.start(world:WaitForChild("IngredientSpawns"))
 Guide.start(world:WaitForChild("IngredientSpawns"), cauldron, hud.getState, hud.isNearCauldron, hud.setGuide)
 
 -- Open the big mix panel while the player stands next to the cauldron.

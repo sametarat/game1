@@ -152,31 +152,14 @@ function Effects.flyIngredient(ingredientId: string, delaySeconds: number)
 		return
 	end
 	task.delay(delaySeconds, function()
-		local orb = Instance.new("Part")
-		orb.Shape = Enum.PartType.Ball
-		orb.Size = Vector3.new(1.4, 1.4, 1.4)
-		orb.Color = rgb(info.color)
-		orb.Material = Enum.Material.SmoothPlastic
-		orb.Anchored = true
-		orb.CanCollide = false
-		orb.CanQuery = false
-		orb.CanTouch = false
-		orb.CFrame = rootPart.CFrame + Vector3.new(0, 2, 0)
-
-		local gui = Instance.new("BillboardGui")
-		gui.Size = UDim2.fromScale(3, 3)
-		gui.LightInfluence = 0
-		gui.Parent = orb
-		local label = Instance.new("TextLabel")
-		label.Size = UDim2.fromScale(1, 1)
-		label.BackgroundTransparency = 1
-		label.TextScaled = true
-		label.Text = info.icon
-		label.Parent = gui
-		orb.Parent = workspace
+		-- The ingredient's own model (Studio model or placeholder shape), small.
+		local orb = Models.spawnAt(ingredientId, rootPart.CFrame + Vector3.new(0, 2, 0), 1.6, workspace)
+		if not orb then
+			return
+		end
 
 		-- Arc: up first, then down into the liquid.
-		local start = orb.Position
+		local start = orb:GetPivot().Position
 		local finish = liquid.Position + Vector3.new(0, 0.5, 0)
 		local peak = (start + finish) / 2 + Vector3.new(0, 8, 0)
 		local duration = 0.7
@@ -186,7 +169,7 @@ function Effects.flyIngredient(ingredientId: string, delaySeconds: number)
 			local t = math.clamp((os.clock() - t0) / duration, 0, 1)
 			local a = start:Lerp(peak, t)
 			local b = peak:Lerp(finish, t)
-			orb.Position = a:Lerp(b, t)
+			orb:PivotTo(CFrame.new(a:Lerp(b, t)) * CFrame.Angles(t * 6, t * 9, 0))
 			if t >= 1 then
 				conn:Disconnect()
 				orb:Destroy()

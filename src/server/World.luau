@@ -17,7 +17,6 @@ local MapBuilder = require(script.Parent.MapBuilder)
 local World = {}
 
 local SPAWN_HEIGHT = MapLayout.ZONE_FLOOR_TOP + 1.5
-local INGREDIENT_MODEL_SIZE = 3
 
 type SpawnPoint = {
 	id: number,
@@ -59,27 +58,31 @@ local function setIngredient(point: SpawnPoint, ingredient: string?)
 	point.ingredient = ingredient
 	local part = point.part
 
-	-- Studio model if there is one, else the coloured ball.
+	-- Studio model if there is one, else the multi-part placeholder shape (Shared.Shapes).
+	-- Clients make it float and spin (Client.IngredientBob).
 	local oldModel = part:FindFirstChild("IngredientModel")
 	if oldModel then
 		oldModel:Destroy()
 	end
-	local hasModel = false
+	local shadow = part:FindFirstChild("Shadow") :: BasePart?
 	if ingredient then
 		local model = Models.place(
 			ingredient,
-			CFrame.new(part.Position.X, MapLayout.ZONE_FLOOR_TOP + 0.3, part.Position.Z),
-			INGREDIENT_MODEL_SIZE,
+			CFrame.new(part.Position.X, MapLayout.ZONE_FLOOR_TOP + 0.6, part.Position.Z),
+			Models.SIZE.Ingredient,
 			part,
 			false
 		)
 		if model then
 			model.Name = "IngredientModel"
-			hasModel = true
 		end
-		part.Color = rgb(Catalog.IngredientInfo[ingredient].color)
+		if shadow then
+			shadow.Color = rgb(Catalog.IngredientInfo[ingredient].color)
+		end
 	end
-	part.Transparency = if ingredient and not hasModel then 0 else 1
+	if shadow then
+		shadow.Transparency = if ingredient then 0.45 else 1
+	end
 
 	for _, guiName in { "Icon", "NameTag" } do
 		local gui = part:FindFirstChild(guiName) :: BillboardGui?
@@ -105,10 +108,10 @@ local function createSpawn(id: number)
 	local zoneIndex, x, z = MapLayout.getSpawnPlacement(id)
 	local part = Instance.new("Part")
 	part.Name = "Spawn_" .. id
-	part.Shape = Enum.PartType.Ball
-	part.Size = Vector3.new(2.5, 2.5, 2.5)
+	-- Invisible anchor; the visible thing is the ingredient model inside it.
+	part.Size = Vector3.new(1, 1, 1)
 	part.Position = Vector3.new(x, SPAWN_HEIGHT, z)
-	part.Material = Enum.Material.SmoothPlastic
+	part.Transparency = 1
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanTouch = false
@@ -117,6 +120,19 @@ local function createSpawn(id: number)
 	makeBillboard(part, "Icon", UDim2.fromScale(3.5, 3.5), 3.2, 200)
 	-- Name only up close, above the icon, so names never pile up across the map.
 	makeBillboard(part, "NameTag", UDim2.fromOffset(130, 30), 6.4, 22)
+	-- Small coloured ring under the ingredient.
+	local shadow = Instance.new("Part")
+	shadow.Name = "Shadow"
+	shadow.Shape = Enum.PartType.Cylinder
+	shadow.Size = Vector3.new(0.1, 2.6, 2.6)
+	shadow.CFrame = CFrame.new(x, MapLayout.ZONE_FLOOR_TOP + 0.06, z) * CFrame.Angles(0, 0, math.rad(90))
+	shadow.Material = Enum.Material.SmoothPlastic
+	shadow.Anchored = true
+	shadow.CanCollide = false
+	shadow.CanQuery = false
+	shadow.CanTouch = false
+	shadow.CastShadow = false
+	shadow.Parent = part
 	part.Parent = map.spawnFolder
 
 	local point: SpawnPoint = { id = id, zoneIndex = zoneIndex, part = part, ingredient = nil, generation = 0 }

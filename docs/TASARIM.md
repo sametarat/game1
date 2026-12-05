@@ -56,6 +56,12 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
   - **Test edilen kurallar:** doğma–kazan 25–45 stud, kazan–bölge 40–90 stud, her şey çitin içinde, objeler üst üste değil, yollar açık, doğma noktasından billboard görünür.
   - **Parça sayısı:** Statik yaklaşık 170 parça. Şablondaki Baseplate oyun başlarken kaldırılır.
 - **Model kaydı (`src/shared/Models.luau`):**
+  - **Ara görseller:** Malzeme ve sonuçlar için Studio modeli yoksa bile top gösterilmez.
+    - Her malzemenin `src/shared/Shapes.luau` içinde en fazla 8 parçalık tanınabilir bir şekli var (testli). Örnekler: kedi (gövde, baş, kulak, kuyruk, göz), köpekbalığı (gövde, yüzgeç, kuyruk), gökkuşağı (3 bant ve bulutlar).
+    - Sonuçlar iki malzemenin şeklini birleştirir. Pet'te ikinci malzeme küçültülüp tepeye konur, Gear'da yana. Gloop kahverengi bir slime'dır.
+  - **Boyut normalizasyonu:** Malzeme 2,5, Pet 2, Gear 1,5 stud (`Models.SIZE`). Pivot bounding box'ın ortasıdır; noktalarda Anchored ve CanCollide kapalı, kuşanılınca kaynaklı.
+  - **Kullanıldığı yerler:** malzeme noktaları, kazana uçan malzeme, sonuç gösterisi, kuşanılan eşya.
+  - **Canlılık:** Noktalardaki malzemeler istemcide süzülür ve döner (`Client.IngredientBob`). Altlarında malzeme renginde yarı saydam bir halka var.
   - Malzeme, sonuç ve harita objesi görselleri önce `ReplicatedStorage.Assets.Models[ID]` içinde aranır; yoksa basit Part görseline dönülür.
   - Modeller en büyük kenarı hedef boyuta gelecek şekilde ölçeklenir (`Fit`, testli) ve tabanı zemine oturtulur.
   - Kazan, dükkân ve pano modeli gelirse, eski Part görünmez hale gelir ama etkileşim ve mesafe kontrolü için yerinde kalır.

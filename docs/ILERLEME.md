@@ -373,3 +373,26 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 2. Yeni bir tarif bul. Ekranda avatarın, adın ve sonucun nadirlik rengiyle belirmeli; ekran kısa bir parlayıp zıplamalı, konfeti çıkmalı. Alt listede satır eklenmeli ve "Top discoverers" listesinde adın olmalı.
 3. Test → Clients and Servers ile 2 oyuncu aç. İkisi aynı anda keşif yaparsa ekran ikisini sırayla göstermeli.
 4. Telefon emülatöründe doğma noktasından yazılar okunabilmeli.
+
+## G10c – Malzemeler gerçek şekilleriyle (2026-12-05)
+
+**Yapılanlar**
+- **Şekiller:** `src/shared/Shapes.luau` eklendi. Saf veri: 10 malzemenin her biri 5–8 parçadan oluşuyor (Ball, Block, Cylinder, Wedge). Gözler ve detaylar renk tonlamasından etkilenmiyor.
+  - Testler: parça sayısı ≤ 8, zemine oturma, boyut 1,5–3,5 stud ve her sonucun iki malzeme şekli olması.
+- **Model kaydı:** `Shared.Models.make` önce Studio modelini (`Assets.Models[ID]`) arıyor, yoksa şekilden model kuruyor.
+  - Sonuçlarda iki malzemenin şekli birleşiyor: Pet'te tepede, Gear'da yanda.
+  - Boyut normalizasyonu: malzeme 2,5, Pet 2, Gear 1,5 stud. Pivot ortalanıyor. Anchored ve CanCollide ayarları kullanım yerine göre yapılıyor.
+- **Her yerde kullanılıyor:**
+  - Malzeme noktaları (top kalktı, görünmez çapa ve renkli halka var)
+  - Kazana uçan malzeme
+  - Sonuç gösterisi
+  - Kuşanılan eşya
+- **Canlılık:** `Client.IngredientBob` malzemeleri istemcide hafifçe süzdürüp döndürüyor.
+- **Testler:** 101 test geçiyor.
+
+**Studio'da elle test**
+1. Noktalarda top olmamalı. Kedi, peluş ayı, bubble tea, slime, squishy, simli kavanoz, köpekbalığı, gökkuşağı, dino yumurtası ve roket tanınmalı. Hepsi yukarı-aşağı süzülüp dönmeli, altlarında renkli halka olmalı.
+2. Malzeme topla: halka kaybolmalı, 5 sn sonra yeni malzeme belirmeli.
+3. Karıştır: çantadaki malzemelerin küçük modelleri kazana uçmalı.
+4. Bir sonucu giy: iki malzemenin birleşimi görünmeli (ör. AstroKitty: tepesinde küçük roket olan kedi).
+5. `ReplicatedStorage.Assets.Models` içine `Kitten` adlı bir model koy. Noktalarda o modeli yaklaşık 2,5 stud boyunda görmelisin. Çok büyük ya da küçük bir model de aynı boyuta gelmeli.
