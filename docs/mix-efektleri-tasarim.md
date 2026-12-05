@@ -1,4 +1,4 @@
-# Mix Anything — Oyun Akışı, Üretim Anı, Yükseltme, Karakter, Etkinlik ve Portal Tasarımı
+# Mix Anything — Oyun Akışı, Üretim Anı, Yükseltme, Karakter, Etkinlik, Portal, Pet ve Avatar Gelişimi Tasarımı
 
 > Önce **7. bölümü** oku: tüm sistemlerin nasıl birbirine bağlandığını anlatan omurga orada.
 > Durum: Öneri (fikir). Kod yazımı yalnızca üretim oturumunda yapılır.
@@ -471,3 +471,114 @@ Haftalık tema (7.4) → o haftanın teması bir bölgeyle eşleşir; etkinlik s
   - `Portal.canEnter(playerState, zoneId, guestPass) -> boolean`
   - `Portal.escapedIngredient(playerState, now) -> itemId | nil` (sıklık sınırı ve henüz açılmamış bölgeden seçim)
 - Sonraki aşama (isteğe bağlı): Bölgeler büyüyünce, Universe'teki ayrı place'lere taşınabilir. Bu, mevcut "12052026_2/_3" yerlerinden **farklı** olmalı. 84011711729475 test yeri olarak kalır.
+
+---
+
+## 9. Pet büyümesi: beslenir, büyür, hiç cezalandırmaz
+
+Amaç: Pet, oyuncunun **oyundaki en iyi arkadaşı** olsun. Oyuncu onunla zaman geçirdikçe ve onu besledikçe pet büyür, yeni hareketler öğrenir ve ana döngüye (bölüm 7) daha çok katkı verir.
+
+### 9.1 Temel kural (0.4 ile uyumlu): Sevgi var, ceza yok
+- Pet **asla** ölmez, hastalanmaz, kaçmaz, küçülmez, "üzgün" ya da "aç" diye ağlamaz.
+- Oyuncu oyunda değilken pet **hiçbir şey kaybetmez**. Geri dönünce sevinçle karşılar ("Seni özledim!" zıplaması), suçlama yok.
+- "Acıkma" ölçeği yok. Onun yerine yalnızca dolan bir **Mutluluk** ölçeği var. Ölçek boşalmaz. Dolunca pet büyür, ölçek sıfırlanıp bir sonraki büyüme için tekrar dolar.
+
+### 9.2 Büyüme aşamaları
+| Aşama | Görünüm | Yeni yetenek |
+|---|---|---|
+| 🥚 Yumurta | Hafifçe sallanan yumurta | Oyuncuyu takip eder |
+| 🐣 Bebek | Küçük, büyük gözlü | Yakındaki 1 malzemeyi parlatır (göstermek için) |
+| 🐾 Yavru | Orta boy | Yakındaki malzemeleri oyuncuya getirir (küçük yarıçap) |
+| ⭐ Genç | Normal boy, parıltı | Getirme yarıçapı büyür; kazanın yanında "yardım" animasyonu |
+| 👑 Efsane | Büyük, aura | En büyük yarıçap; özel dans; kendine ait Book kaydı ("Efsane Jet Shark") |
+
+- Büyüme **kalıcıdır**. Geri gitmez.
+- Bu sistem 4.7'deki +1 yükseltmeyle birlikte çalışır: Aşama büyüklüğü ve yaşı belirler, +1 seviyesi parlaklığı ve küçük bonusları. İki ayrı ilerleme yolu oyuncuya hep bir hedef verir.
+
+### 9.3 Mutluluk nasıl dolar?
+| Kaynak | Mutluluk | Not |
+|---|---|---|
+| **Birlikte oynamak** (pet yanındayken oyunda geçen süre) | Dakikada +1 | Sadece **oyundayken** sayar; çevrimdışı zaman saymaz |
+| **Beslemek** (karıştırılarak üretilen yiyecekler) | +5 … +25 | Yiyecek tarifleri: Elma + Bal = Tatlı Elma, Balık + Ateş = Izgara Balık vb. Pet'e göre "en sevdiği yemek" ×2 |
+| **Sevmek** (pet'e tıklayınca sevme animasyonu) | +1 (dakikada en fazla 3) | Küçük kalpler çıkar |
+| **Birlikte keşif** (pet yanındayken yeni keşif) | +10 | Pet keşfe sevinir |
+
+- Her pet'in **en sevdiği yemek** Book'ta "?" olarak başlar ve bulunca açılır. Bu, karıştırmaya yeni bir sebep verir (bölüm 7.2'ye bağlanır).
+- Eşikler kısa tutulur: Yumurta → Bebek yaklaşık 5 dk, Bebek → Yavru ~15 dk, Yavru → Genç ~45 dk, Genç → Efsane ~2 saat oyun. Çocuk ilk büyümeyi ilk oturumunda mutlaka görür.
+
+### 9.4 Büyüme hızlandırıcı
+- **Büyüme İksiri**: Kazanda üretilir (ör. Yıldız + Su = Büyüme İksiri). İçilince **10 dakika boyunca** mutluluk kazanımı ×2 olur. Pet'in üstünde küçük bir ışıltı ve kalan süre görünür.
+- Saat başı etkinliklerde (7.4) ve seri ödüllerinde (4.3) ödül olarak da verilir.
+- **Robux ile satılmaz** (0.4). İleride monetizasyon düşünülürse yalnızca kozmetik ürünler (pet şapkası, renk) olmalı. Büyüme satın alınmamalı, çünkü bu "parası olan çocuğun pet'i büyür" duygusu yaratır.
+- Hızlandırıcılar üst üste binmez (en fazla ×2). Böylece denge bozulmaz.
+
+### 9.5 Büyüme anı (gösteri)
+- Mutluluk dolunca pet parlar, bir ışık topuna dönüşür, döner ve yeni aşamada belirir (~2 sn). Sonuç kartına benzer bir kart çıkar: "Jet Shark büyüdü! Artık **Yavru** 🐾 — yakındaki malzemeleri sana getirebilir!"
+- Fokur (4.11) varsa sevinç repliği söyler. Sunucuda Efsane aşamasına ilk ulaşan oyuncu için duyuru yapılır (4.1).
+- "+1" uçuşu dilinde: Mutluluk ölçeği dolarken pet ikonunun yanında kalpler yükselir.
+
+### 9.6 Arayüz
+- Items → Pet sekmesinde her pet'in kartında: aşama ikonu, Mutluluk çubuğu (sadece dolar), en sevdiği yemek ("?"), "Besle" butonu.
+- Pet oyuncunun yanındayken başının üstünde ince bir Mutluluk çubuğu. Ayarlardan kapatılabilir.
+
+### 9.7 Teknik notlar
+- Veri: `pet = { itemId, stage = 0..4, happiness = 0..N, level = 0..5, boostEndsAt }`. Hepsini sunucu hesaplar.
+- Oyunda geçen süre sunucuda `Heartbeat` biriktirerek değil, oyuncu başına dakikalık zamanlayıcıyla eklenir. Çevrimdışı süre hesaba katılmaz (ceza da ödül de yok).
+- Saf fonksiyonlar (lune testleri):
+  - `PetGrowth.addHappiness(pet, source, now) -> pet` (hız sınırları, en sevdiği yemek ×2, hızlandırıcı ×2, üst sınır)
+  - `PetGrowth.stageFor(totalHappiness) -> stage`
+  - `PetGrowth.thresholds()`; ilk büyümenin ≤ 5 dk olduğunu doğrulayan test
+  - `PetGrowth.applyBoost(pet, now) -> pet` (üst üste binmeme testi)
+  - Ceza olmadığını doğrulayan test: zaman ilerletildiğinde `happiness` ve `stage` asla azalmaz.
+
+### 9.8 Görevler
+| # | Görev | Kabul kriteri |
+|---|---|---|
+| Ö34 | `PetGrowth` modülü + veri + kayıt | Testler: eşikler, azalmama, hızlandırıcı ×2 sınırı |
+| Ö35 | Mutluluk kaynakları: birlikte oynama, sevme, birlikte keşif | Dakika sınırları çalışıyor; çevrimdışı süre saymıyor |
+| Ö36 | Pet yiyecekleri + "en sevdiği yemek" + Besle butonu | Yiyecekler 0.1'e uygun; en sevdiği "?" ile başlıyor |
+| Ö37 | 5 aşamanın görünümü + büyüme gösterisi + kart | Yumurta → Bebek ilk oturumda görülüyor |
+| Ö38 | Aşamaya göre yetenekler (parlatma, malzeme getirme, yarıçap) | Ö24 ile birleşik; Wear gibi güç dengesi bozulmuyor |
+| Ö39 | Büyüme İksiri (tarif + etkinlik ödülü), Robux yok | 10 dk ×2, üst üste binmiyor, kalan süre görünüyor |
+
+**Öneri:** Yayından sonraki **ilk güncelleme** olarak Ö34 → Ö35 → Ö37 → Ö36 → Ö38 → Ö39. Pet büyümesi oyuncuların geri dönmesi için en güçlü olumlu sebep olur ve 16+ değerlendirme döneminde aktif oynanma sağlar.
+
+### 9.9 Avatar gelişimi: "daha iyisine sahip olma"
+Pet ile aynı ilke avatar için de geçerlidir: Oyuncu **bir şey kaybetmez, hep bir şey kazanır.** Avatarın gelişimi görünür, kalıcı ve tamamen oyun içi çabayla olur.
+
+**Avatar seviyeleri (Simyacı yolu, 4.11'in görsel karşılığı):**
+| Unvan | Avatarda kalıcı olarak açılan | Seçilebilir mi? |
+|---|---|---|
+| Çırak | Basit simyacı şapkası | Evet, istenirse kapatılır |
+| Karıştırıcı | Ayak izinde küçük kabarcıklar (Trail) | Evet |
+| Mucit | Omuzda dönen minik kazan + gözlük | Evet |
+| Usta Simyacı | Pelerin; pelerinin rengi en çok keşfedilen kategoriye göre (Pet → yeşil, Gear → mavi, Wear → mor) | Evet |
+| Efsane Simyacı | Hafif aura + adın yanında taç ikonu | Evet |
+
+- Her yeni unvanda bir **"Daha iyisi açıldı!"** kartı çıkar ve Gardırop'ta önizleme açılır. Oyuncu eskisini seçmeye devam edebilir. Hiçbir şey zorla değiştirilmez.
+
+**Kıyafet yükseltme (4.7 ile aynı dil):**
+- Wear eşyaları +1…+5 yükselir: +1 hafif parıltı, +3 renk geçişi, +5 kendi küçük efekti (ör. Yıldızlı Pelerin +5 arkasında yıldız tozu bırakır).
+- Yükseltme asla başarısız olmaz ve eşya kaybolmaz.
+
+**Set uyumu (pet + avatar):**
+- Aynı temadan pet ve kıyafet birlikte kullanılınca (ör. Okyanus: Jet Shark + Deniz Kabuğu Taç) ikisi de aynı renkte hafifçe parlar ve oyuncunun adının yanında küçük bir set ikonu çıkar. Sadece görünüş, güç yok.
+- Book'ta "Setler" sayfası: hangi setin hangi parçalarının bulunduğu "?" ile gösterilir (4.6).
+
+**Gösterme ve paylaşma (olumlu sosyal):**
+- Kombin Pisti (7.4) ve Gardırop'ta "Arkadaşına göster" butonu: Yakındaki arkadaşa avatarın 3B önizlemesi gider. Tepki olarak yalnızca olumlu emojiler kullanılabilir (❤️ ⭐ 😮). Puanlama ya da sıralama yok.
+
+**Kurallar (0.4):**
+- Avatar gelişimi Robux ile satın alınmaz. İleride kozmetik satış düşünülürse ayrı ve açıkça etiketli olmalı. Unvan ve seviye ödülleri asla satılmaz.
+- Oyuncunun Roblox avatarı silinmez veya değiştirilmez. Tüm eklemeler aksesuar ve efekttir, tek dokunuşla gizlenebilir (4.10).
+- "Senin avatarın diğerlerinden kötü" hissi verecek karşılaştırma yok. Unvanlar sadece övücüdür.
+
+**Ek görevler:**
+| # | Görev | Kabul kriteri |
+|---|---|---|
+| Ö40 | Unvana bağlı kalıcı avatar ödülleri + "Daha iyisi açıldı!" kartı | Her ödül gizlenebiliyor; eskisi seçilebiliyor |
+| Ö41 | Wear +1…+5 görsel kademeleri | +1, +3 ve +5 farkı gözle görülüyor; testler |
+| Ö42 | Pet + kıyafet set uyumu + Book "Setler" sayfası | Set parlaması sadece görsel; "?" ile başlıyor |
+| Ö43 | "Arkadaşına göster" (sadece olumlu emoji) | Puan/sıralama yok; metin girişi yok |
+
+**Güncelleme sırası önerisi:** 1. güncelleme: Pet büyümesi (Ö34–Ö39). 2. güncelleme: Karakter sprinti (Ö17–Ö21) + avatar gelişimi (Ö40–Ö43). İkisi birlikte "daha iyisine sahip olma" hissini hem pet'te hem avatarda kurar.

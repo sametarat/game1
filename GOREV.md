@@ -85,3 +85,36 @@
 | M32 (Ö10) | Kilometre taşları + kazan seviyesi | %10/25/50/75/100 kutlaması | bekliyor |
 | M33 (Ö11) | "Efektleri azalt" ayarı | Sarsıntı/flaş kapanıyor, süreler kısalıyor | bekliyor |
 | M34 (Ö12) | Dünyada ilk keşif (DataStore) + "İlk keşfeden" | İki sunucu aynı anda ilk diyemiyor | bekliyor |
+
+# Pet büyümesi ve avatar gelişimi (kaynak: docs/mix-efektleri-tasarim.md bölüm 9, 2026-12-05)
+- **Numaralandırma:** M35–M44, kullanıcının verdiği sırayla.
+- **Kurallar:** Yukarıdaki kurallar ve belgenin 0. bölümü burada da geçerli.
+- **9.1 kuralı:** Ceza yok. Mutluluk ve aşama hiçbir zaman azalmaz.
+- **9.4 ve 9.9 kuralı:** Robux ile satış yok.
+
+## 1. güncelleme: Pet büyümesi
+| # | Görev | Kabul kriteri | Durum |
+|---|---|---|---|
+| M35 (Ö34) | `PetGrowth` modülü + veri + kayıt | Testler: eşikler, azalmama, hızlandırıcı ×2 sınırı | bekliyor |
+| M36 (Ö35) | Mutluluk kaynakları: birlikte oynama, sevme, birlikte keşif | Dakika sınırları çalışıyor; çevrimdışı süre saymıyor | bekliyor |
+| M37 (Ö37) | 5 aşamanın görünümü + büyüme gösterisi + kart | Yumurta → Bebek ilk oturumda görülüyor | bekliyor |
+| M38 (Ö36) | Pet yiyecekleri + "en sevdiği yemek" + Besle butonu | Yiyecekler 0.1'e uygun; en sevdiği "?" ile başlıyor | bekliyor |
+| M39 (Ö38) | Aşamaya göre yetenekler (parlatma, malzeme getirme, yarıçap) | M8 (Ö24) ile birleşik; Wear gibi güç dengesi bozulmuyor | bekliyor |
+| M40 (Ö39) | Büyüme İksiri (tarif + etkinlik ödülü), Robux yok | 10 dk ×2, üst üste binmiyor, kalan süre görünüyor | bekliyor |
+
+## 2. güncelleme: Karakter sprinti + avatar gelişimi
+Önce yukarıda kuyrukta olan **Karakter sprinti** yapılır: M9 (Ö17) → M10 (Ö18) → M11 (Ö20) → M12 (Ö21) → M13 (Ö19). Ardından:
+
+| # | Görev | Kabul kriteri | Durum |
+|---|---|---|---|
+| M41 (Ö40) | Unvana bağlı kalıcı avatar ödülleri + "Daha iyisi açıldı!" kartı | Her ödül gizlenebiliyor; eskisi seçilebiliyor | bekliyor |
+| M42 (Ö41) | Wear +1…+5 görsel kademeleri | +1, +3 ve +5 farkı gözle görülüyor; testler | bekliyor |
+| M43 (Ö42) | Pet + kıyafet set uyumu + Book "Setler" sayfası | Set parlaması sadece görsel; "?" ile başlıyor | bekliyor |
+| M44 (Ö43) | "Arkadaşına göster" (sadece olumlu emoji) | Puan/sıralama yok; metin girişi yok | bekliyor |
+
+**Bağımlılık notları:**
+- **M39:** Malzeme getirme M8 (Ö24) ile aynı sistem. M8 önce yapılmadıysa M39 onu da kapsar.
+- **M40:** Etkinlik ödülü kısmı M23 (Ö27) gerektirir. O hazır değilse iksir şimdilik sadece tarifle gelir.
+- **M41:** M11 (Ö20, unvanlar) ve M10 (Ö18, Gardırop) gerektirir.
+- **M42:** M9 (Ö17, Wear) ve M15 (Ö15, yükseltme) gerektirir.
+- **M43:** Okyanus gibi temalar için M21 (Ö31) ya da M24 (Ö28) gerekir. Önce mevcut eşyalarla bir set yapılabilir.
