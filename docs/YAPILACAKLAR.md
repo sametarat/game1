@@ -213,6 +213,23 @@ Kullanıcı kararı: Sesler bu oyunun en önemli parçası. Hedef: Gözü kapal�
 
 **3. Kaynak kuralı:** Sesler Roblox Creator Store'daki ücretsiz lisanslı kütüphaneden seçilecek. Ajan sesleri dinleyemediği için ID seçimini kullanıcı yapar; ajan sadece SES.md'deki arama kelimelerini olabildiğince isabetli yazar. Telifli müzik veya izni belirsiz ses kullanılmaz.
 
+## G10k – Gizemli Yumurta avı: sonucu haritada bul ve kır (G11'den önce yap)
+Kullanıcı isteği: Oyuncu mixlediği şeyin haritadaki yerini arayıp bulsun ve patlatarak/çatlatarak ortaya çıkarsın. Kapsam kararı: **Sadece ilk kez keşfedilen Rare ve Epic sonuçlar** ava dönüşür. Common, Gloop ve tekrar yapılan tarifler G10f'deki gibi anında açılır (her mix'te yürümek sıkar).
+- **Akış:**
+  1. Mix → G10f sinematiği başlar ama sonuç açılmaz. Kazandan siluetli, parlayan bir **Gizemli Yumurta** fırlar ve gökyüzünde renkli bir ışık iziyle (Rare mavi, Epic mor) bir bölgeye uçar. Billboard'da "??? keşfedildi… [oyuncu] arıyor!" yazar (merak + sosyal çekim).
+  2. Yumurta, sonucun temasına uygun bölgeye düşer: içindeki malzemelerden birinin bölgesi, örneğin Megalodon → Okyanus, RocketRex → Volkan. Çocuk haritayı öğrenir. Yer, o bölgedeki önceden tanımlı saklanma noktalarından biridir.
+  3. **İpuçları (kolay bulunsun):**
+     - Düştüğü yerden gökyüzüne yükselen ince ışık sütunu.
+     - Yaklaştıkça hızlanan "sıcak-soğuk" sesi (G10j) ve mobilde artan titreşim.
+     - Ekranın kenarında yön oku.
+     - 60 sn içinde bulunamazsa yumurta daha güçlü parlar ve yol üstünde iz belirir. Hiç kimse takılıp kalmaz.
+  4. **Kırma:** Yumurtaya gelince "Kır!" (E / dokun). 3 vuruş; her vuruşta çatlak büyür, ses yükselir, yumurta sallanır. Son vuruşta patlama (G10e parlaklık sınırlarıyla), konfeti ve siluet → renkli açılış. Hemen ardından isim billboard'a düşer ve sonuç kartı "Hemen giy!" ile çıkar.
+- **Diğer oyuncular:** Yumurtayı görür, üstünde "[isim]'in Epic yumurtası" yazar ama kıramaz ve alamaz (çalma yok). Merak edip bakmaya gelirler.
+- **Sunucu otoritesi:** Yumurtanın yeri ve içeriği sunucuda belirlenir; istemciye sadece konum gider, içerik kırılınca gider. Kırma isteğinde mesafe ve sahiplik doğrulanır, rate limit uygulanır.
+- **Veri güvenliği:** Bekleyen yumurta profilde saklanır (sonuç ID'si + bölge). Oyuncu çıkarsa ödül kaybolmaz: geri girince yumurta tekrar düşer, ya da 10 dk geçmişse anında açılır. Keşif ödülü yumurta kırılınca verilir. Aynı anda en fazla 1 bekleyen yumurta olabilir; mix paneli bunu açıkça söyler ("Önce yumurtanı kır!").
+- **Saf ve testli:** Sonuç → bölge eşlemesi (30 tarifin her Rare/Epic'i için tanımlı), saklanma noktaları (adada, yürünebilir, objelerin içinde değil, spawn'dan erişilebilir, birbirine ≥10 stud), bekleyen yumurta durum geçişleri (oluştu → kırıldı / zaman aşımı → açıldı, iki kez ödül yok).
+- harita-testci saklanma noktalarının görünür/erişilebilir olduğunu kontrol etsin.
+
 ## G11 → DUR
 - ILERLEME.md'ye G8–G10 özeti ve harita raporunun kısa özetini yaz. DUR ve kullanıcıya özet ver.
 - Not: Malzeme temalarının yenilenmesi (trend öğeler) ve para kazanma kararları kullanıcıdan gelecek; şimdilik dokunma.
