@@ -16,6 +16,13 @@ Hedef: Gözü kapalı oynayan bir çocuk bile ne olduğunu sesten anlasın ve he
 | `ingredient.Slime` | Slime toplanır / kazana düşer | vıcık "squish" | 0,4 sn | SFX | 0.7 | slime squish wet | (geçici) |
 | `ingredient.BubbleTea` | BubbleTea toplanır / kazana düşer | pipetten "slurp" | 0,6 sn | SFX | 0.7 | straw slurp drink | (geçici) |
 | `ingredient.Rocket` | Rocket toplanır / kazana düşer | "fşşşuu" kalkış | 0,7 sn | SFX | 0.6 | cartoon rocket whoosh | (geçici) |
+| `ingredient.Pearl` | İnci toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | magic pickup sparkle | (geçici) |
+| `ingredient.RainbowDust` | Gökkuşağı Tozu toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | magic pickup sparkle | (geçici) |
+| `ingredient.LavaCrystal` | Lav Kristali toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | crystal pickup chime | (geçici) |
+| `ingredient.SlimeCore` | Slime Çekirdeği toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | gooey magic pickup | (geçici) |
+| `ingredient.CloudPuff` | Bulut Pofu toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | soft fluffy pickup | (geçici) |
+| `secret.hint` | Gizli elementin yanında (3B, 2 sn arayla) | hafif ışıltı | 0,5 sn | SFX | 0.25 | soft magic twinkle | (geçici) |
+| `secret.found` | Bir element türü ilk kez bulununca | kısa zafer | 1,5 sn | SFX | 0.45 | secret found jingle kids | (geçici) |
 | `ingredient.DinoEgg` | DinoEgg toplanır / kazana düşer | yumurta çatlaması | 0,5 sn | SFX | 0.7 | egg crack cartoon | (geçici) |
 | `ingredient.Glitter` | Glitter toplanır / kazana düşer | parıltı ışıltısı | 0,6 sn | SFX | 0.6 | magic sparkle twinkle | (geçici) |
 | `ingredient.Rainbow` | Rainbow toplanır / kazana düşer | tatlı arp glissando | 0,8 sn | SFX | 0.6 | harp glissando short magic | (geçici) |

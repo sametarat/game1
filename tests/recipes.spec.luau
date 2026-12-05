@@ -33,6 +33,17 @@ local EXPECTED = {
 	{ "Rainbow", "BubbleTea", "RainbowBoba", "Gear", "Common" },
 	{ "Squishy", "Plushie", "MochiBun", "Pet", "Common" },
 	{ "Rocket", "Plushie", "Teddynaut", "Pet", "Rare" },
+	-- Special elements from the Hidden Discovery Spots, two recipes each.
+	{ "Kitten", "Pearl", "PearlKitty", "Pet", "Rare" },
+	{ "Squishy", "Pearl", "PearlMochi", "Pet", "Common" },
+	{ "Plushie", "RainbowDust", "DreamBear", "Pet", "Rare" },
+	{ "Rocket", "RainbowDust", "PrismRocket", "Gear", "Rare" },
+	{ "DinoEgg", "LavaCrystal", "EmberDragon", "Pet", "Epic" },
+	{ "BubbleTea", "LavaCrystal", "LavaBoba", "Gear", "Common" },
+	{ "Slime", "SlimeCore", "SlimeKing", "Pet", "Epic" },
+	{ "Glitter", "SlimeCore", "GlowGoo", "Gear", "Rare" },
+	{ "Kitten", "CloudPuff", "CloudKitty", "Pet", "Rare" },
+	{ "BubbleTea", "CloudPuff", "CloudBoba", "Gear", "Common" },
 }
 
 return T.describe("Recipes", function()
@@ -60,7 +71,7 @@ return T.describe("Recipes", function()
 	end)
 
 	T.it("matches the approved table exactly, in either order", function()
-		T.expectEqual(Recipes.getRecipeCount(), 30)
+		T.expectEqual(Recipes.getRecipeCount(), 40)
 		for _, row in EXPECTED do
 			T.expectEqual((Recipes.mix(row[1], row[2])), row[3], row[1] .. "+" .. row[2])
 			T.expectEqual((Recipes.mix(row[2], row[1])), row[3], row[2] .. "+" .. row[1])
@@ -90,7 +101,7 @@ return T.describe("Recipes", function()
 		end
 	end)
 
-	T.it("has 14 Common, 10 Rare and 6 Epic results, all unique", function()
+	T.it("has 17 Common, 15 Rare and 8 Epic results, all unique", function()
 		local counts = { Common = 0, Rare = 0, Epic = 0 }
 		local seen = {}
 		for _, key in Recipes.getRecipeKeys() do
@@ -99,9 +110,9 @@ return T.describe("Recipes", function()
 			seen[resultId] = true
 			counts[Recipes.Results[resultId].rarity] += 1
 		end
-		T.expectEqual(counts.Common, 14)
-		T.expectEqual(counts.Rare, 10)
-		T.expectEqual(counts.Epic, 6)
+		T.expectEqual(counts.Common, 17)
+		T.expectEqual(counts.Rare, 15)
+		T.expectEqual(counts.Epic, 8)
 		local total = 0
 		for id in Recipes.Results do
 			if id ~= Recipes.GLOOP then
@@ -109,7 +120,7 @@ return T.describe("Recipes", function()
 				T.expectTrue(seen[id], id .. " is not made by any recipe")
 			end
 		end
-		T.expectEqual(total, 30)
+		T.expectEqual(total, 40)
 	end)
 
 	T.it("every result has valid metadata and a two-shape placeholder visual", function()
@@ -170,7 +181,7 @@ return T.describe("Recipes", function()
 				["Kitten+Plushie"] = true,
 				["Kitten+Shark"] = true,
 			}),
-			10
+			7 -- 3 of 40
 		)
 		T.expectEqual(
 			Recipes.getCompletionPercent({ ["BubbleTea+DinoEgg"] = true, Fake = true, ["Kitten+Rocket"] = false }),
@@ -181,6 +192,27 @@ return T.describe("Recipes", function()
 	T.it("returns a copy of recipe keys", function()
 		local keys = Recipes.getRecipeKeys()
 		table.clear(keys)
-		T.expectEqual(#Recipes.getRecipeKeys(), 30)
+		T.expectEqual(#Recipes.getRecipeKeys(), 40)
+	end)
+
+	T.it("every special element has at least 2 recipes and a catalyst mark, and is never sold", function()
+		T.expectEqual(#Recipes.Elements, 5)
+		for _, id in Recipes.Elements do
+			local info = Recipes.IngredientInfo[id]
+			T.expectTrue(info.secret == true, id .. " secret")
+			T.expectTrue(type(info.catalyst) == "string", id .. " catalyst")
+			T.expectTrue(table.find(Recipes.Ingredients, id) == nil, id .. " must not be in the shop list")
+			T.expectTrue(not Recipes.isShopIngredient(id), id .. " is sold")
+			T.expectTrue(#Recipes.getPartners(id) >= 2, id .. " has " .. #Recipes.getPartners(id) .. " recipes")
+		end
+		local catalysts = {}
+		for _, id in Recipes.Elements do
+			catalysts[Recipes.IngredientInfo[id].catalyst] = true
+		end
+		for _, c in { "Water", "Light", "Fire", "Nature", "Ice" } do
+			T.expectTrue(catalysts[c], "no element for catalyst " .. c)
+		end
+		T.expectTrue(Recipes.isShopIngredient("Kitten"))
+		T.expectEqual((Recipes.mix("Pearl", "CloudPuff")), Recipes.GLOOP)
 	end)
 end)

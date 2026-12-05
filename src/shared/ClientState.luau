@@ -17,6 +17,7 @@ export type ClientState = {
 	volumes: { [string]: number }, -- slider (Ambience, Effects) -> 0-1
 	hasEgg: boolean, -- a Mystery Egg is waiting somewhere on the map (mixing is paused)
 	introSeen: boolean, -- first-visit tour already shown
+	secretSpots: { [string]: boolean }, -- Hidden Discovery Spots this player collected ("Pearl:3")
 }
 
 return {}

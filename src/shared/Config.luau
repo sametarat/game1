@@ -32,6 +32,7 @@ Config.Remotes = {
 	SetVolume = "SetVolume", -- (slider name, 0-1) from the settings panel
 	BreakEgg = "BreakEgg", -- one hit on the player's own Mystery Egg
 	IntroSeen = "IntroSeen", -- the first-visit tour finished or was skipped
+	CollectSecret = "CollectSecret", -- (elementId) at a Hidden Discovery Spot
 	-- server -> client
 	StateUpdate = "StateUpdate",
 	BrewStarted = "BrewStarted", -- {a, b, seconds} so the client can play the mixing show
@@ -40,6 +41,7 @@ Config.Remotes = {
 	EggBroken = "EggBroken", -- the result inside, sent to the owner when it breaks
 	MixNearby = "MixNearby", -- {userId, phase, rarity?} so others hear mixes in 3D
 	Notice = "Notice", -- short feedback for one player ("Inventory full!")
+	SecretFound = "SecretFound", -- {elementId, first, position} after a Hidden Discovery Spot pickup
 }
 
 -- Rate limits per player per remote: burst capacity and refill tokens per second.
@@ -53,6 +55,7 @@ Config.RateLimits = {
 	SetVolume = { capacity = 10, refillPerSecond = 4 },
 	BreakEgg = { capacity = 3, refillPerSecond = 3 },
 	IntroSeen = { capacity = 2, refillPerSecond = 0.2 },
+	CollectSecret = { capacity = 3, refillPerSecond = 1 },
 }
 
 return Config

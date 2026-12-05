@@ -51,7 +51,7 @@ return T.describe("FlyTarget", function()
 		for id in Catalog.Results do
 			T.expectTrue(FlyTarget.icon(id) ~= "❔", id)
 		end
-		for _, id in Catalog.Ingredients do
+		for _, id in Catalog.allIngredients() do
 			T.expectEqual(FlyTarget.icon(id), Catalog.IngredientInfo[id].icon)
 		end
 	end)

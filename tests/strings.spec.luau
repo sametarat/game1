@@ -28,7 +28,7 @@ return T.describe("Strings", function()
 	end)
 
 	T.it("names every ingredient, result and zone", function()
-		for _, id in Catalog.Ingredients do
+		for _, id in Catalog.allIngredients() do
 			T.expectTrue(Strings.Tables.en["ingredient." .. id], id)
 		end
 		for id in Catalog.Results do

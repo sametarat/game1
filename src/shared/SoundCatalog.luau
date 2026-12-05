@@ -88,6 +88,15 @@ SoundCatalog.Sounds = {
 	["coin.small"] = entry("SFX", 0.5, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.04, false),
 	["coin.big"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.3, false),
 	["purchase"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.2, false),
+	-- Special elements (Hidden Discovery Spots): a bright ping on pickup, a soft sparkle hint
+	-- nearby, and a fanfare the first time a type is found.
+	["ingredient.Pearl"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
+	["ingredient.RainbowDust"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
+	["ingredient.LavaCrystal"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
+	["ingredient.SlimeCore"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
+	["ingredient.CloudPuff"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
+	["secret.hint"] = entry("SFX", 0.25, { "rbxasset://sounds/electronicpingshort.wav" }, true, 2, false),
+	["secret.found"] = entry("SFX", 0.45, { "rbxasset://sounds/victory.wav" }, false, 1, false),
 	["discovery.reward"] = entry("SFX", 0.7, { "rbxasset://sounds/victory.wav" }, false, 1, false),
 	["billboard.drop"] = entry("SFX", 0.5, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.5, false),
 	["ui.click"] = entry("UI", 0.5, { "rbxasset://sounds/clickfast.wav" }, false, 0.05, false),

@@ -244,6 +244,23 @@ function MapLayout.isOnPath(x: number, z: number, margin: number): boolean
 	return false
 end
 
+-- Cloud Steps: a small parkour arc of floating cloud platforms behind the market (the shop
+-- hides it from the plaza). Both ends start just above the grass beside the shop and climb to a
+-- big cloud in the middle; a fall only drops a player onto the grass (no damage). Rises are
+-- 2-2.5 studs and gaps at most ~4 studs, well inside a default jump. World {x, top y, z, size}.
+MapLayout.CLOUD_STEPS = {
+	{ 16, 2.5, 97, 6 },
+	{ 21, 5, 103, 6 },
+	{ 18, 7.5, 110, 6 },
+	{ 10, 10, 116, 6 },
+	{ 0, 12, 119, 8 },
+	{ -10, 10, 116, 6 },
+	{ -18, 7.5, 110, 6 },
+	{ -21, 5, 103, 6 },
+	{ -16, 2.5, 97, 6 },
+}
+MapLayout.CLOUD_STEP_THICKNESS = 1.6
+
 -- Scenery outside the walkable island: waterfalls, distant islets, clouds (world x, y, z).
 MapLayout.WATERFALL_ANGLES = { 0.6, 2.2, 3.9, 5.4 }
 MapLayout.ISLETS = {

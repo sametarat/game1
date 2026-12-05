@@ -157,6 +157,11 @@ local function updateSpawnCount()
 	end
 end
 
+-- The map's root folder (workspace.MixWorld).
+function World.getRoot(): Folder
+	return map.root
+end
+
 function World.getCauldronPosition(): Vector3
 	return map.cauldronPosition
 end

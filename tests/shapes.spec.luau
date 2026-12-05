@@ -4,7 +4,7 @@ local Catalog = require("../src/shared/Catalog")
 
 return T.describe("Shapes", function()
 	T.it("every ingredient has a recognisable shape of 2-8 parts", function()
-		for _, id in Catalog.Ingredients do
+		for _, id in Catalog.allIngredients() do
 			local list = Shapes.Ingredients[id]
 			T.expectTrue(list, "no shape for " .. id)
 			T.expectTrue(#list >= 2 and #list <= Shapes.MAX_PARTS, id .. " has " .. #list .. " parts")
@@ -16,7 +16,7 @@ return T.describe("Shapes", function()
 	end)
 
 	T.it("shapes stand on the ground and are about 2-3 studs big", function()
-		for _, id in Catalog.Ingredients do
+		for _, id in Catalog.allIngredients() do
 			local minX, minY, minZ, maxX, maxY, maxZ = Shapes.bounds(Shapes.Ingredients[id])
 			T.expectTrue(minY > -0.3, id .. " sinks into the ground")
 			local largest = math.max(maxX - minX, maxY - minY, maxZ - minZ)

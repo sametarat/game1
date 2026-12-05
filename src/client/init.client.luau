@@ -24,6 +24,7 @@ local IngredientBob = require(script.IngredientBob)
 local IntroTourView = require(script.IntroTourView)
 local L = require(script.L)
 local Prompts = require(script.Prompts)
+local SecretSpotsView = require(script.SecretSpotsView)
 local Sfx = require(script.Sfx)
 local Ui = require(script.Ui)
 local SkyController = require(script.SkyController)
@@ -327,6 +328,7 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	end
 	lastBagCount = #state.inventory
 	lastCoins = state.coins
+	SecretSpotsView.setCollected(state.secretSpots)
 	-- First visit: the curiosity tour, once (the server keeps "introSeen").
 	if not introStarted and IntroTour.shouldPlay(state.introSeen, state.totalMixes) then
 		introStarted = true
@@ -401,6 +403,24 @@ Prompts.start({
 	end,
 	onShopClose = hud.closeShop,
 })
+
+-- Hidden Discovery Spots: the server checks distance and records the personal pickup.
+SecretSpotsView.start(world, function(elementId: string)
+	remote(R.CollectSecret):FireServer(elementId)
+end)
+remote(R.SecretFound).OnClientEvent:Connect(function(info: any)
+	if type(info) ~= "table" or not Catalog.isElement(info.elementId) then
+		return
+	end
+	local state = hud.getState()
+	local used = if state then math.max(0, #state.inventory - 1) else 0
+	local plan = FlyTarget.resolve("Ingredient", { used = used, max = Inventory.MAX_SLOTS }, false)
+	hud.flyItem(info.elementId, plan, if typeof(info.position) == "Vector3" then screenPoint(info.position) else nil)
+	if info.first == true then
+		Sfx.play("secret.found")
+		hud.secretFound(info.elementId)
+	end
+end)
 
 IngredientBob.start(world:WaitForChild("IngredientSpawns"))
 SkyController.start(Cinematic.isPlaying, Sfx.setAmbience)

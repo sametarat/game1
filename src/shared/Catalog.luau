@@ -10,8 +10,10 @@ export type RGB = { number } -- {r, g, b}, 0-255
 
 export type IngredientInfo = {
 	icon: string, -- emoji shown above spawn points and in the UI
-	price: number, -- shop price in coins
+	price: number, -- shop price in coins (for secret elements: only their worth for sell values)
 	color: RGB,
+	secret: boolean?, -- special element: only from Hidden Discovery Spots, never in the shop
+	catalyst: string?, -- transformation catalyst mark (design 4.8): Water, Light, Fire, Nature, Ice
 }
 
 -- Looks only; names live in Shared.Strings ("ingredient.<id>", "result.<id>").
@@ -51,7 +53,17 @@ Catalog.IngredientInfo = {
 	Rainbow = { icon = "🌈", price = 15, color = { 255, 110, 140 } },
 	DinoEgg = { icon = "🥚", price = 20, color = { 150, 210, 120 } },
 	Rocket = { icon = "🚀", price = 20, color = { 220, 60, 60 } },
+	-- Special elements (Shared.SecretSpots): one per zone spot list, never sold in the shop.
+	Pearl = { icon = "🦪", price = 15, color = { 240, 235, 250 }, secret = true, catalyst = "Water" },
+	RainbowDust = { icon = "💫", price = 15, color = { 255, 190, 230 }, secret = true, catalyst = "Light" },
+	LavaCrystal = { icon = "💎", price = 15, color = { 255, 140, 60 }, secret = true, catalyst = "Fire" },
+	SlimeCore = { icon = "🧪", price = 15, color = { 90, 240, 120 }, secret = true, catalyst = "Nature" },
+	CloudPuff = { icon = "☁️", price = 15, color = { 225, 240, 255 }, secret = true, catalyst = "Ice" },
 } :: { [string]: IngredientInfo }
+
+-- Special elements, in Map page order. They mix like ingredients but only come from the
+-- Hidden Discovery Spots.
+Catalog.Elements = { "Pearl", "RainbowDust", "LavaCrystal", "SlimeCore", "CloudPuff" }
 
 -- Economy constants the client may show. Per-recipe sell values are computed on the server.
 Catalog.GLOOP_SELL_VALUE = 1
@@ -77,7 +89,7 @@ local function result(
 	}
 end
 
--- Keyed by result id (14 Common, 10 Rare, 6 Epic).
+-- Keyed by result id (17 Common, 15 Rare, 8 Epic).
 Catalog.Results = {
 	GalaxySlime = result("Pet", "Rare", "Slime", "Glitter", { 120, 90, 220 }, 1, "Sparkles"),
 	PlushDino = result("Pet", "Common", "Plushie", "DinoEgg", { 150, 210, 120 }, 1),
@@ -109,11 +121,40 @@ Catalog.Results = {
 	RainbowBoba = result("Gear", "Common", "BubbleTea", "Rainbow", { 255, 160, 170 }, 1),
 	MochiBun = result("Pet", "Common", "Squishy", "Plushie", { 255, 220, 230 }, 1),
 	Teddynaut = result("Pet", "Rare", "Plushie", "Rocket", { 200, 200, 235 }, 1, "Sparkles"),
+	-- Made with a special element (two each).
+	PearlKitty = result("Pet", "Rare", "Kitten", "Pearl", { 245, 235, 250 }, 1, "Sparkles"),
+	PearlMochi = result("Pet", "Common", "Squishy", "Pearl", { 250, 230, 240 }, 1),
+	DreamBear = result("Pet", "Rare", "Plushie", "RainbowDust", { 255, 190, 230 }, 1, "Sparkles"),
+	PrismRocket = result("Gear", "Rare", "Rocket", "RainbowDust", { 255, 170, 210 }, 1, "Sparkles"),
+	EmberDragon = result("Pet", "Epic", "DinoEgg", "LavaCrystal", { 255, 130, 60 }, 1.4, "Fire"),
+	LavaBoba = result("Gear", "Common", "BubbleTea", "LavaCrystal", { 240, 140, 80 }, 1),
+	SlimeKing = result("Pet", "Epic", "Slime", "SlimeCore", { 90, 230, 110 }, 1.4, "Sparkles"),
+	GlowGoo = result("Gear", "Rare", "Glitter", "SlimeCore", { 140, 255, 170 }, 1, "Sparkles"),
+	CloudKitty = result("Pet", "Rare", "Kitten", "CloudPuff", { 230, 240, 255 }, 1),
+	CloudBoba = result("Gear", "Common", "BubbleTea", "CloudPuff", { 220, 230, 250 }, 1),
 	[Catalog.GLOOP] = result("Pet", "Common", "Slime", nil, { 140, 120, 90 }, 0.8),
 } :: { [string]: ResultInfo }
 
 function Catalog.isIngredient(value: unknown): boolean
 	return type(value) == "string" and Catalog.IngredientInfo[value] ~= nil
+end
+
+-- True for shop ingredients only (special elements are never sold).
+function Catalog.isShopIngredient(value: unknown): boolean
+	return Catalog.isIngredient(value) and not Catalog.IngredientInfo[value :: string].secret
+end
+
+function Catalog.isElement(value: unknown): boolean
+	return Catalog.isIngredient(value) and Catalog.IngredientInfo[value :: string].secret == true
+end
+
+-- Shop ingredients followed by the special elements.
+function Catalog.allIngredients(): { string }
+	local list = table.clone(Catalog.Ingredients)
+	for _, id in Catalog.Elements do
+		table.insert(list, id)
+	end
+	return list
 end
 
 function Catalog.isResult(value: unknown): boolean

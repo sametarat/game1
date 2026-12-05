@@ -57,7 +57,7 @@ return T.describe("Recipe secrecy", function()
 			T.expectEqual(resultId, "AstroKitty")
 		end
 		T.expectEqual(count, 1)
-		T.expectEqual(s.recipeCount, 30)
+		T.expectEqual(s.recipeCount, 40)
 		T.expectEqual(#s.guidePartners, 0, "no hints after the tutorial")
 	end)
 

@@ -56,7 +56,7 @@ return T.describe("ContentPolicy", function()
 		for id in Catalog.Results do
 			ids["result " .. id] = (string.gsub(id, "(%l)(%u)", "%1 %2"))
 		end
-		for _, id in Catalog.Ingredients do
+		for _, id in Catalog.allIngredients() do
 			ids["ingredient " .. id] = (string.gsub(id, "(%l)(%u)", "%1 %2"))
 		end
 		T.expectEqual(table.concat(ContentPolicy.scan(ids, "en"), ", "), "")

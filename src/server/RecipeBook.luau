@@ -45,6 +45,17 @@ local RECIPE_LIST: { { string } } = {
 	{ "Rainbow", "BubbleTea", "RainbowBoba" },
 	{ "Squishy", "Plushie", "MochiBun" },
 	{ "Rocket", "Plushie", "Teddynaut" },
+	-- Special elements (Hidden Discovery Spots), two recipes each.
+	{ "Kitten", "Pearl", "PearlKitty" },
+	{ "Squishy", "Pearl", "PearlMochi" },
+	{ "Plushie", "RainbowDust", "DreamBear" },
+	{ "Rocket", "RainbowDust", "PrismRocket" },
+	{ "DinoEgg", "LavaCrystal", "EmberDragon" },
+	{ "BubbleTea", "LavaCrystal", "LavaBoba" },
+	{ "Slime", "SlimeCore", "SlimeKing" },
+	{ "Glitter", "SlimeCore", "GlowGoo" },
+	{ "Kitten", "CloudPuff", "CloudKitty" },
+	{ "BubbleTea", "CloudPuff", "CloudBoba" },
 }
 
 -- Recipe key -> result id, and result id -> sell value.
@@ -113,7 +124,7 @@ function RecipeBook.getPartners(ingredientId: unknown): { string }
 	if not Catalog.isIngredient(ingredientId) then
 		return partners
 	end
-	for _, other in Catalog.Ingredients do
+	for _, other in Catalog.allIngredients() do
 		if RECIPES[Catalog.makeKey(ingredientId, other) :: string] then
 			table.insert(partners, other)
 		end

@@ -313,3 +313,69 @@ Takas, iki kişilik tarifler, reklamlar, şansa dayalı ürünler, tüm sunucula
   - **Tekrar izleme:** Ayarlarda "Turu tekrar izle" butonu var.
   - **Kısa sürüm:** "Efektleri azalt" açıkken aynı duraklar 4 sn'de oynar (`IntroTour.timeline(true)`). Ayarın kendisi M33 (Ö11) ile gelecek.
   - **Yeni durak eklemek:** `IntroTour.STOPS` listesine son duraktan önce bir satır yazmak yeterli (portal, bölüm 8).
+
+## Gizli Keşif Noktaları (2026-12-05)
+Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.SecretService`'te, görünüm `Client.SecretSpotsView`'da.
+
+**Özel elementler**
+- Her bölgenin kendi özel elementi var. Bu elementler sadece gizli noktalardan çıkar: dükkânda satılmaz, malzeme noktalarında doğmaz.
+
+  | Bölge | Element | Katalizör |
+  |---|---|---|
+  | Okyanus ve Gökkuşağı | İnci (Pearl) | Su |
+  | Okyanus ve Gökkuşağı | Gökkuşağı Tozu (RainbowDust) | Işık |
+  | Volkan | Lav Kristali (LavaCrystal) | Ateş |
+  | Slime Lab | Slime Çekirdeği (SlimeCore) | Doğa |
+  | Oyuncak Pazarı | Bulut Pofu (CloudPuff) | Buz |
+
+  - Volkan'daki kristal sıcak ve parlak görünür ama güvenlidir; lav havuzuna en az 8 stud uzaktadır.
+  - Bulut Pofu, Pazar'daki Bulut Basamakları'nda durur.
+- Elementler çantaya normal malzeme gibi girer ve kazanda karıştırılır.
+  - Her elementin 2 tarifi var, toplam 10 yeni sonuç; tarif sayısı 40 oldu.
+  - Kataloğa katalizör işareti (`catalyst`) eklendi. Dönüşüm (4.8) geldiğinde bu işaret kullanılacak.
+
+**Aday noktalar ve rotasyon**
+- Her element için elle seçilmiş 6–8 aday nokta var.
+- Testler adayları doğrular:
+  - Bölgenin içindeler, yolda değiller.
+  - Dekora, malzeme noktalarına ve yumurta yerlerine uzaklar.
+  - Aynı bölgedeki adaylar arasında en az 6 stud var.
+- Sunucu her elementi rastgele bir adaya koyar ve 15 dakikada bir başka bir adaya taşır; aynı aday art arda gelmez.
+  - Tohum sunucuya özgüdür (GUID), bu yüzden her sunucuda yerler farklıdır.
+  - Testler sabit tohumla deterministik çalışır.
+
+**Bulut Basamakları**
+- Pazar'daki dükkânın arkasında 9 yüzen bulut platformu var. İki uçtan başlayıp ortadaki büyük buluta yükselirler.
+- Ölçüler:
+  - Yükseklik en fazla 12 stud.
+  - Basamaklar arası yükselme 2,5 stud, boşluk en fazla ~4 stud.
+  - Düşen oyuncu çimene iner.
+- Bulut Pofu adayları uçlardaki iki alçak basamak hariç 7 basamağın üstündedir.
+
+**Toplama**
+- Toplama kişiseldir: biri alınca başkası için kaybolmaz.
+- Her oyuncu her (element, aday) yerinden bir kez toplayabilir. Günlük sınır yok.
+- Kayıtta `secretSpots["Pearl:3"] = true` olarak tutulur.
+- Sunucu toplarken şunları doğrular:
+  - Element hangi adaydaysa onu sunucu kendisi bilir; istemciden gelmez.
+  - Mesafe ve hareket kontrolü yapılır.
+  - Hız sınırı uygulanır.
+  - Çantada yer olmalıdır.
+
+**İpuçları**
+- Noktada hafif renkli bir ışıltı ve küçük bir ışık var; nokta tamamen görünmez değil.
+- 28 stud içindeyken 4 sn'de bir hafif 3B "ışıltı" sesi çalar.
+- Toplanmış nokta soluk görünür ve "Topla" düğmesi çıkmaz.
+
+**Kutlama:** Her toplamada element çantaya +1 uçar. Bir element türü ilk kez bulununca ayrıca "Gizli element bulundu!" altın şeridi ve zafer sesi çıkar.
+
+**Book → Harita sayfası**
+- Book'taki sekme düğmesiyle açılır.
+- Bölge başına bulunan element **türlerini** gösterir, konumlarını değil; bulunmayanlar "?" görünür.
+- Bölgenin tüm türleri bulunduysa "✅ Hepsi bulundu!" yazar.
+
+**Olaylar ve kancalar**
+- `ServerStorage.SecretEvents.ZoneSecretsComplete` (BindableEvent): Bir bölgenin tüm türleri bulunduğunda bir kez `(player, zoneId)` ile ateşlenir. İleride portal rünü için kullanılacak.
+- Pet kancası: `SecretSpotsView.NearestChanged` ve `SecretSpotsView.nearest()`. Pet büyümesi geldiğinde Yavru aşamasından itibaren pet en yakın elemente bakıp zıplayacak; o kısım henüz yok.
+
+**Yeni bölge eklemek:** `SecretSpots.Elements`'e bölge kimliğiyle bir blok eklenir. 8. madde (bölge veri dosyası) gelince bu blok bölgenin kendi dosyasına taşınacak.

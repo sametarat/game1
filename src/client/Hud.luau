@@ -19,6 +19,7 @@ local Selection = require(ReplicatedStorage.Shared.Selection)
 local Tutorial = require(ReplicatedStorage.Shared.Tutorial)
 local FlyTarget = require(ReplicatedStorage.Shared.FlyTarget)
 local Reveal = require(ReplicatedStorage.Shared.Reveal)
+local SecretSpots = require(ReplicatedStorage.Shared.SecretSpots)
 local Sfx = require(script.Parent.Sfx)
 local L = require(script.Parent.L)
 local Ui = require(script.Parent.Ui)
@@ -645,6 +646,24 @@ function Hud.create(callbacks: Callbacks)
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = bookList,
 	})
+	-- The Map page (secret element types per zone) shares the book panel: a tab button switches.
+	bookTitle.Size = UDim2.new(1, -210, 0, 40)
+	local mapList = bookList:Clone()
+	mapList.Name = "MapList"
+	mapList:ClearAllChildren()
+	mapList.Visible = false
+	mapList.Parent = bookPanel
+	Ui.make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = mapList })
+	local bookTab = Ui.button({
+		Size = UDim2.fromOffset(140, 44),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -60, 0, 6),
+		Text = L.t("book.tabMap"),
+		BackgroundColor3 = Ui.Colors.blue,
+		ZIndex = 5,
+		Parent = bookPanel,
+	})
+	local showingMap = false
 
 	------------------------------------------------------------------ rendering
 	local function renderCauldronPanel()
@@ -881,6 +900,92 @@ function Hud.create(callbacks: Callbacks)
 		bookTitle.Text = L.t("book.title", { found = found, total = #entries, percent = percent })
 	end
 
+	-- Map page: element TYPES found per zone (never where they are); unknown ones are "?".
+	local function renderMap()
+		clearList(mapList)
+		local summary = SecretSpots.mapSummary(if state and state.secretSpots then state.secretSpots else {})
+		local found, total = 0, 0
+		Ui.label({
+			Size = UDim2.new(1, -10, 0, 40),
+			Text = L.t("map.hint"),
+			TextColor3 = Ui.Colors.textDim,
+			MaxTextSize = 16,
+			TextWrapped = true,
+			LayoutOrder = 0,
+			ZIndex = 5,
+			Parent = mapList,
+		})
+		for order, zone in summary do
+			found += zone.found
+			total += zone.total
+			local row = Ui.make("Frame", {
+				Size = UDim2.new(1, -10, 0, 66),
+				BackgroundColor3 = Ui.Colors.panelLight,
+				LayoutOrder = order,
+				ZIndex = 5,
+				Parent = mapList,
+			})
+			Ui.corner(row, 10)
+			if zone.complete then
+				Ui.stroke(row, Ui.Colors.good, 2)
+			end
+			Ui.label({
+				Size = UDim2.new(0.42, 0, 0, 28),
+				Position = UDim2.fromOffset(10, 4),
+				Text = L.t("map.zone", { zone = L.t("zone." .. zone.zone), found = zone.found, total = zone.total }),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				MaxTextSize = 20,
+				ZIndex = 5,
+				Parent = row,
+			})
+			Ui.label({
+				Size = UDim2.new(0.42, 0, 0, 24),
+				Position = UDim2.fromOffset(10, 36),
+				Text = if zone.complete then L.t("map.complete") else "",
+				TextColor3 = Ui.Colors.good,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				MaxTextSize = 16,
+				ZIndex = 5,
+				Parent = row,
+			})
+			for k, element in zone.elements do
+				local info = Catalog.IngredientInfo[element.id]
+				local chip = Ui.label({
+					Size = UDim2.new(0.27, -6, 0, 54),
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1 - (#zone.elements - k) * 0.28, -8, 0.5, 0),
+					BackgroundTransparency = 0,
+					BackgroundColor3 = if element.found
+						then Ui.rgb(info.color):Lerp(Color3.new(0, 0, 0), 0.45)
+						else Ui.Colors.slotEmpty,
+					Text = if element.found then info.icon .. " " .. L.ingredient(element.id) else L.t("map.unknown"),
+					MaxTextSize = 18,
+					TextWrapped = true,
+					ZIndex = 5,
+					Parent = row,
+				})
+				Ui.corner(chip, 8)
+			end
+		end
+		bookTitle.Text = L.t("map.title", { found = found, total = total })
+	end
+
+	local function setBookPage(map: boolean)
+		showingMap = map
+		bookList.Visible = not map
+		mapList.Visible = map
+		bookTab.Text = if map then L.t("book.tabRecipes") else L.t("book.tabMap")
+		if map then
+			renderMap()
+		else
+			renderBook()
+		end
+	end
+	bookTab.Activated:Connect(function()
+		Sfx.play("ui.click")
+		setBookPage(not showingMap)
+	end)
+
 	local function renderShop()
 		local coins = if state then state.coins else 0
 		for id, button in shopBuyButtons do
@@ -904,7 +1009,7 @@ function Hud.create(callbacks: Callbacks)
 			renderItems()
 		end
 		if bookPanel.Visible then
-			renderBook()
+			setBookPage(showingMap)
 		end
 	end
 
@@ -1082,7 +1187,7 @@ function Hud.create(callbacks: Callbacks)
 		if bookPanel.Visible then
 			hidePanel(bookPanel)
 		else
-			renderBook()
+			setBookPage(showingMap)
 			showPanel(bookPanel)
 		end
 	end)
@@ -1546,6 +1651,48 @@ function Hud.create(callbacks: Callbacks)
 		if skipReveal then
 			skipReveal()
 		end
+	end
+
+	-- "Secret element found!": a gold ribbon with the element pops in under the top bar, then fades.
+	local secretRibbon = Ui.label({
+		Size = UDim2.fromOffset(420, 56),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.3),
+		Rotation = -2,
+		BackgroundTransparency = 0,
+		BackgroundColor3 = GOLD,
+		TextColor3 = Color3.fromRGB(70, 40, 0),
+		Text = "",
+		Visible = false,
+		MaxTextSize = 30,
+		ZIndex = 12,
+		Parent = gui,
+	})
+	Ui.corner(secretRibbon, 12)
+	local secretScale = Ui.make("UIScale", { Parent = secretRibbon })
+	local secretShown = 0
+	function hud.secretFound(elementId: string)
+		local info = Catalog.IngredientInfo[elementId]
+		secretShown += 1
+		local mine = secretShown
+		secretRibbon.Text = string.format("%s %s", if info then info.icon else "✨", L.t("secret.found"))
+		secretRibbon.Visible = true
+		secretRibbon.TextTransparency = 0
+		secretRibbon.BackgroundTransparency = 0
+		secretScale.Scale = 0.3
+		TweenService:Create(secretScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		task.delay(2.4, function()
+			if secretShown ~= mine then
+				return
+			end
+			local fade = TweenInfo.new(0.4)
+			TweenService:Create(secretRibbon, fade, { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
+			task.delay(0.45, function()
+				if secretShown == mine then
+					secretRibbon.Visible = false
+				end
+			end)
+		end)
 	end
 
 	local announceQueue: { string } = {}

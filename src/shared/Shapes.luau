@@ -152,6 +152,35 @@ Shapes.Ingredients = {
 		p("Ball", { 0.4, 0.4, 0.15 }, { 0.1, 1.6, 0.6 }, { 100, 170, 80 }),
 		p("Block", { 0.6, 0.06, 0.05 }, { 0, 1.45, -0.74 }, { 70, 60, 50 }, { 0, 0, 25 }, { keep = true }),
 	},
+	-- Special elements (Hidden Discovery Spots): simple, shiny, readable from far away.
+	Pearl = {
+		p("Ball", { 2.2, 0.5, 2.2 }, { 0, 0.25, 0 }, { 120, 150, 200 }, nil, { keep = true }),
+		p("Ball", { 1.4, 1.4, 1.4 }, { 0, 1.05, 0 }, { 240, 235, 250 }, nil, { material = "Glass" }),
+		p("Ball", { 0.35, 0.35, 0.2 }, { -0.3, 1.35, -0.6 }, WHITE, nil, { keep = true, material = "Neon" }),
+	},
+	RainbowDust = {
+		p("Ball", { 1.2, 1.2, 1.2 }, { 0, 1.2, 0 }, { 255, 190, 230 }, nil, { material = "Neon" }),
+		p("Ball", { 0.6, 0.6, 0.6 }, { -0.9, 0.5, 0.2 }, { 255, 210, 80 }, nil, { keep = true, material = "Neon" }),
+		p("Ball", { 0.6, 0.6, 0.6 }, { 0.9, 0.6, -0.2 }, { 90, 170, 255 }, nil, { keep = true, material = "Neon" }),
+		p("Ball", { 0.45, 0.45, 0.45 }, { 0.2, 2.1, 0.3 }, { 255, 90, 110 }, nil, { keep = true, material = "Neon" }),
+	},
+	-- A warm, glowing crystal (safe to touch: no lava, no fire).
+	LavaCrystal = {
+		p("Block", { 1.6, 0.4, 1.6 }, { 0, 0.2, 0 }, { 90, 60, 55 }, nil, { keep = true }),
+		p("Block", { 0.8, 2.4, 0.8 }, { 0, 1.4, 0 }, { 255, 140, 60 }, { 0, 45, 0 }, { material = "Neon" }),
+		p("Block", { 0.5, 1.4, 0.5 }, { -0.6, 0.9, 0.2 }, { 255, 180, 80 }, { 0, 0, 20 }, { material = "Neon" }),
+		p("Block", { 0.5, 1.2, 0.5 }, { 0.6, 0.8, -0.2 }, { 255, 110, 50 }, { 0, 0, -20 }, { material = "Neon" }),
+	},
+	SlimeCore = {
+		p("Ball", { 2, 2, 2 }, { 0, 1, 0 }, { 90, 240, 120 }, nil, { material = "Glass", transparency = 0.3 }),
+		p("Ball", { 0.9, 0.9, 0.9 }, { 0, 1, 0 }, { 40, 160, 70 }, nil, { keep = true, material = "Neon" }),
+	},
+	CloudPuff = {
+		p("Ball", { 1.6, 1.3, 1.4 }, { 0, 0.85, 0 }, { 225, 240, 255 }),
+		p("Ball", { 1.2, 1, 1.1 }, { -0.9, 0.6, 0 }, { 225, 240, 255 }),
+		p("Ball", { 1.2, 1, 1.1 }, { 0.9, 0.6, 0 }, { 225, 240, 255 }),
+		eyes(0.95, -0.65, 0.3, 0.22),
+	},
 	Rocket = {
 		p("Cylinder", { 1.8, 0.8, 0.8 }, { 0, 1.2, 0 }, WHITE, UP),
 		p("Ball", { 0.8, 0.9, 0.8 }, { 0, 2.15, 0 }, RED),

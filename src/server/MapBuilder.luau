@@ -1206,6 +1206,36 @@ local function buildPlayerSpawn(root: Folder, cauldronPosition: Vector3)
 	spawn.Parent = root
 end
 
+-- Cloud Steps behind the market: soft white floating platforms (MapLayout.CLOUD_STEPS) where the
+-- Cloud Puff hides. Each is one slab plus one puffy ball on top, so the part count stays low.
+local function buildCloudSteps(root: Folder)
+	local folder = Instance.new("Folder")
+	folder.Name = "CloudSteps"
+	folder.Parent = root
+	local thickness = MapLayout.CLOUD_STEP_THICKNESS
+	for i, step in MapLayout.CLOUD_STEPS do
+		local x, top, z, size = step[1], step[2], step[3], step[4]
+		part(folder, {
+			Name = "CloudStep" .. i,
+			Size = Vector3.new(size, thickness, size),
+			CFrame = CFrame.new(x, top - thickness / 2, z),
+			Color = Color3.fromRGB(240, 246, 255),
+			Material = Enum.Material.SmoothPlastic,
+		})
+		part(folder, {
+			Name = "CloudPuffBall",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(size * 0.9, thickness * 1.6, size * 0.9),
+			CFrame = CFrame.new(x, top - thickness * 0.9, z),
+			Color = Color3.fromRGB(230, 238, 252),
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CastShadow = false,
+		})
+	end
+end
+
 function MapBuilder.build(): BuiltMap
 	-- The template Baseplate does not fit a floating island. Removed at runtime only.
 	local baseplate = workspace:FindFirstChild("Baseplate")
@@ -1225,6 +1255,7 @@ function MapBuilder.build(): BuiltMap
 	local computer = buildComputer(root)
 	buildSkyLandmarks(root)
 	buildPlayerSpawn(root, cauldronPosition)
+	buildCloudSteps(root)
 
 	local spawnFolder = Instance.new("Folder")
 	spawnFolder.Name = "IngredientSpawns"

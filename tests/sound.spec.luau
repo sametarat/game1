@@ -164,7 +164,7 @@ return T.describe("SoundCatalog", function()
 	end)
 
 	T.it("every ingredient, rarity and zone has its sounds", function()
-		for _, id in Catalog.Ingredients do
+		for _, id in Catalog.allIngredients() do
 			T.expectTrue(SoundCatalog.Sounds["ingredient." .. id] ~= nil, "no signature for " .. id)
 		end
 		for _, rarity in { "Common", "Rare", "Epic" } do

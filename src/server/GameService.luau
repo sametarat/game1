@@ -21,6 +21,7 @@ local TextFilter = require(script.Parent.TextFilter)
 local DataService = require(script.Parent.DataService)
 local EquipVisuals = require(script.Parent.EquipVisuals)
 local MovementCheck = require(script.Parent.MovementCheck)
+local SecretService = require(script.Parent.SecretService)
 local World = require(script.Parent.World)
 
 type Data = PlayerData.Data
@@ -39,6 +40,7 @@ local NOTICE_CODES: { [string]: boolean } = {
 	AlreadyBrewing = true,
 	InvalidSlot = true,
 	SlowDown = true,
+	AlreadyCollected = true,
 }
 
 local remotes: { [string]: RemoteEvent } = {}
@@ -171,8 +173,35 @@ local function onCollect(player: Player, data: Data, spawnId: any)
 	end
 end
 
+-- A special element at a Hidden Discovery Spot. The spot index comes from the server's own
+-- rotation, never from the client; the pickup is personal (the element stays for everyone else).
+local function onCollectSecret(player: Player, data: Data, elementId: any)
+	local index, position = SecretService.getCurrent(elementId)
+	if not index or not position then
+		return
+	end
+	if not isNear(player, position) then
+		notify(player, "TooFar")
+		return
+	end
+	if not movedPlausibly(player, "CollectSecret") then
+		return
+	end
+	local result, err = PlayerData.collectSecret(data, elementId, index)
+	if not result then
+		notify(player, err)
+		return
+	end
+	Analytics.ingredientGained(player)
+	sendState(player, data)
+	remotes.SecretFound:FireClient(player, { elementId = elementId, first = result.firstOfType, position = position })
+	if result.zoneCompleted then
+		SecretService.fireZoneComplete(player, result.zoneCompleted)
+	end
+end
+
 local function onBuy(player: Player, data: Data, ingredientId: any)
-	if not Catalog.isIngredient(ingredientId) then
+	if not Catalog.isShopIngredient(ingredientId) then
 		return
 	end
 	if not isNear(player, World.getShopPosition()) then
@@ -419,6 +448,7 @@ function GameService.start()
 	bind(Config.Remotes.SetVolume, onSetVolume)
 	bind(Config.Remotes.BreakEgg, onBreakEgg)
 	bind(Config.Remotes.IntroSeen, onIntroSeen)
+	bind(Config.Remotes.CollectSecret, onCollectSecret)
 	Players.PlayerRemoving:Connect(EggService.remove)
 
 	DataService.onLoaded(onLoaded)

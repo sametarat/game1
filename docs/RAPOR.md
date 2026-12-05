@@ -329,3 +329,47 @@ Tek commit'te. Push yapılmadı. Testler 175/175, analiz hatasız, `rojo build` 
 - Kaydırıcının telefonda rahat sürüklenmesi.
 - Volcano fokurdamasının pes ve hoş durması.
 - Meydan ve Pazar sessiz kalıyor; ID'ler seçilince doluyor.
+
+## Gizli Keşif Noktaları (2026-12-05)
+Tek commit'te. Push yapılmadı. Testler 190/190 (15 yeni gizli nokta testi ve tarif ile element testleri), analiz hatasız, `rojo build` başarılı.
+
+**Kararlarına göre**
+- Rainbow Dust, Okyanus bölgesinde, kendi aday listesiyle duruyor.
+- Bulut Pofu için Pazar'daki dükkânın arkasına küçük bir parkur eklendi: 9 bulut basamağı, en fazla 12 stud yükseklik, toplam 18 parça.
+- Elementler çantaya giriyor.
+
+**Neler var**
+- **Elementler:** 5 özel element, 34 aday nokta ve 10 yeni tarif (2'şer). Her elementin katalizör işareti var. Elementler dükkânda satılmıyor; test bunu doğruluyor.
+- **Sunucu:**
+  - Her elementi rastgele bir adaya koyuyor ve 15 dk'da bir başka adaya taşıyor; aynı aday art arda gelmiyor.
+  - Her sunucunun kendi tohumu var.
+  - Toplama kişisel, her yerden bir kez, günlük sınır yok. Mesafe, hareket ve hız sınırı kontrolleri yapılıyor.
+- **İstemci:**
+  - Noktada hafif ışıltı ve ışık var; yakındayken ışıltı sesi çalıyor. Toplanan nokta soluk görünüyor.
+  - Her toplamada +1 uçuşu var; tür ilk kez bulununca "Gizli element bulundu!" şeridi çıkıyor.
+- **Book → Harita sekmesi:** Bölge başına bulunan türleri gösteriyor; bulunmayanlar "?".
+- **Olay ve kanca:**
+  - `zoneSecretsComplete` olayı `ServerStorage.SecretEvents.ZoneSecretsComplete` altında.
+  - Pet için `SecretSpotsView.NearestChanged` kancası hazır.
+
+**Testler**
+- Aday seçimi: sabit tohumla 400 adım, aynı aday art arda hiç gelmiyor ve her aday en az bir kez seçiliyor.
+- Aynı tohum aynı yerleri, farklı tohum farklı yerleri veriyor.
+- 15 dk rotasyon: 899. saniyede taşınmıyor, 900'de hepsi taşınıyor; uzun bir duraklamada tek kez taşınıyor.
+- Kişisel toplama: Alice'in toplaması Bob'unkini etkilemiyor; aynı yer ikinci kez toplanmıyor; 34 yerin hepsi art arda toplanabiliyor.
+- Hatalı girdi, dolu çanta, kayıt temizleme.
+- Harita sayımı: aynı türden iki yer bir tür sayılıyor.
+- `zoneSecretsComplete` bir kez ateşleniyor.
+- Aday güvenliği ve bulut basamaklarının zıplanabilirliği.
+
+**Bilmen gerekenler**
+- **Sesler geçici:** Element sesleri, ışıltı ipucu ve "bulundu" sesi Roblox'un yerleşik geçici sesleri. Yeni anahtarlar SES.md'de; ID seçimini sana bırakıyorum.
+- **Motor içi test:** Harita değiştiği için çalıştırdım; yine 2. adımda 403 "Scope not authorized" verdi. Ölçüler ve görüş sadece Lune testleriyle doğrulandı.
+- **Studio'da bakılmalı:**
+  - Bulut basamaklarının telefonda rahat zıplanması.
+  - Işıltının "fark edilir ama bağırmayan" kıvamda olması.
+  - Harita sekmesinin küçük ekranda sığması.
+  - Lav Kristali'nin tehlikeli değil, sıcak ve parlak görünmesi.
+- **Henüz yok:**
+  - Düşük grafik kalitesinde parçacıkları azaltma: 7d maddesinde gelecek.
+  - Pet'in elemente bakıp zıplaması: kanca hazır, pet büyümesi gelince bağlanacak.

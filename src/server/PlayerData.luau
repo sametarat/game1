@@ -16,12 +16,18 @@ local Inventory: typeof(require(game.ReplicatedStorage.Shared.Inventory)) = if s
 local SoundCatalog: typeof(require(game.ReplicatedStorage.Shared.SoundCatalog)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.SoundCatalog)
 	else (require :: any)("../shared/SoundCatalog")
+local SecretSpots: typeof(require(game.ReplicatedStorage.Shared.SecretSpots)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.SecretSpots)
+	else (require :: any)("../shared/SecretSpots")
 local RecipeBook = if script then require(script.Parent.RecipeBook) else require("./RecipeBook")
 local EggHunt = if script then require(script.Parent.EggHunt) else require("./EggHunt")
 
 local PlayerData = {}
 
 export type PendingBrew = { id: number, a: string, b: string }
+
+-- Same shape as SecretSpots.CollectResult (luau-lsp cannot follow types through the conditional require).
+export type SecretCollect = { key: string, firstOfType: boolean, zoneCompleted: string? }
 
 -- Same shape as EggHunt.PendingEgg (repeated here: luau-lsp cannot follow types through the
 -- script/Lune conditional require).
@@ -52,6 +58,7 @@ export type Data = {
 	volumes: { [string]: number }, -- slider (SoundCatalog.SETTINGS) -> 0-1 (settings panel)
 	pendingEgg: PendingEgg?, -- a Rare/Epic discovery waiting to be found and broken
 	introSeen: boolean, -- the first-visit curiosity tour has been shown (Shared.IntroTour)
+	secretSpots: { [string]: boolean }, -- Hidden Discovery Spots collected ("Pearl:3" -> true)
 }
 
 export type BrewOutcome = {
@@ -75,6 +82,7 @@ function PlayerData.newTemplate(): Data
 		nextBrewId = 1,
 		volumes = SoundCatalog.sanitizeVolumes(nil),
 		introSeen = false,
+		secretSpots = {},
 	}
 end
 
@@ -137,6 +145,7 @@ function PlayerData.sanitize(data: Data)
 	end
 	data.volumes = SoundCatalog.sanitizeVolumes(data.volumes)
 	data.introSeen = data.introSeen == true
+	data.secretSpots = SecretSpots.sanitize(data.secretSpots)
 
 	-- A pending egg must still point at a real recipe that is not discovered yet.
 	local egg = data.pendingEgg
@@ -187,9 +196,27 @@ function PlayerData.collectIngredient(data: Data, ingredientId: unknown): (boole
 	return true, nil
 end
 
+-- Picking up a special element at a Hidden Discovery Spot. `index` is the candidate the server
+-- has the element on right now (never from the client). Personal: only this player's record
+-- changes. Returns the collect result (first of its type, zone completed) or an error code.
+function PlayerData.collectSecret(data: Data, elementId: unknown, index: unknown): (SecretCollect?, string?)
+	if not Catalog.isElement(elementId) then
+		return nil, "InvalidSecret"
+	end
+	if Inventory.isFull(data.inventory) then
+		return nil, "InventoryFull"
+	end
+	local result, err = SecretSpots.collect(data.secretSpots, elementId, index)
+	if not result then
+		return nil, err
+	end
+	Inventory.add(data.inventory, elementId)
+	return result, nil
+end
+
 -- Buying an ingredient with coins at the shop.
 function PlayerData.buyIngredient(data: Data, ingredientId: unknown): (boolean, string?)
-	if not Catalog.isIngredient(ingredientId) then
+	if not Catalog.isShopIngredient(ingredientId) then
 		return false, "InvalidIngredient"
 	end
 	if Inventory.isFull(data.inventory) then
@@ -427,6 +454,7 @@ function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 		volumes = table.clone(data.volumes),
 		hasEgg = data.pendingEgg ~= nil,
 		introSeen = data.introSeen,
+		secretSpots = table.clone(data.secretSpots),
 	}
 end
 
