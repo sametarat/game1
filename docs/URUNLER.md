@@ -18,6 +18,8 @@ Bunları `scripts/urunleri-olustur.py` oluşturur (adlar, fiyatlar ve açıklama
 | Fast Cauldron | 99 | Your mixes brew much faster. Forever. | Game Pass | QuickBrew |
 
 - Hepsi şansa dayalı değil. Malzeme Paketi dışındakiler kalıcı sahiplik verir; paket tekrar alınabilir ama içeriği sabittir.
+- **ID'ler bağlandı (G12g, 2026-12-05):** `scripts/urun-idlerini-bagla.py`, `~/oyunlar/urun-idleri.json`'daki 8 ID'yi fiyatları kontrol ederek `Config.luau`'ya yazdı (Hızlı Kazan Game Pass 2108396252; Developer Product'lar 37401800xx). Fiyatı tutmayan ürün bağlanmaz; `tests/productids.spec` betikteki fiyatları oyundakilerle karşılaştırır.
+- **Simgeler:** `assets/urunler/*.png` (512×512) Dashboard'da ürün simgesi olarak kullanıldı. Oyunun içinde göstermek için Studio'ya (Asset Manager → Images) yüklenmeleri gerekiyor; o zamana kadar butik kodla çizilen önizlemeleri kullanıyor.
 - ID'si 0 olan ürün oyunda satılmaz ("Yakında" görünür, satın alma denenmez).
 - Başarı ödülleri ve coin ürünleri Robux ile satılmaz; Dashboard'da oluşturulmaz.
 

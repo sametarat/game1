@@ -23,11 +23,11 @@ Config.STARTING_COINS = 20
 -- Robux ids (Creator Dashboard, docs/URUNLER.md). 0 = not created yet: the button shows
 -- "coming soon" and no purchase is attempted. Keys match Shared.Products.
 Config.ProductIds = {
-	GalaxyHat = 0,
-	GalaxyCape = 0,
-	GalaxyAura = 0,
-	GalaxyTrail = 0,
-	GalaxyMix = 0,
+	GalaxyHat = 3740180024,
+	GalaxyCape = 3740180048,
+	GalaxyAura = 3740180069,
+	GalaxyTrail = 3740180035,
+	GalaxyMix = 3740180085,
 	RainbowHat = 0,
 	RainbowCape = 0,
 	RainbowAura = 0,
@@ -38,13 +38,13 @@ Config.ProductIds = {
 	SlimeAura = 0,
 	SlimeTrail = 0,
 	SlimeMix = 0,
-	GalaxySet = 0,
+	GalaxySet = 3740180105,
 	RainbowSet = 0,
 	SlimeSet = 0,
-	IngredientPack = 0,
+	IngredientPack = 3740180007,
 } :: { [string]: number }
 Config.GamePassIds = {
-	QuickBrew = 0,
+	QuickBrew = 2108396252,
 } :: { [string]: number }
 Config.PURCHASE_HISTORY = 150 -- processed PurchaseIds kept per profile (receipt idempotency)
 
