@@ -10,7 +10,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local L = require(script.Parent.L)
 
 export type Callbacks = {
-	onCollect: (spawnId: number) -> (),
+	onCollect: (spawnId: number, ingredientId: string, position: Vector3) -> (),
 	onShopOpen: (selectedIngredient: string?) -> (),
 	onMixOpen: () -> (),
 	onShopClose: () -> (),
@@ -44,8 +44,9 @@ local function watchSpawn(part: Instance, callbacks: Callbacks)
 	refresh()
 	prompt.Triggered:Connect(function()
 		local spawnId = part:GetAttribute("SpawnId")
-		if type(spawnId) == "number" then
-			callbacks.onCollect(spawnId)
+		local ingredient = part:GetAttribute("Ingredient")
+		if type(spawnId) == "number" and Catalog.isIngredient(ingredient) then
+			callbacks.onCollect(spawnId, ingredient :: string, part.Position)
 		end
 	end)
 end

@@ -9,6 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
+local FlyTarget = require(ReplicatedStorage.Shared.FlyTarget)
+local Inventory = require(ReplicatedStorage.Shared.Inventory)
 local BillboardView = require(script.BillboardView)
 local Cinematic = require(script.Cinematic)
 local EggHunt = require(script.EggHunt)
@@ -225,11 +227,35 @@ end)
 
 ------------------------------------------------------------------ other remotes
 local lastBagCount = 0
+-- The last pickup waiting for the server's answer: { ingredientId, from (GUI point), at }.
+local pendingPickup: { ingredientId: string, from: Vector2?, at: number }? = nil
+
+-- A world position as a point in the HUD's (scaled) GUI space; nil when it is off screen.
+local function screenPoint(position: Vector3): Vector2?
+	local camera = workspace.CurrentCamera
+	local point, onScreen = camera:WorldToScreenPoint(position)
+	if not onScreen then
+		return nil
+	end
+	local gui = player:WaitForChild("PlayerGui"):FindFirstChild("MixHud")
+	local scale = if gui then gui:FindFirstChildOfClass("UIScale") else nil
+	local s = if scale then (scale :: UIScale).Scale else 1
+	return Vector2.new(point.X, point.Y) / s
+end
 local lastCoins: number? = nil
 local volumesApplied = false
 remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	if type(state) ~= "table" or type(state.inventory) ~= "table" then
 		return
+	end
+	if #state.inventory > lastBagCount and pendingPickup and os.clock() - pendingPickup.at < 2 then
+		local newest = state.inventory[#state.inventory]
+		if newest == pendingPickup.ingredientId then
+			local plan =
+				FlyTarget.resolve("Ingredient", { used = #state.inventory - 1, max = Inventory.MAX_SLOTS }, false)
+			hud.flyItem(newest, plan, pendingPickup.from)
+		end
+		pendingPickup = nil
 	end
 	if #state.inventory > lastBagCount then
 		-- Picked up or bought: the newest ingredient's signature sound (plus ka-ching if bought).
@@ -282,8 +308,19 @@ end)
 remote(R.RequestState):FireServer()
 
 Prompts.start({
-	onCollect = function(spawnId: number)
+	onCollect = function(spawnId: number, ingredientId: string, position: Vector3)
 		remote(R.CollectIngredient):FireServer(spawnId)
+		-- The pickup flies into the bag once the server confirms it (StateUpdate); with a full
+		-- bag it bounces off and the ingredient stays on its spot.
+		local state = hud.getState()
+		local used = if state then #state.inventory else 0
+		local plan = FlyTarget.resolve("Ingredient", { used = used, max = Inventory.MAX_SLOTS }, false)
+		local from = screenPoint(position)
+		if plan.bounce then
+			hud.flyItem(ingredientId, plan, from)
+		else
+			pendingPickup = { ingredientId = ingredientId, from = from, at = os.clock() }
+		end
 	end,
 	onShopOpen = hud.openShop,
 	onMixOpen = function()

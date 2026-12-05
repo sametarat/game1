@@ -70,3 +70,23 @@ Sen yokken yapılanlar burada. Her görevin altında tasarım belgesinin **0.7 k
   - [x] Oyuncu metni filtreleniyor mu? Yükte oyuncu metni yok.
   - [x] Para veya baskı içeren mekanik eklendi mi? Hayır.
   - [x] Flaş/ses 0.5'e uygun mu? Görsel ya da ses değişikliği yok.
+
+### M3 (Ö2) – "+1" uçuşu ve hedef çözümleme (FlyTarget) ✅
+- **Hedef çözümleme:** Yeni saf `Shared.FlyTarget` modülü:
+  - Malzeme ilk boş slota gider; çanta doluysa "sek".
+  - Pet ve Gear Items'a gider; yeni keşif ayrıca Book'a da gider.
+  - Wear Gardırop'a gider; Gardırop yoksa Items'a.
+  - Ayrıca: 0,5 sn içinde aynı hedefe gelenler için "+2/+3" sayacı, ikon seçimi ve Bezier eğrisi.
+- **HUD animasyonu:** İkon kavisle uçuyor, hedef buton zıplıyor, "+N" yükselip sönüyor. Items ve Book'ta kırmızı "yeni" noktası buton açılınca kayboluyor; slot kısa süre parlıyor.
+- **Nerede çalışıyor:**
+  - Yerden toplanan malzeme dünyadaki konumundan çantaya uçuyor.
+  - Karıştırma ve yumurta sonucu sonuç kartından Items'a (ve yeni ise Book'a) uçuyor.
+- **Dolu çanta:** İkon çantaya çarpıp geri sekiyor. Sunucu toplamayı reddettiği için malzeme yerinde kalıyor, yani **kaybolmuyor**.
+  - Belgedeki "dünyaya düşer" isteğini bu şekilde karşıladım; ayrı bir düşürme sistemi eklemedim. Gerçekten yere düşmesini istersen sunucu tarafında yeni bir "düşen eşya" sistemi gerekir; ayrı görev olarak açılabilir.
+- **Testler:** 7 yeni test, toplam 148 geçti, analiz hatasız, `rojo build` başarılı.
+- **Elle kontrol gerekiyor:** Uçuşun telefonda doğru noktaya gittiğini Studio'da görmek gerekiyor. Motor testi 403 yüzünden çalışmadığı için bunu doğrulayamadım.
+- **0.7 kontrol listesi:**
+  - [x] Yeni isim/görsel 0.1'e uygun mu? Sadece mevcut emoji ikonlar, "+1" yazısı ve kırmızı nokta.
+  - [x] Oyuncu metni filtreleniyor mu? Oyuncu metni yok.
+  - [x] Para veya baskı içeren mekanik eklendi mi? Hayır. Kırmızı nokta sadece "yeni eşya var" der; sayaç ya da baskı yok.
+  - [x] Flaş/ses 0.5'e uygun mu? Flaş yok. `ui.whoosh` kısık sesli (0.35), kısa ve 0,08 sn bekleme süreli.

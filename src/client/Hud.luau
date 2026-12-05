@@ -16,6 +16,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Selection = require(ReplicatedStorage.Shared.Selection)
 local Tutorial = require(ReplicatedStorage.Shared.Tutorial)
+local FlyTarget = require(ReplicatedStorage.Shared.FlyTarget)
 local Sfx = require(script.Parent.Sfx)
 local L = require(script.Parent.L)
 local Ui = require(script.Parent.Ui)
@@ -1025,6 +1026,163 @@ function Hud.create(callbacks: Callbacks)
 		render()
 	end
 
+	------------------------------------------------------------------ "+1" flights (FlyTarget)
+	-- A new item's icon flies on a curve to where it now lives; the target pops, "+1" rises,
+	-- and Items/Book keep a red "new" dot until opened (docs/mix-efektleri-tasarim.md section 3).
+	local arrivals: FlyTarget.Counter = {}
+	local newDots: { [GuiObject]: Frame } = {}
+	for _, button in { itemsButton, bookButton } do
+		newDots[button] = Ui.make("Frame", {
+			Name = "NewDot",
+			Size = UDim2.fromOffset(14, 14),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(1, -4, 0, 4),
+			BackgroundColor3 = Color3.fromRGB(235, 60, 70),
+			Visible = false,
+			ZIndex = 6,
+			Parent = button,
+		})
+		Ui.corner(newDots[button], 7)
+		button.Activated:Connect(function()
+			newDots[button].Visible = false
+		end)
+	end
+
+	local function guiScale(): number
+		return (gui:FindFirstChildOfClass("UIScale") :: UIScale).Scale
+	end
+
+	local function centerOf(object: GuiObject): Vector2
+		return (object.AbsolutePosition + object.AbsoluteSize / 2) / guiScale()
+	end
+
+	local function targetObject(target: FlyTarget.Target): GuiObject
+		if target.kind == "slot" then
+			return slotButtons[target.index :: number] or bag
+		elseif target.kind == "book" then
+			return bookButton
+		elseif target.kind == "items" or target.kind == "wardrobe" then
+			return itemsButton
+		end
+		return bag
+	end
+
+	local function pop(object: GuiObject)
+		local scale = object:FindFirstChild("FlyPop") :: UIScale?
+		if not scale then
+			scale = Ui.make("UIScale", { Name = "FlyPop", Parent = object }) :: UIScale
+		end
+		local s = scale :: UIScale
+		local up = TweenService:Create(s, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1.2 })
+		up.Completed:Once(function()
+			TweenService:Create(s, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
+		end)
+		up:Play()
+	end
+
+	local function risePlus(object: GuiObject, count: number)
+		local at = centerOf(object)
+		local plus = Ui.label({
+			Size = UDim2.fromOffset(60, 30),
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromOffset(at.X, at.Y - object.AbsoluteSize.Y / (2 * guiScale())),
+			Text = "+" .. count,
+			TextColor3 = GOLD,
+			MaxTextSize = 24, -- at least 18 pt on phones (4.9)
+			ZIndex = 10,
+			Parent = gui,
+		})
+		local plusStroke = Ui.make("UIStroke", { Thickness = 2, Parent = plus })
+		TweenService:Create(plusStroke, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+		local t = TweenService:Create(
+			plus,
+			TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position = plus.Position - UDim2.fromOffset(0, 36), TextTransparency = 1 }
+		)
+		t:Play()
+		t.Completed:Once(function()
+			plus:Destroy()
+		end)
+	end
+
+	local function arrive(target: FlyTarget.Target)
+		local object = targetObject(target)
+		pop(object)
+		risePlus(object, FlyTarget.arrive(arrivals, FlyTarget.key(target), os.clock()))
+		local dot = newDots[object]
+		if dot then
+			dot.Visible = true
+		end
+		if target.kind == "slot" then
+			local stroke = slotStrokes[target.index :: number]
+			if stroke and not stroke.Enabled then
+				stroke.Enabled = true
+				task.delay(0.4, function()
+					renderSlots() -- back to the real selection outline
+				end)
+			end
+		end
+	end
+
+	-- Moves `icon` from `from` to `to` (GUI offsets) on the curve, then calls `done`.
+	local function flyIcon(icon: TextLabel, from: Vector2, to: Vector2, seconds: number, done: () -> ())
+		local progress = Instance.new("NumberValue")
+		local a, b = { x = from.X, y = from.Y }, { x = to.X, y = to.Y }
+		local lift = math.clamp((to - from).Magnitude * 0.35, 40, 160)
+		progress.Changed:Connect(function(t: number)
+			local x, y = FlyTarget.curve(a, b, lift, t)
+			icon.Position = UDim2.fromOffset(x, y)
+		end)
+		local tween = TweenService:Create(
+			progress,
+			TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Value = 1 }
+		)
+		tween.Completed:Once(function()
+			progress:Destroy()
+			done()
+		end)
+		tween:Play()
+	end
+
+	-- Plays the flight for `itemId` from screen point `from` (GUI offsets; nil = screen centre).
+	function hud.flyItem(itemId: string, plan: FlyTarget.Plan, from: Vector2?)
+		local start = from or (gui.AbsoluteSize / guiScale()) / 2
+		local first = targetObject(plan.targets[1])
+		local icon = Ui.label({
+			Size = UDim2.fromOffset(44, 44),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(start.X, start.Y),
+			Text = FlyTarget.icon(itemId),
+			MaxTextSize = 40,
+			ZIndex = 11,
+			Parent = gui,
+		})
+		Sfx.play("ui.whoosh")
+		flyIcon(icon, start, centerOf(first), 0.5, function()
+			if plan.bounce then
+				-- Bag full: knock on the bag, then fall back to where it came from.
+				pop(first)
+				flyIcon(icon, centerOf(first), start, 0.4, function()
+					icon:Destroy()
+				end)
+				return
+			end
+			icon:Destroy()
+			for _, target in plan.targets do
+				arrive(target)
+			end
+		end)
+	end
+
+	-- Where a result flies (category and "new" decided by the server).
+	function hud.planFor(itemId: string, category: string?, isNewForPlayer: boolean): FlyTarget.Plan
+		local info = Catalog.Results[itemId]
+		local kind = category or (if info then info.kind else "Ingredient")
+		local used = if state then #state.inventory else 0
+		return FlyTarget.resolve(kind :: any, { used = used, max = Inventory.MAX_SLOTS }, isNewForPlayer)
+	end
+
 	-- Coins fly from the result card into the counter, which then counts up.
 	local function flyCoins(amount: number)
 		Sfx.coin(amount)
@@ -1079,6 +1237,7 @@ function Hud.create(callbacks: Callbacks)
 		reward: number,
 		beginnersLuck: boolean?,
 		equipNow: boolean?,
+		category: string?,
 	})
 		local info = Catalog.Results[outcome.resultId]
 		if not info then
@@ -1134,6 +1293,11 @@ function Hud.create(callbacks: Callbacks)
 		else
 			hud.holdCoins(false)
 		end
+
+		-- The item's icon flies to where it now lives (Items, plus the Book when new).
+		local flyPlan = hud.planFor(outcome.resultId, outcome.category, outcome.isNewDiscovery)
+		local flyFrom = centerOf(resultFrame)
+		task.delay(if outcome.isNewDiscovery then 1.8 else 0.8, hud.flyItem, outcome.resultId, flyPlan, flyFrom)
 
 		local shown = fullTitle
 		task.delay(if outcome.equipNow then 7 else 3.5, function()

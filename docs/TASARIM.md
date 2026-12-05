@@ -255,3 +255,18 @@ Takas, iki kişilik tarifler, reklamlar, şansa dayalı ürünler, tüm sunucula
 - **Sunucuda ilk:** Bilgi sunucu örneği başına tutulur ve bir tarif için sadece bir kez doğru döner. Gloop hiçbir zaman "ilk" sayılmaz.
 - **Güven:** Bayrakların hepsini sunucu hesaplar; istemci bunlarla sadece efekt oynatır.
 - **Sonraya kalanlar:** "Dünyada ilk" (DataStore, Ö12) ve seri (`streak`, Ö9) kendi görevlerinde eklenecek.
+
+## "+1" uçuşu: FlyTarget (M3 / Ö2)
+- **Hedefi kim seçer:** Saf `Shared.FlyTarget` (testli) yeni eşyanın uçacağı yeri seçer:
+  - **Malzeme:** çantadaki ilk boş slot.
+  - **Pet ve Gear:** Items butonu. Bu oyunda ikisi de Items'ta tutuluyor.
+  - **Wear:** Gardırop varsa oraya, yoksa Items'a gider.
+  - **Yeni keşif:** Ayrıca Book'a da gider.
+- **Uçuş:** İkon 3 noktalı kavisle 0,5 sn'de (EaseIn) uçar. Hedef buton zıplar (1 → 1,2 → 1), üstünden "+1" yükselip söner (0,6 sn). Aynı hedefe 0,5 sn içinde gelenler "+2", "+3" gösterir.
+- **"Yeni" noktası:** Items ve Book'ta kırmızı nokta belirir, buton açılınca kaybolur. Malzeme slotu kısa süre parlar.
+- **Dolu çanta:** İkon çantaya çarpıp geri seker. Sunucu toplamayı reddettiği için malzeme yerinde kalır; kaybolmaz, sonra toplanabilir. "Envanter dolu" uyarısı sunucudan gelir.
+  - Belgedeki "dünyaya düşer" ile aynı sonucu verir: eşya dünyada kalır. Ayrı bir yere düşürme sistemi eklenmedi.
+- **Ne zaman çalışır:**
+  - Toplamada: sunucu onaylayınca (StateUpdate), malzemenin dünyadaki konumundan başlar.
+  - Karıştırma ve yumurta sonucunda: sonuç kartından başlar.
+- **Ses:** Yumuşak `ui.whoosh`.
