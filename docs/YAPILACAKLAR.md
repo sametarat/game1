@@ -519,6 +519,19 @@ Hedef: ~20 Aralık civarı yayında ve etkinlik açık. Önce TASARIM.md'ye "Etk
 - **Özel sunucu:** Fiyatı ve açılması Dashboard'da; G19 özetine adım olarak yaz.
 - **Politika kontrolü:** `PolicyService:GetPolicyInfoForPlayerAsync` ile bölge/yaş kısıtlamalarını oku; kısıtlı oyuncuda ilgili satış düğmeleri ve sosyal bağlantılar gizlensin (pcall, varsayılan güvenli taraf: kısıtlı say).
 
+## G18i – Kar Dede'ye hediye ver: şov (kullanıcı isteği)
+Amaç: "Bir daha vereyim, arkadaşım da görsün" dedirten bir gösteri. Hediye karşılığı oyuncu da kazanır, kimse pişman olmaz.
+- **Nasıl:** Kar Dede'ye yaklaşınca çanta açık hale gelir; bir kartı Kar Dede'nin üstüne sürükle (mobilde dokun-dokun). Verilebilenler: malzemeler ve elinde **birden fazla kopyası** olan yaratıklar. Tek kopya olan yaratık verilemez (kart soluk, "son kopyan" yazar), böylece kimse koleksiyonunu kaybetmez.
+- **Şov, nadirliğe göre büyür:**
+  - **Malzeme:** Kar Dede yakalar, koklar, mutlu "hmm" yapar; küçük kar parıltısı. Ağaca 1 süs puanı.
+  - **Common yaratık:** Kar Dede kucaklar, yanaklarında pembe kızarıklık ve kalpler; yaratık zıplayıp ağaca uçar ve **oyuncunun adının yazdığı küçük bir süs** olarak dalda asılı kalır (o sunucu açık kaldıkça).
+  - **Rare:** Kar Dede dans eder, şapkası havaya uçup döner; ağacın bütün ışıkları bir dalga halinde yanıp söner; süs daha büyük ve parlak.
+  - **Epic:** Kar Dede yaratığı havaya atar, yaratık meydanın üstünde patlayıp **herkesin üstüne kar taneleri yağdırır**; sunucudaki herkes 1 kar tanesi kazanır (cömertlik herkese görünür). Billboard: "Ayşe, Kar Dede'ye Frost Dragon verdi!". Ağacın tepesine yakın dev, ismi yazılı bir süs.
+  - **Gloop (komik):** Kar Dede hapşırır, meydana kar fırtınası olur, havucu düşer ve geri takar. Çocuklar bunu bile bile yapacak; ödülü küçük ama gülme garantili.
+- **Kazanç:** Her hediye kar tanesi ve XP verir (nadirlik arttıkça daha çok); topluluk ağacının ilerlemesine eklenir. Günlük sınırlı (oyuncu başına ör. 15 hediye), sınır dolunca Kar Dede "Yarın yine gel!" der.
+- **Ağaç süsleri:** Asılı süsler istemcide çizilir, en fazla 40 (fazlası en eskiyi değiştirir); yakından bakınca isim okunur. Sadece DisplayName gösterilir.
+- **Kurallar:** Sunucu sahipliği ve kopya sayısını doğrular; hız sınırı; giyili eşya önce çıkarılmadan verilemez. Saf mantık (verilebilir mi, ödül tablosu, günlük sınır) testli. Bütün sesler tek tonlu setten (gerekirse planlayıcıdan "Kar Dede" seslerini iste: kıkırdama, hapşırık, dans ritmi).
+
 ## G18h – İnceleme
 - kidemli-inceleyici: etkinlik tarih mantığı (saat dilimi, bitişte temizlik), topluluk ağacı sayacının sömürüsü, kartopu spam/taciz önleme, günlük ödül tekrar alma açığı, politika kontrolü. harita-testci: ağaç ve Kar Dede görüşü kapatıyor mu, kar yığınlarına yol var mı. Motor testi 0 hata.
 
