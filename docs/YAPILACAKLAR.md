@@ -473,10 +473,11 @@ Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikala
 - Analitik: Funnel'a "ilk kilit açıldı", "seviye 5", "seviye 10" adımları eklensin (ilk yayında ölçeceğiz).
 - harita-testci: kapıların görünürlüğü ve kilitli bölgeye kaçış yolu olmadığını kontrol etsin; motor testi kapı bariyerlerinin aşılamadığını doğrulasın.
 
-## G16a – Bölge ortam sesleri (kullanıcı: "sadece okyanusta mantıklı ortam sesi var, diğerleri sessiz")
-- Planlayıcı 4 yeni, sorunsuz döngü yapan ortam sesi üretti: `assets/sesler/ambience.Plaza|Volcano|SlimeLab|ToyMarket.ogg` (20 sn, ek yeri yok, aynı ses seviyesi). Kullanıcı yükleyince ID'ler `~/oyunlar/ses-idleri.json`'a `ambience.<Bölge>` anahtarıyla eklenir.
-- Bu anahtarları bölge ortamlarına bağla (Shared.Zones'taki `ambience.ids` ya da SoundCatalog, hangisi kaynaksa). Okyanus ortamı kalsın. Dosyada henüz yoksa "kullanıcı bekleniyor" diye geç.
-- Seviye: dört bölge de ölçüm aracına göre okyanusla aynı algılanan seviyede olsun; ortam grubu yine en arkada. Döngü başlangıcı her oyuncuda rastgele bir noktadan başlasın (herkes aynı anda aynı yeri duymasın).
+## G16a – Müzik ve bölge ortam sesleri (kullanıcı: "mantıklı, uyumlu ve tutucu sesler olsun")
+**1. Ana tema müziği (yeni):** Planlayıcı oyunun tonunda (Do pentatonik, C–Am–F–G), 112 BPM, 16 ölçülük orijinal bir ana tema besteledi; her bölge için aynı melodinin farklı enstrümanlı versiyonu var: `assets/sesler/music.Plaza|ToyMarket|SlimeLab|Volcano.ogg` (hepsi 34,3 sn, ek yeri olmadan döner, aynı ses seviyesinde). Kullanıcı yükleyince ID'ler `~/oyunlar/ses-idleri.json`'a `music.<Bölge>` anahtarıyla gelir.
+- Music grubunda çal. Bölge değişince bir sonraki **ölçü başında** (ölçü = 4 vuruş = 2,14 sn) 1,5 sn çapraz geçişle diğer versiyona geç; iki versiyon aynı anda aynı konumda (TimePosition senkron) çalsın ki melodi kopmasın. Okyanus bölgesinin kendi versiyonu yok: Plaza versiyonu kullanılsın.
+- Sinematik açılışta müzik kısılır (mevcut ducking), sonra geri gelir. Ayarlarda "Müzik" kaydırıcısı ayrı olsun (varsayılan %60).
+**2. Ortam sesleri:** Planlayıcının sentezlediği ortam döngüleri kullanıcıya doğal gelmedi ve kaldırıldı. Ortamlar kütüphaneden **tanınabilir gerçek kayıtlar** olacak, müziğin altında kısık. Planlayıcı uygun ID'leri `docs/SES.md`'ye yazacak; geldiğinde bağla (Meydan: kuş + hafif rüzgâr + kazan fokurtusu; Volkan: yumuşak lav fokurtusu, korkutucu değil; Slime Lab: vıcık baloncuklar; Oyuncak Pazarı: uzaktan çocuk/çarşı uğultusu, çok kısık; Okyanus: mevcut). Ortam grubunun seviyesi müzikten belirgin şekilde düşük olsun.
 
 ## G16b – İnceleme
 - kidemli-inceleyici G16 commit'lerine baksın: kilitlerin sunucuda zorlanması (istemci kapıyı silse bile kilitli bölgeden toplayamaz), veri göçü, XP/coin sömürüsü (aynı eylemi tekrar ederek sınırsız XP), mobil arayüz. KRİTİK'leri düzelt.
