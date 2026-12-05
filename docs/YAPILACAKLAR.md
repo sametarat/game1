@@ -433,3 +433,48 @@ Sorun: Sesler farklı kütüphanelerden, farklı tarzda ve farklı tonlarda; üs
 
 ## G15 → DUR
 - ILERLEME.md'ye özet ve Studio'da kontrol listesi: kendi petin ve ikinci test oyuncusunun peti yürürken, koşarken, zıplarken, dönerken, yeniden doğarken, merdivende titriyor mu? `[PetMotion]` satırındaki `jump` değeri 0,6'nın altında mı?
+
+
+---
+
+# Beşinci tur – İlerleme sistemi (kullanıcı onayladı, 2026-12-05) – G15'ten sonra, sırayla, onay beklemeden; G17'de dur
+
+Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikalarda bunalmasın, geri gelmek için sebebi olsun. İlk yayından ÖNCE bitmeli (algoritma ilk günlerin geri dönüşüne bakıyor). Önce TASARIM.md'ye "İlerleme" bölümünü yaz.
+
+## G16 – İlerleme
+**1. Bölge kilitleri**
+- Başlangıç: **Oyuncak Pazarı** açık (Kitten, Plushie, BubbleTea) ve meydan. Diğer bölgeler kilitli; kapı eşikleri keşif sayısına göre, önerilen sıra:
+  1. Slime Lab (Slime, Squishy, Glitter): 2 keşif
+  2. Okyanus & Gökkuşağı (Shark, Rainbow): 6 keşif
+  3. Volkan (DinoEgg, Rocket): 12 keşif
+- **Kural (testli):** Her eşik, o ana kadar açık malzemelerle bulunabilen tarif sayısıyla ulaşılabilir olmalı (eşik ≤ açık malzemelerle mümkün tarif sayısı). Eşikleri buna göre ayarla ve testle kanıtla. Yeni oyuncu simülasyonunda ilk kilit **3 dakikadan önce** açılabilmeli (pişme süresi, malzeme yenilenme süresi ve yürüme dahil kaba hesap; testte varsayımları yaz).
+- Kapılar: Bölge yolunun girişinde sevimli, temaya uygun bir kapı (çit + tabela), üstünde "🔒 {n} keşif" ve ilerleme ("2/6"). Kapının ardındaki gökyüzü işareti ve bölge uzaktan görünür. Kilit kişiye özeldir: kapı istemcide çizilir; sunucu kilitli bölgedeki malzeme toplama, yumurta kırma ve dükkân alımını reddeder. Dükkânda sadece açık malzemeler satılır, kilitliler "🔒" ile görünür.
+- Açılış anı: Kısa sinematik (kamera kapıya döner, kapı açılır, konfeti, tek tonlu ses setinden yükselen bir akor), billboard'da "X, Volkan'ı açtı!".
+- Eski oyuncular: Mevcut kayıtlarda keşif sayısına göre bölgeler otomatik açılır (kimse bir şey kaybetmez).
+
+**2. Mixer Seviyesi (1–30)**
+- XP kaynakları: karıştırma (az), yeni keşif (çok), yumurta kırma (orta), sipariş/hedef tamamlama (orta). Değerler saf modülde (`Progression.luau`), eğri testli: seviye 5 ilk ~15 dakikada, seviye 10 ~1 saatte, 30 ise uzun vadeli.
+- Ekranın üstünde ince, dolan bir XP çubuğu ve seviye; karakterin başında küçük seviye rozeti (BillboardGui, ad etiketinin yanında).
+- Seviye ödülleri: coin, coin ile alınan kozmetiklerin kilidinin açılması, unvanlar ("Çırak Büyücü" → "Kazan Ustası" → "Efsane Karıştırıcı"). Seviye atlama anı: kısa parıltı ve tek tonlu setten ses.
+
+**3. Hedef paneli**
+- Ekranın kenarında her zaman 3 kısa hedef (ikon + kısa metin + ilerleme), ör. "Bir Rare bul", "2 yumurta kır", "Slime Lab'i aç", "3 kez karıştır". Biri bitince ödül (coin + XP) ve yenisi gelir.
+- Hedefler oyuncunun durumuna göre seçilir (kilitli bölgeye yakınsa onu açmayı önerir; yeni oyuncuya ilk adımları). Saf mantık + test: hedefler her zaman yapılabilir olmalı (kilitli malzeme gerektiren hedef verilmez).
+- Mobilde katlanabilir; ilk 10 dakika açık durur.
+
+**4. Kazan geliştirmeleri (coin ile)**
+- 3 kademe "Hızlı Karıştırma" (pişme süresini kısaltır; Hızlı Kazan Game Pass'i ile çarpımsal değil, ayrı sınırla: ikisi birlikte en fazla süreyi yarıya indirir) ve 2 kademe "Büyük Çanta" (slot sayısı). Fiyatlar ekonomi testlerine eklensin (sonsuz coin döngüsü yok kuralı korunur).
+
+**5. Oyun sonu: Shiny**
+- 30 tarifin hepsini bulan oyuncu için her sonucun nadir "Shiny" versiyonu (aynı tarif, %10 şans, parlak renk ve küçük parıltı). Keşif Defteri'nde ayrı "Shiny" sekmesi. Şans burada sadece ücretsiz oyun içi karıştırmada; Robux ile şans satılmaz.
+
+**Genel**
+- Veri: Profile `progress = {xp, level, unlockedZones, goals, upgrades, shinyFound}` eklensin; sanitize ve göç testli.
+- Analitik: Funnel'a "ilk kilit açıldı", "seviye 5", "seviye 10" adımları eklensin (ilk yayında ölçeceğiz).
+- harita-testci: kapıların görünürlüğü ve kilitli bölgeye kaçış yolu olmadığını kontrol etsin; motor testi kapı bariyerlerinin aşılamadığını doğrulasın.
+
+## G16b – İnceleme
+- kidemli-inceleyici G16 commit'lerine baksın: kilitlerin sunucuda zorlanması (istemci kapıyı silse bile kilitli bölgeden toplayamaz), veri göçü, XP/coin sömürüsü (aynı eylemi tekrar ederek sınırsız XP), mobil arayüz. KRİTİK'leri düzelt.
+
+## G17 → DUR
+- ILERLEME.md'ye özet ve Studio kontrol listesi: yeni bir hesapla ilk 10 dakikayı oyna (ilk kilit kaç dakikada açıldı, hedefler hep anlaşılır mıydı, seviye 3–4'e ulaşıldı mı).
