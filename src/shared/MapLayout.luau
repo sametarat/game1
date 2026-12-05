@@ -137,8 +137,12 @@ function MapLayout.pickIngredient(zoneIndex: number, roll: number): string
 end
 
 -- Landmarks (world x, z).
--- Player spawn: on the south path, facing the cauldron.
-MapLayout.PLAYER_SPAWN = { 0, 34 }
+-- Player spawn: an open spot at the start of the south stone path (market edge), facing the
+-- cauldron and the billboard, with the Ocean and Slime Lab zones in view on either side. Well
+-- away from the Mix Computer so new players see the world first. Arrivals spread over a small
+-- area (Shared.SpawnSpread).
+MapLayout.PLAYER_SPAWN = { 0, 55 }
+MapLayout.PLAYER_SPAWN_HEIGHT = 3 -- character root height above the ground at the spawn
 -- Mix computer: on the plaza in front of the cauldron, facing the spawn.
 MapLayout.COMPUTER = { 0, 12 }
 -- Giant discovery billboard: a gate over the north path, facing the spawn and the cauldron.
@@ -201,7 +205,7 @@ function MapLayout.getObstacles(): { Footprint }
 	local list = MapLayout.getDecor()
 	add(list, "Cauldron", 0, 0, MapLayout.CAULDRON_RADIUS, true)
 	add(list, "Computer", MapLayout.COMPUTER[1], MapLayout.COMPUTER[2], 2.5, true)
-	add(list, "PlayerSpawn", MapLayout.PLAYER_SPAWN[1], MapLayout.PLAYER_SPAWN[2], 3, false)
+	add(list, "PlayerSpawn", MapLayout.PLAYER_SPAWN[1], MapLayout.PLAYER_SPAWN[2], 5, false) -- 10x10 pad holding the spread
 	local bx, bz = MapLayout.BILLBOARD[1], MapLayout.BILLBOARD[2]
 	for _, side in { -1, 1 } do
 		add(list, "BillboardLeg", bx + side * MapLayout.BILLBOARD_LEG_OFFSET, bz, 1, true)

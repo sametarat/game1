@@ -364,6 +364,11 @@ local function onEquip(player: Player, data: Data, resultId: any)
 	end
 end
 
+local function onIntroSeen(_player: Player, data: Data)
+	-- Only ever turns the flag on; the tour is cosmetic, so nothing else depends on it.
+	PlayerData.markIntroSeen(data)
+end
+
 local function onRequestState(player: Player, data: Data)
 	sendState(player, data)
 end
@@ -413,6 +418,7 @@ function GameService.start()
 	bind(Config.Remotes.RequestState, onRequestState)
 	bind(Config.Remotes.SetVolume, onSetVolume)
 	bind(Config.Remotes.BreakEgg, onBreakEgg)
+	bind(Config.Remotes.IntroSeen, onIntroSeen)
 	Players.PlayerRemoving:Connect(EggService.remove)
 
 	DataService.onLoaded(onLoaded)

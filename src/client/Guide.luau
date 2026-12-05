@@ -16,6 +16,12 @@ local Guide = {}
 local SPARKLE_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
 local UPDATE_INTERVAL = 0.25
 
+-- While paused (the first-visit tour) the guide shows nothing; it comes back right after.
+local paused = false
+function Guide.setPaused(value: boolean)
+	paused = value
+end
+
 function Guide.start(
 	spawnFolder: Instance,
 	cauldron: BasePart,
@@ -97,7 +103,7 @@ function Guide.start(
 		while true do
 			local state = getState()
 			local from = rootPosition()
-			local step = if state
+			local step = if state and not paused
 				then Tutorial.getStep(#state.inventory, state.totalMixes, state.isBrewing, isNearCauldron())
 				else 0
 			setGuideText(if step > 0 then L.t(Tutorial.STEP_KEYS[step]) else nil)

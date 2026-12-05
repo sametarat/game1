@@ -1,0 +1,179 @@
+--!strict
+-- Plays the first-visit curiosity tour (Shared.IntroTour): the camera glides between the stops
+-- with a big line of text at each, the HUD is hidden and the character stands still. A "Skip ▶"
+-- button (bottom right), any tap or any key ends it at once; control goes straight back.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local IntroTour = require(ReplicatedStorage.Shared.IntroTour)
+local L = require(script.Parent.L)
+local Ui = require(script.Parent.Ui)
+
+local IntroTourView = {}
+
+export type Options = {
+	reduced: boolean?, -- "reduce effects": the 4-second version
+	setHudVisible: (boolean) -> (),
+	onDone: () -> (), -- after the tour ended or was skipped
+}
+
+local playing = false
+
+function IntroTourView.isPlaying(): boolean
+	return playing
+end
+
+local function vec(t: { number }): Vector3
+	return Vector3.new(t[1], t[2], t[3])
+end
+
+-- The character's movement controls (Roblox PlayerModule); nil if they cannot be reached.
+local function controls(): any
+	local ok, result = pcall(function()
+		local module = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 5)
+		return if module then (require :: any)(module):GetControls() else nil
+	end)
+	return if ok then result else nil
+end
+
+function IntroTourView.play(options: Options)
+	if playing then
+		return
+	end
+	local player = Players.LocalPlayer
+	local character = player.Character or player.CharacterAdded:Wait()
+	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	local camera = workspace.CurrentCamera
+	if not root or not camera then
+		options.onDone()
+		return
+	end
+	playing = true
+
+	local gui = Ui.make("ScreenGui", {
+		Name = "IntroTour",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		DisplayOrder = 20,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+	Ui.bindScale(Ui.make("UIScale", { Parent = gui }))
+	local caption = Ui.label({
+		Size = UDim2.new(0.9, 0, 0, 70),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.72),
+		Text = "",
+		MaxTextSize = 54,
+		TextTransparency = 1,
+		Parent = gui,
+	})
+	local captionStroke = Ui.make("UIStroke", { Thickness = 3, Transparency = 1, Parent = caption })
+	local skipButton = Ui.button({
+		Size = UDim2.fromOffset(130, 52),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -16, 1, -16),
+		Text = L.t("intro.skip"),
+		BackgroundColor3 = Ui.Colors.panelLight,
+		Parent = gui,
+	})
+
+	local playerControls = controls()
+	if playerControls then
+		playerControls:Disable()
+	end
+	options.setHudVisible(false)
+	camera.CameraType = Enum.CameraType.Scriptable
+
+	local finished = false
+	local inputConn: RBXScriptConnection? = nil
+	local currentTween: Tween? = nil
+	local function finish()
+		if finished then
+			return
+		end
+		finished = true
+		if inputConn then
+			inputConn:Disconnect()
+		end
+		if currentTween then
+			currentTween:Cancel()
+		end
+		gui:Destroy()
+		camera.CameraType = Enum.CameraType.Custom
+		if playerControls then
+			playerControls:Enable()
+		end
+		options.setHudVisible(true)
+		playing = false
+		options.onDone()
+	end
+	skipButton.Activated:Connect(finish)
+	-- A key still held from loading must not end the tour at once: inputs count after a moment.
+	local acceptInputAt = os.clock() + 0.5
+	inputConn = UserInputService.InputBegan:Connect(function(input)
+		local kind = input.UserInputType
+		if os.clock() < acceptInputAt then
+			return
+		end
+		if
+			kind == Enum.UserInputType.Keyboard
+			or kind == Enum.UserInputType.Touch
+			or kind == Enum.UserInputType.MouseButton1
+			or string.match(kind.Name, "^Gamepad") ~= nil
+		then
+			finish()
+		end
+	end)
+
+	local function showText(key: string)
+		caption.Text = L.t(key)
+		caption.TextTransparency = 1
+		captionStroke.Transparency = 1
+		TweenService:Create(caption, TweenInfo.new(0.25), { TextTransparency = 0 }):Play()
+		TweenService:Create(captionStroke, TweenInfo.new(0.25), { Transparency = 0.2 }):Play()
+	end
+
+	local function wait(seconds: number)
+		local untilTime = os.clock() + seconds
+		while not finished and os.clock() < untilTime do
+			task.wait()
+		end
+	end
+
+	task.spawn(function()
+		local steps = IntroTour.timeline(options.reduced)
+		for _, step in steps do
+			if finished then
+				return
+			end
+			local stop = step.stop
+			local target: CFrame
+			if stop.position and stop.lookAt then
+				target = CFrame.lookAt(vec(stop.position), vec(stop.lookAt))
+			else
+				local o = IntroTour.PLAYER_OFFSET
+				local at = (root :: BasePart).CFrame
+				target = CFrame.lookAt((at * CFrame.new(o[1], o[2], o[3])).Position, at.Position + Vector3.new(0, 2, 0))
+			end
+			showText(stop.textKey)
+			if step.move <= 0 then
+				camera.CFrame = target
+			else
+				local tween = TweenService:Create(
+					camera,
+					TweenInfo.new(step.move, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+					{ CFrame = target }
+				)
+				currentTween = tween
+				tween:Play()
+			end
+			wait(step.move + step.hold)
+		end
+		finish()
+	end)
+end
+
+return IntroTourView

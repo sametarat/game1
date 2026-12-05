@@ -12,6 +12,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local FlyTarget = require(ReplicatedStorage.Shared.FlyTarget)
 local Reveal = require(ReplicatedStorage.Shared.Reveal)
+local IntroTour = require(ReplicatedStorage.Shared.IntroTour)
 local Inventory = require(ReplicatedStorage.Shared.Inventory)
 local BillboardView = require(script.BillboardView)
 local Cinematic = require(script.Cinematic)
@@ -20,6 +21,7 @@ local Effects = require(script.Effects)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
 local IngredientBob = require(script.IngredientBob)
+local IntroTourView = require(script.IntroTourView)
 local L = require(script.L)
 local Prompts = require(script.Prompts)
 local Sfx = require(script.Sfx)
@@ -74,6 +76,17 @@ hud = Hud.create({
 	end,
 	onSetVolume = function(group: string, value: number)
 		remote(R.SetVolume):FireServer(group, value)
+	end,
+	onReplayIntro = function()
+		-- Replays only; the "seen" flag is already set.
+		Guide.setPaused(true)
+		task.spawn(IntroTourView.play, {
+			reduced = false, -- the "reduce effects" setting (M33 / Ö11) will be passed here
+			setHudVisible = hud.setVisible,
+			onDone = function()
+				Guide.setPaused(false)
+			end,
+		})
 	end,
 })
 
@@ -262,6 +275,7 @@ end)
 
 ------------------------------------------------------------------ other remotes
 local lastBagCount = 0
+local introStarted = false
 -- The last pickup waiting for the server's answer: { ingredientId, from (GUI point), at }.
 local pendingPickup: { ingredientId: string, from: Vector2?, at: number }? = nil
 
@@ -304,6 +318,20 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	end
 	lastBagCount = #state.inventory
 	lastCoins = state.coins
+	-- First visit: the curiosity tour, once (the server keeps "introSeen").
+	if not introStarted and IntroTour.shouldPlay(state.introSeen, state.totalMixes) then
+		introStarted = true
+		Guide.setPaused(true)
+		task.spawn(IntroTourView.play, {
+			reduced = false, -- the "reduce effects" setting (M33 / Ö11) will be passed here
+			setHudVisible = hud.setVisible,
+			onDone = function()
+				Guide.setPaused(false)
+				remote(R.IntroSeen):FireServer()
+			end,
+		})
+	end
+	introStarted = true -- only the first state decides
 	if not volumesApplied then
 		-- Saved volumes once; later the settings panel changes them locally right away.
 		volumesApplied = true

@@ -145,10 +145,10 @@ return T.describe("Map layout", function()
 		end
 	end)
 
-	T.it("spawn is 25-45 studs from the cauldron, zones 40-90", function()
+	T.it("spawn is 30-60 studs from the cauldron, zones 40-90", function()
 		local s = MapLayout.PLAYER_SPAWN
 		local d = dist(s[1], s[2], 0, 0)
-		T.expectTrue(d >= 25 and d <= 45, "spawn distance " .. d)
+		T.expectTrue(d >= 30 and d <= 60, "spawn distance " .. d)
 		for zoneIndex = 1, #MapLayout.Zones do
 			local cx, cz = MapLayout.getZoneCenter(zoneIndex)
 			local zd = dist(cx, cz, 0, 0)
@@ -178,6 +178,46 @@ return T.describe("Map layout", function()
 		local eye, cauldronTop = 5, MapLayout.PLAZA_HEIGHT + 6
 		local t = s[2] / (s[2] - b[2]) -- fraction of the way at the cauldron (z = 0)
 		T.expectTrue(eye + (MapLayout.BILLBOARD_BOTTOM - eye) * t > cauldronTop, "cauldron hides the billboard")
+	end)
+
+	T.it("from the spawn the Ocean and Slime Lab zones are in view, nothing tall in the way", function()
+		local s = MapLayout.PLAYER_SPAWN
+		-- Facing the cauldron; a 16:9 screen at the default 70° vertical FOV shows about ±51°.
+		local facing = math.atan2(-s[2], -s[1])
+		for zoneIndex, zone in MapLayout.Zones do
+			if zone.id == "Ocean" or zone.id == "SlimeLab" then
+				local cx, cz = MapLayout.getZoneCenter(zoneIndex)
+				-- Some point of the zone (its edge or centre) must be inside the view and have a
+				-- clear line from the spawn.
+				local seen = false
+				local closest = math.huge
+				for k = 0, 24 do
+					local px, pz = cx, cz
+					if k > 0 then
+						local a = k / 24 * 2 * math.pi
+						px, pz =
+							cx + math.cos(a) * MapLayout.ZONE_RADIUS * 0.9,
+							cz + math.sin(a) * MapLayout.ZONE_RADIUS * 0.9
+					end
+					local angle = math.deg(
+						math.abs((math.atan2(pz - s[2], px - s[1]) - facing + math.pi) % (2 * math.pi) - math.pi)
+					)
+					closest = math.min(closest, angle)
+					if angle <= 48 then
+						local clear = true
+						for _, o in MapLayout.getObstacles() do
+							if o.tall and o.name ~= "Cauldron" and o.name ~= "Computer" then
+								if segmentDistance(o.x, o.z, s[1], s[2], px, pz) <= o.radius then
+									clear = false
+								end
+							end
+						end
+						seen = seen or clear
+					end
+				end
+				T.expectTrue(seen, zone.id .. " is not in view from the spawn (closest " .. closest .. "°)")
+			end
+		end
 	end)
 
 	T.it("the cinematic camera frames the cauldron and the billboard, with a clear view", function()

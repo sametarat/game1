@@ -51,6 +51,7 @@ export type Data = {
 	nextBrewId: number,
 	volumes: { [string]: number }, -- sound group -> 0-1 (settings panel)
 	pendingEgg: PendingEgg?, -- a Rare/Epic discovery waiting to be found and broken
+	introSeen: boolean, -- the first-visit curiosity tour has been shown (Shared.IntroTour)
 }
 
 export type BrewOutcome = {
@@ -73,6 +74,7 @@ function PlayerData.newTemplate(): Data
 		pendingBrew = nil,
 		nextBrewId = 1,
 		volumes = SoundCatalog.sanitizeVolumes(nil),
+		introSeen = false,
 	}
 end
 
@@ -134,6 +136,7 @@ function PlayerData.sanitize(data: Data)
 		data.nextBrewId = 1
 	end
 	data.volumes = SoundCatalog.sanitizeVolumes(data.volumes)
+	data.introSeen = data.introSeen == true
 
 	-- A pending egg must still point at a real recipe that is not discovered yet.
 	local egg = data.pendingEgg
@@ -149,6 +152,13 @@ function PlayerData.sanitize(data: Data)
 end
 
 -- Changes one sound group's volume from the settings panel (client input, validated here).
+-- The player finished or skipped the first-visit tour. Only ever turns the flag on.
+function PlayerData.markIntroSeen(data: Data): boolean
+	local changed = data.introSeen ~= true
+	data.introSeen = true
+	return changed
+end
+
 function PlayerData.setVolume(data: Data, group: unknown, value: unknown): (boolean, string?)
 	if type(group) ~= "string" or data.volumes[group] == nil then
 		return false, "InvalidSetting"
@@ -416,6 +426,7 @@ function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 		brewSecondsLeft = if data.pendingBrew then math.max(0, brewSecondsLeft or 0) else 0,
 		volumes = table.clone(data.volumes),
 		hasEgg = data.pendingEgg ~= nil,
+		introSeen = data.introSeen,
 	}
 end
 

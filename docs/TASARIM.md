@@ -297,3 +297,19 @@ Takas, iki kişilik tarifler, reklamlar, şansa dayalı ürünler, tüm sunucula
 - **Uyarı:** Temizlediği her yeri tam yoluyla `warn` eder; nesne Studio'da kalıcı olarak düzeltilmeli.
 - **Ses alanı:** `SoundId` alanında bu ID'ye dokunulmaz.
 - **Kod koruması:** Bir test, `src` altındaki kodda bu ID'lerin geçmediğini kontrol eder.
+
+## Açılış spawn'ı ve merak turu (2026-12-05)
+- **Spawn:** Güney taş yolunun başında, (0, 55); Pazar bölgesinin kenarı.
+  - Yüzü kazana ve panoya dönük. Mix Bilgisayarı'ndan 43 stud uzakta (test: ≥ 30).
+  - Doğulan yerden Okyanus ve Slime Lab bölgeleri ekranda ve önleri açık (test: harita görüş hattı).
+  - Birlikte gelen oyuncular 10×10'luk zemin üzerinde 7 noktaya dağıtılır (`Shared.SpawnSpread`, `Server.SpawnService`).
+  - Spawn artık Pazar'ın gökyüzü temasının içinde (ZoneSky); meydan nötr kalır.
+- **Merak turu:** `Shared.IntroTour` durak listesi + `Client.IntroTourView`.
+  - **Ne zaman oynar:** Sadece ilk ziyarette: `introSeen` kayıtta yok **ve** oyuncu hiç karışım yapmamış. Turdan önce oynamış eski oyuncular turu görmez.
+  - **Akış:** 5 durak: genel görünüm → Okyanus → Slime Lab → pano ve kazan → oyuncunun arkası. Toplam 7,8 sn; kamera Sine easing ile kayar; her durakta büyük bir yazı çıkar (EN/TR).
+  - **Tur sırasında:** Arayüz ve rehber izi gizlidir, karakter hareket etmez (PlayerModule kontrolleri kapalı).
+  - **Atlama:** Sağ altta "Atla ▶" butonu var; dokunma ya da herhangi bir tuş da atlatır. İlk 0,5 sn'deki tuşlar sayılmaz, yükleme sırasında basılı kalan tuş turu hemen bitirmesin diye.
+  - **Bitince:** Kontrol hemen oyuncuya geçer, "1/3" çubuğu ve ışıltılı iz belirir. İstemci `IntroSeen` remote'unu gönderir; sunucu bayrağı sadece açar (hız sınırlı).
+  - **Tekrar izleme:** Ayarlarda "Turu tekrar izle" butonu var.
+  - **Kısa sürüm:** "Efektleri azalt" açıkken aynı duraklar 4 sn'de oynar (`IntroTour.timeline(true)`). Ayarın kendisi M33 (Ö11) ile gelecek.
+  - **Yeni durak eklemek:** `IntroTour.STOPS` listesine son duraktan önce bir satır yazmak yeterli (portal, bölüm 8).

@@ -38,8 +38,9 @@ return T.describe("ZoneSky", function()
 		end
 	end)
 
-	T.it("the plaza and the spawn are neutral", function()
-		for _, p in { { 0, 0 }, { MapLayout.PLAYER_SPAWN[1], MapLayout.PLAYER_SPAWN[2] }, { 15, -10 } } do
+	T.it("the plaza is neutral", function()
+		-- (The spawn moved to the market edge in the intro-tour task, so it now has the market sky.)
+		for _, p in { { 0, 0 }, { 15, -10 } } do
 			local w = ZoneSky.weightsAt(p[1], p[2])
 			T.expectEqual(w.Plaza, 1)
 		end

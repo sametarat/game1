@@ -1193,7 +1193,8 @@ local function buildPlayerSpawn(root: Folder, cauldronPosition: Vector3)
 	local x, z = MapLayout.PLAYER_SPAWN[1], MapLayout.PLAYER_SPAWN[2]
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "PlayerSpawn"
-	spawn.Size = Vector3.new(6, 1, 6)
+	-- Big enough to hold the spread of players arriving together (Shared.SpawnSpread).
+	spawn.Size = Vector3.new(10, 1, 10)
 	-- Players spawn facing the same way as the SpawnLocation: towards the cauldron.
 	spawn.CFrame = CFrame.lookAt(Vector3.new(x, 0.5, z), Vector3.new(cauldronPosition.X, 0.5, cauldronPosition.Z))
 	spawn.Anchored = true

@@ -31,6 +31,7 @@ export type Callbacks = {
 	onSell: (resultId: string) -> (),
 	onEquip: (resultId: string) -> (),
 	onSetVolume: (group: string, value: number) -> (),
+	onReplayIntro: () -> (), -- settings: watch the first-visit tour again
 }
 
 local Hud = {}
@@ -584,6 +585,21 @@ function Hud.create(callbacks: Callbacks)
 			end)
 		end
 	end
+
+	-- "Watch the tour again" under the volume rows.
+	local replayButton = Ui.button({
+		Size = UDim2.new(1, -10, 0, 48),
+		Text = L.t("settings.replayIntro"),
+		BackgroundColor3 = Ui.Colors.panelLight,
+		LayoutOrder = 100,
+		ZIndex = 5,
+		Parent = settingsList,
+	})
+	replayButton.Activated:Connect(function()
+		Sfx.play("ui.click")
+		hidePanel(settingsPanel)
+		callbacks.onReplayIntro()
+	end)
 
 	local itemsPanel, itemsList = makePanel(L.t("items.title"))
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = itemsList })
@@ -1476,6 +1492,11 @@ function Hud.create(callbacks: Callbacks)
 				steps[step.name]()
 			end
 		end
+	end
+
+	-- Hides or shows the whole HUD (the first-visit tour hides it).
+	function hud.setVisible(visible: boolean)
+		gui.Enabled = visible
 	end
 
 	-- Skips the result card on screen straight to its "+1" flight (no-op when none is showing).

@@ -31,6 +31,7 @@ Config.Remotes = {
 	RequestState = "RequestState",
 	SetVolume = "SetVolume", -- (group, 0-1) from the settings panel
 	BreakEgg = "BreakEgg", -- one hit on the player's own Mystery Egg
+	IntroSeen = "IntroSeen", -- the first-visit tour finished or was skipped
 	-- server -> client
 	StateUpdate = "StateUpdate",
 	BrewStarted = "BrewStarted", -- {a, b, seconds} so the client can play the mixing show
@@ -51,6 +52,7 @@ Config.RateLimits = {
 	RequestState = { capacity = 3, refillPerSecond = 0.5 },
 	SetVolume = { capacity = 10, refillPerSecond = 4 },
 	BreakEgg = { capacity = 3, refillPerSecond = 3 },
+	IntroSeen = { capacity = 2, refillPerSecond = 0.2 },
 }
 
 return Config

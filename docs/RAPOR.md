@@ -259,3 +259,31 @@ Her biri ayrı commit edildi. Push yapılmadı. Testler 160/160, analiz hatasız
 - **Hesap:** Kamera açısına göre kabaca hesapladım: başlangıç noktasından ve kazandan bakınca pano ekranın üstten ~%3–19'luk şeridine denk geliyor.
 - **Şimdi:** Üst %20 boş tutuluyor (`BILLBOARD_CLEAR`). Rehber çubuğu ve duyuru yazısı panonun hemen altında.
 - **Doğrulanmadı:** Hesap varsayılan kamera mesafesine dayanıyor. Studio'da başlangıç noktasında ve kazanın önünde bir kez bakılmalı; gerekirse `BILLBOARD_CLEAR` değeri (Hud.luau) ayarlanabilir.
+
+## Açılış spawn'ı ve merak turu (2026-12-05)
+Tek commit'te. Push yapılmadı. Testler 172/172 (14 yeni), analiz hatasız, `rojo build` başarılı.
+
+**Spawn**
+- **Konum:** (0, 55), güney taş yolunun başı. Yüzü kazana ve panoya dönük; Mix Bilgisayarı'ndan 43 stud uzakta.
+- **Görüş:** Bir harita testi, doğulan yerden Okyanus ve Slime Lab bölgelerinin görüş açısında (16:9 ekranda ±48°) olduğunu ve önlerinde uzun bir nesne bulunmadığını doğruluyor. Kazan ve panonun görüşü zaten testliydi.
+- **Kalabalık giriş:** Aynı anda girenler 10×10'luk spawn zemininde 7 farklı noktaya dağıtılıyor; aralarında en az 3 stud var (test). Sunucu, karakteri doğduğu anda boş noktaya taşıyor.
+
+**Merak turu**
+- **Ne zaman oynar:** Sadece ilk girişte. Kayıtta `introSeen` var. Turdan önce oynamış (karışım yapmış) oyuncular turu görmez.
+- **Akış:** 5 durak, toplam 7,8 sn, verdiğin kamera noktaları ve yazılarla (EN/TR, oyuncunun diline göre).
+- **Tur sırasında:** Arayüz gizli, karakter hareket edemiyor.
+- **Atlama:** "Atla ▶" butonu, dokunma ya da herhangi bir tuş.
+- **Bitince:** Kontrol hemen geri geliyor, "1/3" çubuğu ve ışıltılı iz çıkıyor.
+- **Tekrar izleme:** Ayarlarda "🎬 Turu tekrar izle".
+- **Yeni durak:** Durak listesi veri olarak tutuluyor; portal için tek satır eklemek yetiyor (test bunu da deniyor).
+
+**Bilmen gerekenler**
+- **"Efektleri azalt" ayarı henüz yok.** M33 (Ö11) görevinde gelecek. Turun 4 sn'lik sürümü hazır ve testli; ayar gelince bağlanacak.
+- **Gökyüzü teması:** (0, 55) Pazar bölgesinin içinde kalıyor (bölge kenarı z = 50). Bu yüzden oyuncu doğunca gökyüzü ve renkler Pazar temasında, nötr meydan temasında değil.
+  - Nötr başlamasını istersen spawn'ı z ≈ 40'a çekmek yeterli; Bilgisayar'a 28 stud kalır, 30 kuralı için biraz daha ayarlamak gerekir.
+  - Şimdilik verdiğin konumu korudum. ZoneSky testi "meydan nötr" olarak güncellendi.
+- **Motor içi test:** Harita değiştiği için çalıştırdım; yine 2. adımda 403 "Scope not authorized." verdi. Görüş ve dağılım sadece Lune testleriyle doğrulandı.
+- **Studio'da bakılmalı:**
+  1. Tur kamerasının duraklarda gerçekten güzel kare verdiği.
+  2. Bölgelerin spawn'dan telefonda da göründüğü.
+  3. Turdan sonra kameranın oyuncunun arkasına yumuşak geçtiği.
