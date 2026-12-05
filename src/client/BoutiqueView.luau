@@ -661,6 +661,7 @@ function BoutiqueView.create(deps: Deps)
 
 	------------------------------------------------------------------ boutique
 	local shopPanel, shopClose = panel(L.t("boutique.title"))
+	local renderShop: () -> ()
 	local tabsRow = Ui.make("Frame", {
 		Size = UDim2.fromOffset(630, 40),
 		Position = UDim2.fromOffset(15, 50),
@@ -749,11 +750,37 @@ function BoutiqueView.create(deps: Deps)
 		confirmId = nil
 	end)
 
+	-- While a Roblox purchase window is open (and until the new state arrives) every Robux button
+	-- is locked, so a stale screen can never sell something twice (e.g. a set after a piece).
+	local purchasing = false
+	local function unlockPurchases()
+		purchasing = false
+		if shopPanel.Visible then
+			renderShop()
+		end
+	end
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(_userId, _productId, wasPurchased)
+		if not wasPurchased then
+			unlockPurchases()
+		end
+		-- Bought: view.setState unlocks once the server's new state has arrived.
+	end)
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function()
+		task.delay(1, unlockPurchases)
+	end)
+
 	local function promptRobux(key: string)
 		local id = Config.ProductIds[key] or 0
-		if id == 0 then
+		if id == 0 or purchasing then
 			return
 		end
+		purchasing = true
+		task.delay(30, function()
+			if purchasing then
+				unlockPurchases() -- safety: never stay locked
+			end
+		end)
+		renderShop()
 		deps.onEvent("PurchaseStarted", if Products.get(key) then key else nil)
 		pcall(function()
 			MarketplaceService:PromptProductPurchase(player, id)
@@ -810,8 +837,6 @@ function BoutiqueView.create(deps: Deps)
 		end
 		return b
 	end
-
-	local renderShop: () -> ()
 
 	local function itemCard(order: number, item: any)
 		local s = state :: ClientState
@@ -871,7 +896,12 @@ function BoutiqueView.create(deps: Deps)
 		else
 			textOn(frame, 92, 22, L.t("boutique.robux", { price = card.price }), ROBUX_COLOR, 18)
 			local soon = card.status == "soon"
-			local b = bottomButton(frame, L.t(if soon then "boutique.soon" else "boutique.buy"), ROBUX_COLOR, not soon)
+			local b = bottomButton(
+				frame,
+				L.t(if soon then "boutique.soon" else "boutique.buy"),
+				ROBUX_COLOR,
+				not soon and not purchasing
+			)
 			b.Activated:Connect(function()
 				if not soon then
 					Sfx.play("ui.click")
@@ -903,10 +933,16 @@ function BoutiqueView.create(deps: Deps)
 						then L.t("boutique.soon")
 						else L.t("boutique.robux", { price = Products.QUICK_BREW.price }),
 					ROBUX_COLOR,
-					passId ~= 0
+					passId ~= 0 and not purchasing
 				)
 				b.Activated:Connect(function()
-					if passId ~= 0 then
+					if passId ~= 0 and not purchasing then
+						purchasing = true
+						task.delay(30, function()
+							if purchasing then
+								unlockPurchases()
+							end
+						end)
 						Sfx.play("ui.click")
 						deps.onEvent("PurchaseStarted", nil)
 						pcall(function()
@@ -931,7 +967,7 @@ function BoutiqueView.create(deps: Deps)
 					then L.t("boutique.soon")
 					else L.t("boutique.robux", { price = Products.INGREDIENT_PACK.price }),
 				ROBUX_COLOR,
-				id ~= 0
+				id ~= 0 and not purchasing
 			)
 			b.Activated:Connect(function()
 				if id ~= 0 then
@@ -953,8 +989,12 @@ function BoutiqueView.create(deps: Deps)
 			else
 				textOn(f, 56, 56, L.t("boutique.setDeal", { price = offer.price, sum = offer.sum }), ROBUX_COLOR, 16)
 				local soon = offer.status == "soon"
-				local b =
-					bottomButton(f, L.t(if soon then "boutique.soon" else "boutique.setBuy"), ROBUX_COLOR, not soon)
+				local b = bottomButton(
+					f,
+					L.t(if soon then "boutique.soon" else "boutique.setBuy"),
+					ROBUX_COLOR,
+					not soon and not purchasing
+				)
 				b.Activated:Connect(function()
 					if not soon then
 						Sfx.play("ui.click")
@@ -1036,6 +1076,44 @@ function BoutiqueView.create(deps: Deps)
 	------------------------------------------------------------------ public
 	local view = {}
 
+	-- Only what the Boutique shows (collecting an ingredient must not rebuild every card).
+	local function shopKey(s: ClientState): string
+		local parts = { tostring(s.coins), tostring(s.stashCount), tostring(s.quickBrew) }
+		for _, slot in Slots.ORDER do
+			table.insert(parts, s.wearing[slot] or "")
+		end
+		for _, item in Products.Items do
+			table.insert(parts, if s.owned[item.id] then "1" else "0")
+		end
+		for key, p in s.achievements do
+			table.insert(parts, key .. p.have)
+		end
+		return table.concat(parts, ",")
+	end
+	local lastShopKey = ""
+
+	-- Set price tags on the mannequins: what is true for this player (local labels only).
+	local function updateMannequinTags(s: ClientState)
+		local world = workspace:FindFirstChild("MixWorld")
+		local boutique = world and world:FindFirstChild("Boutique")
+		if not boutique then
+			return
+		end
+		for _, d in boutique:GetDescendants() do
+			local set = d:GetAttribute("SetTag")
+			if d:IsA("TextLabel") and type(set) == "string" then
+				local offer = BoutiqueCards.setOffer(set, s.owned, Config.ProductIds)
+				local key = if offer.status == "deal"
+					then "boutique.robux"
+					elseif offer.status == "owned" then "boutique.owned"
+					elseif offer.status == "partly" then "boutique.tagPieces"
+					else "boutique.soon"
+				d:SetAttribute("TextParams", if offer.status == "deal" then '{"price":' .. offer.price .. "}" else "")
+				d:SetAttribute("TextKey", key)
+			end
+		end
+	end
+
 	function view.setState(newState: ClientState)
 		local wearingChanged = not state
 		if state then
@@ -1046,6 +1124,13 @@ function BoutiqueView.create(deps: Deps)
 			end
 		end
 		state = newState
+		local key = shopKey(newState)
+		local shopChanged = key ~= lastShopKey
+		lastShopKey = key
+		if shopChanged then
+			purchasing = false -- a purchase has landed (or anything else changed): unlock
+			pcall(updateMannequinTags, newState)
+		end
 		if trying and newState.owned[trying.id] then
 			endTry() -- bought it: the real one replaces the preview
 		end
@@ -1057,7 +1142,7 @@ function BoutiqueView.create(deps: Deps)
 				task.delay(0.3, refreshPreview)
 			end
 		end
-		if shopPanel.Visible and not confirm.Visible then
+		if shopChanged and shopPanel.Visible and not confirm.Visible then
 			renderShop()
 		end
 	end

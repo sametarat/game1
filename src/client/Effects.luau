@@ -402,13 +402,14 @@ end
 -- A Mix Effect (boutique) colours the cauldron burst: the mixer's own and other players' mixes.
 -- Within the G8 limits (LightEmission <= 0.5, no white flash); fewer particles when far away,
 -- on low quality or with "Reduce effects".
-function Effects.mixBurst(mixEffectId: unknown, far: boolean?)
+-- `at` places it elsewhere (the boutique "Try on" plays it in front of the player).
+function Effects.mixBurst(mixEffectId: unknown, far: boolean?, at: Vector3?)
 	local look = CosmeticLooks.mixEffect(mixEffectId)
 	if not look or not liquid then
 		return
 	end
 	local spot = Instance.new("Attachment")
-	spot.WorldPosition = liquid.Position + Vector3.new(0, 1, 0)
+	spot.WorldPosition = at or (liquid.Position + Vector3.new(0, 1, 0))
 	spot.Parent = workspace.Terrain
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = look.texture

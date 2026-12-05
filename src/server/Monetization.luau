@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Products = require(ReplicatedStorage.Shared.Products)
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
+local PlayerData = require(script.Parent.PlayerData)
 local Receipts = require(script.Parent.Receipts)
 
 local Monetization = {}
@@ -33,6 +34,14 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 	local purchaseId = tostring(receipt.PurchaseId)
 	local key = Receipts.keyFor(Config.ProductIds, receipt.ProductId)
 	local data = DataService.getData(player)
+	if
+		data
+		and key
+		and not PlayerData.isPurchaseProcessed(data, purchaseId)
+		and Receipts.givesNothingNew(data, key)
+	then
+		warn(string.format("[Receipt] user %d paid for %s already owned (purchase %s)", player.UserId, key, purchaseId))
+	end
 	local grantedNow, err = Receipts.apply(data, key, purchaseId)
 	if err then
 		warn(string.format("[Receipt] user %d product %s: %s", player.UserId, tostring(receipt.ProductId), err))
@@ -43,14 +52,13 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 		task.spawn(callbacks.onGranted, player, key :: string)
 	end
 	local saved = DataService.saveAndWait(player, function(savedData: any): boolean
-		return type(savedData) == "table"
-			and type(savedData.purchases) == "table"
-			and table.find(savedData.purchases, purchaseId) ~= nil
+		return Receipts.isSaved(savedData, purchaseId)
 	end, SAVE_TIMEOUT)
 	return if saved then Enum.ProductPurchaseDecision.PurchaseGranted else Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
--- Quick Cauldron: Roblox's answer (cached) or the flag saved in the profile.
+-- Quick Cauldron: Roblox's answer this session, or the flag saved in the profile (written only
+-- after Roblox confirmed ownership; see checkPass).
 function Monetization.hasQuickBrew(player: Player): boolean
 	if passCache[player] then
 		return true
@@ -67,12 +75,16 @@ local function checkPass(player: Player)
 	local ok, owns = pcall(function()
 		return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
 	end)
-	if ok and owns then
+	if not ok then
+		return -- Roblox did not answer: keep what we had
+	end
+	-- The saved flag follows Roblox's answer, so a refunded or test-only pass does not stick.
+	local data = DataService.getData(player)
+	if data then
+		data.quickBrew = owns == true
+	end
+	if owns then
 		passCache[player] = true
-		local data = DataService.getData(player)
-		if data and not data.quickBrew then
-			data.quickBrew = true
-		end
 		callbacks.onQuickBrew(player)
 	end
 end
@@ -82,13 +94,11 @@ function Monetization.start(cb: Callbacks)
 	MarketplaceService.ProcessReceipt = processReceipt
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
 		if purchased and passId ~= 0 and passId == Config.GamePassIds[Products.QUICK_BREW.id] then
+			-- Works at once for this session; the saved flag waits for Roblox's own answer.
 			passCache[player] = true
-			local data = DataService.getData(player)
-			if data then
-				data.quickBrew = true
-			end
 			Analytics.purchase(player, Products.QUICK_BREW.id, Products.QUICK_BREW.price)
 			callbacks.onQuickBrew(player)
+			task.delay(5, checkPass, player)
 		end
 	end)
 	DataService.onLoaded(function(player)

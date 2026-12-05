@@ -46,7 +46,7 @@ Config.ProductIds = {
 Config.GamePassIds = {
 	QuickBrew = 0,
 } :: { [string]: number }
-Config.PURCHASE_HISTORY = 50 -- processed PurchaseIds kept per profile (receipt idempotency)
+Config.PURCHASE_HISTORY = 150 -- processed PurchaseIds kept per profile (receipt idempotency)
 
 -- Remote names (server creates them in ReplicatedStorage.Remotes)
 Config.Remotes = {

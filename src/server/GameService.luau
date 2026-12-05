@@ -438,8 +438,9 @@ local function onBuyCosmetic(player: Player, data: Data, itemId: any)
 	sendState(player, data)
 end
 
-local function onSetReduceEffects(_player: Player, data: Data, value: any)
+local function onSetReduceEffects(player: Player, data: Data, value: any)
 	PlayerData.setReduceEffects(data, value)
+	sendState(player, data) -- the button always shows what is saved
 end
 
 local function onBoutiqueEvent(player: Player, _data: Data, stepName: any, itemId: any)

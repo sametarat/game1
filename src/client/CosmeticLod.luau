@@ -27,7 +27,32 @@ local function update(me: BasePart?)
 		if character and root then
 			local isMe = other == Players.LocalPlayer
 			local distance = if isMe or not me then 0 else (root.Position - me.Position).Magnitude
-			for _, d in character:GetDescendants() do
+			local folder = character:FindFirstChild("Cosmetics")
+			-- Emitters/trails live under the Cosmetics folder; their attachments sit on body parts.
+			local list = {}
+			if folder then
+				for _, model in folder:GetChildren() do
+					for _, d in model:GetChildren() do
+						table.insert(list, d)
+					end
+					local attachmentName = model:GetAttribute("Attachment")
+					local a = if type(attachmentName) == "string"
+						then character:FindFirstChild(attachmentName, true)
+						else nil
+					if a then
+						for _, d in a:GetChildren() do
+							table.insert(list, d)
+						end
+					end
+				end
+			end
+			local glow = character:FindFirstChild("SetGlowAttachment", true)
+			if glow then
+				for _, d in glow:GetChildren() do
+					table.insert(list, d)
+				end
+			end
+			for _, d in list do
 				if d:IsA("ParticleEmitter") then
 					local base = d:GetAttribute("CosmeticBaseRate")
 					if type(base) == "number" then

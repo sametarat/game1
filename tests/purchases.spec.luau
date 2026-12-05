@@ -47,14 +47,16 @@ return T.describe("Purchases, ownership and rewards (G12)", function()
 		T.expectEqual(err, nil)
 		T.expectTrue(d.owned.GalaxyHat)
 		-- Not saved yet: answer NotProcessedYet; Roblox retries.
-		T.expectEqual(Receipts.decision(nil, {}, "P-1"), "NotProcessedYet")
+		T.expectTrue(not Receipts.isSaved({ purchases = {} }, "P-1"))
 		-- The retry finds the PurchaseId and does not grant again.
 		d.owned.GalaxyHat = nil -- (to see a second grant if it happened)
 		local again = Receipts.apply(d, key, "P-1")
 		T.expectTrue(not again)
 		T.expectEqual(d.owned.GalaxyHat, nil)
 		-- Once the saved copy has the PurchaseId: PurchaseGranted.
-		T.expectEqual(Receipts.decision(nil, { "P-1" }, "P-1"), "PurchaseGranted")
+		T.expectTrue(Receipts.isSaved({ purchases = { "P-1" } }, "P-1"))
+		T.expectTrue(not Receipts.isSaved(nil, "P-1"))
+		T.expectTrue(not Receipts.isSaved({ purchases = "P-1" }, "P-1"))
 	end)
 
 	T.it("receipts wait when the player is away, the data is not loaded or the product is unknown", function()
@@ -63,7 +65,6 @@ return T.describe("Purchases, ownership and rewards (G12)", function()
 		T.expectEqual(select(2, Receipts.apply(d, nil, "P-3")), "UnknownProduct")
 		T.expectEqual(Receipts.keyFor(Config.ProductIds, 0), nil) -- uncreated products never match
 		T.expectEqual(Receipts.keyFor(Config.ProductIds, 999), nil)
-		T.expectEqual(Receipts.decision("NotLoaded", { "P-2" }, "P-2"), "NotProcessedYet")
 		T.expectEqual(#d.purchases, 0)
 	end)
 
@@ -155,5 +156,17 @@ return T.describe("Purchases, ownership and rewards (G12)", function()
 		T.expectTrue(state.achievements.AllEpics.need >= 1)
 		state.owned.GalaxyHat = true
 		T.expectEqual(d.owned.GalaxyHat, nil) -- a copy, never the save data
+	end)
+
+	T.it("a payment that gives nothing new is detected (stale screen), yet never fails", function()
+		local d = fresh()
+		T.expectTrue(not Receipts.givesNothingNew(d, "GalaxyHat"))
+		d.owned.GalaxyHat = true
+		T.expectTrue(Receipts.givesNothingNew(d, "GalaxyHat"))
+		T.expectTrue(not Receipts.givesNothingNew(d, "GalaxySet"))
+		PlayerData.grantProduct(d, "GalaxySet")
+		T.expectTrue(Receipts.givesNothingNew(d, "GalaxySet"))
+		T.expectTrue(not Receipts.givesNothingNew(d, "IngredientPack"))
+		T.expectTrue((Receipts.apply(d, "GalaxyHat", "P-9"))) -- still recorded and granted
 	end)
 end)

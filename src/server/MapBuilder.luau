@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Config = require(ReplicatedStorage.Shared.Config)
 local CosmeticLooks = require(ReplicatedStorage.Shared.CosmeticLooks)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
@@ -919,10 +920,17 @@ local MANNEQUIN = Color3.fromRGB(240, 236, 230)
 local ROBUX_TAG = Color3.fromRGB(70, 200, 120)
 local COIN_TAG = Color3.fromRGB(255, 205, 60)
 
-local function priceTag(parent: BasePart, textKey: string, params: { [string]: any }, color: Color3, offsetY: number)
+local function priceTag(
+	parent: BasePart,
+	textKey: string,
+	params: { [string]: any },
+	color: Color3,
+	offsetY: number,
+	width: number?
+): TextLabel
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "PriceTag"
-	tag.Size = UDim2.fromScale(2.6, 0.9)
+	tag.Size = UDim2.fromScale(width or 2.6, 0.9)
 	tag.StudsOffset = Vector3.new(0, offsetY, 0)
 	tag.MaxDistance = 45
 	tag.LightInfluence = 0
@@ -945,6 +953,7 @@ local function priceTag(parent: BasePart, textKey: string, params: { [string]: a
 	end
 	text:SetAttribute("TextParams", "{" .. table.concat(parts, ",") .. "}")
 	text.Parent = tag
+	return text
 end
 
 -- Places the parts of a boutique look (Shared.CosmeticLooks) on a mannequin body part.
@@ -1025,8 +1034,18 @@ local function mannequin(parent: Instance, base: CFrame, set: string)
 			dress(model, torso, item.id, false)
 		end
 	end
-	billboard(head, "set." .. set, UDim2.fromScale(5, 0.9), 2.4, 45)
-	priceTag(torso, "boutique.robux", { price = Products.SET_PRICE }, ROBUX_TAG, -3)
+	billboard(head, "set." .. set, UDim2.fromScale(4, 0.9), 2.4, 45)
+	-- Over the chest, under the name. A set that is not on sale yet says "coming soon"; each
+	-- client then shows what is true for that player (Client.BoutiqueView: owned / piece by piece).
+	local onSale = (Config.ProductIds[Products.setProductKey(set)] or 0) ~= 0
+	local tag = priceTag(
+		torso,
+		if onSale then "boutique.robux" else "boutique.soon",
+		if onSale then { price = Products.SET_PRICE } else {},
+		ROBUX_TAG,
+		1.4
+	)
+	tag:SetAttribute("SetTag", set)
 end
 
 local function rack(parent: Instance, base: CFrame, items: { string })
@@ -1058,7 +1077,8 @@ local function rack(parent: Instance, base: CFrame, items: { string })
 				Material = Enum.Material.Fabric,
 				CanCollide = false,
 			})
-			priceTag(cloth, "boutique.coins", { price = item.price }, COIN_TAG, 1.8 + (i % 2) * 0.9)
+			-- Narrow tags on three heights, so none hides another from any side.
+			priceTag(cloth, "boutique.coins", { price = item.price }, COIN_TAG, 0.8 + i, 1.6)
 		end
 	end
 end
@@ -1103,6 +1123,9 @@ local function buildBoutique(root: Instance)
 		Size = Vector3.new(w, 0.5, inner + 0.5),
 		CFrame = base * CFrame.new(0, wallH + 0.25, 0.75),
 		Color = BOUTIQUE_TRIM,
+		-- Out of jump reach (9.6 > 7.2 studs) and not solid: a solid roof left the inside
+		-- unreachable for pathfinding (engine test) and pushes the camera in.
+		CanCollide = false,
 	})
 	-- Striped awning over the open front.
 	local stripes = 4
@@ -1112,7 +1135,7 @@ local function buildBoutique(root: Instance)
 			Size = Vector3.new(w / stripes, 0.25, 2.2),
 			CFrame = base
 				* CFrame.new(-w / 2 + (i - 0.5) * w / stripes, wallH - 0.2, -inner / 2 - 0.1)
-				* CFrame.Angles(math.rad(18), 0, 0),
+				* CFrame.Angles(math.rad(-18), 0, 0), -- the outer edge slopes down
 			Color = if i % 2 == 0 then Color3.new(1, 1, 1) else Color3.fromRGB(255, 140, 190),
 			-- Overhead decor: not solid. (Solid, the engine test found no path under the roof.)
 			CanCollide = false,
@@ -1123,16 +1146,17 @@ local function buildBoutique(root: Instance)
 		Size = Vector3.new(7, 1.6, 0.3),
 		CFrame = base * CFrame.new(0, wallH + 1.3, -inner / 2 + 0.6),
 		Color = BOUTIQUE_TRIM,
+		CanCollide = false,
 	})
 	billboard(sign, "world.boutique", UDim2.fromScale(9, 2), 1.2, 140)
 
 	for i, set in Products.SETS do
-		mannequin(folder, base * CFrame.new((i - 2) * 4, 0, back - 2), set)
+		mannequin(folder, base * CFrame.new((i - 2) * 4.5, 0, back - 2), set)
 	end
 	rack(folder, base * CFrame.new(-(w / 2 - 1.8), 0, -1), { "PlainCap", "RedCape", "WhiteTrail" })
 	rack(folder, base * CFrame.new(w / 2 - 1.8, 0, -1), { "StrawHat", "SkyCape", "PinkTrail" })
 
-	-- Try-on mirror at the front left corner, turned towards the path.
+	-- Try-on mirror at the front corner (on the right when seen from the path), turned to the path.
 	local mirrorAt = base * CFrame.new(-(w / 2 - 1), 0, -d / 2 + 0.6) * CFrame.Angles(0, math.rad(-30), 0)
 	part(folder, {
 		Name = "MirrorFrame",

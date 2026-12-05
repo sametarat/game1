@@ -1,7 +1,7 @@
 # Motor içi harita testi raporu (G10l)
 
-- **Tarih:** 2026-12-05 18:00
-- **Test place sürümü:** 9
+- **Tarih:** 2026-12-05 18:08
+- **Test place sürümü:** 11
 - **Görev durumu:** COMPLETE
 - **Sonuç:** BAŞARILI
 
@@ -11,7 +11,7 @@
 |---|---|---|
 | Yol bulma: doğma noktasından 47 hedefe yol var ve ≤15 sn | ✅ | en uzak: yumurta Volcano #3 9.8 sn |
 | Butik: ≤ 150 parça, ayna + 3 manken | ✅ | 62 parça, ayna var, 3 manken |
-| Yol bulma: butik/ayna | ✅ | butik aynası önü 2.0 sn, butik içi (mankenler) 2.8 sn |
+| Yol bulma: butik/ayna | ✅ | butik aynası önü 1.5 sn, butik içi (mankenler) 1.8 sn |
 | Görüş: doğma noktasından kazan görünüyor | ✅ |  |
 | Görüş: sinematik kameradan kazan üstündeki sonuç | ✅ |  |
 | Görüş: sinematik kameradan billboard | ✅ |  |
@@ -34,7 +34,7 @@
 ```
 [OK] Yol bulma: doğma noktasından 47 hedefe yol var ve ≤15 sn en uzak: yumurta Volcano #3 9.8 sn
 [OK] Butik: ≤ 150 parça, ayna + 3 manken 62 parça, ayna var, 3 manken
-[OK] Yol bulma: butik/ayna butik aynası önü 2.0 sn, butik içi (mankenler) 2.8 sn
+[OK] Yol bulma: butik/ayna butik aynası önü 1.5 sn, butik içi (mankenler) 1.8 sn
 [OK] Görüş: doğma noktasından kazan görünüyor 
 [OK] Görüş: sinematik kameradan kazan üstündeki sonuç 
 [OK] Görüş: sinematik kameradan billboard 

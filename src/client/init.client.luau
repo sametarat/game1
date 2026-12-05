@@ -70,6 +70,7 @@ local function setReduceEffects(on: boolean)
 end
 
 local hud
+local boutique: any -- Client.BoutiqueView, created below (the HUD closes it)
 hud = Hud.create({
 	onMix = function(slotA: number, slotB: number)
 		if distanceToComputer() > Config.CAULDRON_PANEL_RANGE then
@@ -101,6 +102,11 @@ hud = Hud.create({
 			end,
 		})
 	end,
+	onPanelOpened = function()
+		if boutique then
+			boutique.closeAll()
+		end
+	end,
 	onReduceEffects = function(on: boolean)
 		setReduceEffects(on)
 		remote(R.SetReduceEffects):FireServer(on)
@@ -108,7 +114,7 @@ hud = Hud.create({
 })
 
 -- Character screen and Boutique (G12).
-local boutique = BoutiqueView.create({
+boutique = BoutiqueView.create({
 	onWear = function(slot: string, itemId: string)
 		remote(R.Equip):FireServer(slot, itemId)
 	end,
@@ -119,7 +125,9 @@ local boutique = BoutiqueView.create({
 		remote(R.BoutiqueEvent):FireServer(step, itemId)
 	end,
 	previewMix = function(itemId: string)
-		Effects.mixBurst(itemId)
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		Effects.mixBurst(itemId, false, if root then (root.CFrame * CFrame.new(0, 1, -5)).Position else nil)
 	end,
 	closeOtherPanels = function()
 		hud.closePanels()

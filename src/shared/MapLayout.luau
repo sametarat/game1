@@ -78,10 +78,11 @@ MapLayout.SHOP_COUNTER_DEPTH = 2
 MapLayout.SHOPKEEPER_INSET = 8.5
 MapLayout.SHOP_DISPLAY_LOCAL = { { -10, 15 }, { 10, 15 } } -- display stands left/right of the door
 
--- Boutique (G12): a small open stall beside the path to the market, left of the player spawn
--- (seen right away, out of the spawn's sight lines). Polar position around the map centre,
+-- Boutique (G12): a small open stall beside the path to the market, left of the player spawn:
+-- in view from the spawn camera, but clear of the spawn's sight lines to the cauldron, the
+-- billboard and the zones (map.spec). Polar position around the map centre,
 -- relative to the market direction.
-MapLayout.BOUTIQUE_ANGLE = 28 -- degrees from the market direction
+MapLayout.BOUTIQUE_ANGLE = 26 -- degrees from the market direction
 MapLayout.BOUTIQUE_DISTANCE = 55
 MapLayout.BOUTIQUE_SIZE = { 14, 10 } -- width, depth (the try-on mirror stands at the front corner)
 MapLayout.BOUTIQUE_MAX_PARTS = 150
@@ -221,7 +222,7 @@ function MapLayout.getObstacles(): { Footprint }
 	end
 	local bx2, bz2 = MapLayout.getBoutique()
 	local bw, bd = MapLayout.BOUTIQUE_SIZE[1], MapLayout.BOUTIQUE_SIZE[2]
-	add(list, "Boutique", bx2, bz2, math.sqrt(bw * bw + bd * bd) / 2, true)
+	add(list, "Boutique", bx2, bz2, math.sqrt(bw * bw + bd * bd) / 2 + 0.5, true) -- + awning and mirror corners
 	return list
 end
 

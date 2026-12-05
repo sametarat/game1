@@ -8,10 +8,11 @@
 --   4. PurchaseGranted only once the saved profile contains the PurchaseId; else NotProcessedYet.
 
 local PlayerData = if script then require(script.Parent.PlayerData) else require("./PlayerData")
+local Products: typeof(require(game.ReplicatedStorage.Shared.Products)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.Products)
+	else (require :: any)("../shared/Products")
 
 local Receipts = {}
-
-export type Decision = "NotProcessedYet" | "PurchaseGranted"
 
 -- The Config.ProductIds key for a Roblox product id, or nil (0 means "not created", never matches).
 function Receipts.keyFor(productIds: { [string]: number }, productId: number): string?
@@ -46,15 +47,30 @@ function Receipts.apply(data: any, key: string?, purchaseId: string): (boolean, 
 	return true, nil
 end
 
--- Step 4: the answer for Roblox. `savedPurchases` is the purchases list of the last saved copy.
-function Receipts.decision(err: string?, savedPurchases: { string }?, purchaseId: string): Decision
-	if err then
-		return "NotProcessedYet"
+-- Step 4: Roblox gets PurchaseGranted only when this is true for the last saved copy of the
+-- profile (Server.Monetization waits for it with DataService.saveAndWait).
+function Receipts.isSaved(savedData: unknown, purchaseId: string): boolean
+	if type(savedData) ~= "table" then
+		return false
 	end
-	if savedPurchases and table.find(savedPurchases, purchaseId) then
-		return "PurchaseGranted"
+	local purchases = (savedData :: any).purchases
+	return type(purchases) == "table" and table.find(purchases, purchaseId) ~= nil
+end
+
+-- True if a paid product gives nothing new (every piece already owned): logged, so a double
+-- payment from a stale screen can be found and refunded by hand.
+function Receipts.givesNothingNew(data: any, key: string): boolean
+	local set = string.match(key, "^(%a+)Set$")
+	if set then
+		for _, item in Products.setItems(set) do
+			if not data.owned[item.id] then
+				return false
+			end
+		end
+		return #Products.setItems(set) > 0
 	end
-	return "NotProcessedYet"
+	local item = Products.get(key)
+	return item ~= nil and data.owned[item.id] == true
 end
 
 return Receipts

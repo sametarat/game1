@@ -37,6 +37,7 @@ export type Callbacks = {
 	onSetVolume: (group: string, value: number) -> (),
 	onReplayIntro: () -> (), -- settings: watch the first-visit tour again
 	onReduceEffects: (on: boolean) -> (), -- settings: fewer particles, other players' trails off
+	onPanelOpened: () -> (), -- a HUD panel opened: the Boutique / character screen closes
 }
 
 local Hud = {}
@@ -438,6 +439,7 @@ function Hud.create(callbacks: Callbacks)
 		if not panel.Visible then
 			Sfx.play("ui.open")
 		end
+		callbacks.onPanelOpened()
 		if openPanel and openPanel ~= panel then
 			openPanel.Visible = false
 		end
