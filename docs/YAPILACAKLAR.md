@@ -653,6 +653,14 @@ Aşağıdaki maddeler, sen o görevleri bitirdikten sonra eklendi. Hepsi kuyrukt
 4. **G16c ek:** Gösteri zincirinin tek sahne olarak zamanlanması ve "Gösteriyi çal" düğmeleri; `docs/SES.md` → "Stüdyo kayıtları, 3. tur" tablosundaki 10 anahtar.
 5. **Ses hatası:** Studio Output'ta `rbxassetid://9113722325`, `203785492`, `9116970137` için "Asset type does not match requested type" hatası var. Bu ID'leri ses dışı bir yerde mi kullanıyoruz (ör. ContentProvider ile resim gibi önyükleme)? Kontrol et ve düzelt.
 
+## G18n – 3D ikonlar (kullanıcı: "tasarımlar tırt gibi", emoji ikonlar kalkıyor)
+- Planlayıcı Studio'da 3D ikon modelleri üretti: `ReplicatedStorage.Assets.Icons` → `coin`, `level`, `book`, `bag`, `gift`, `gear`. Place'e kaydedildi (sürüm 9). Diğer ikonlar sonra eklenecek: lock, snowflake, boutique, me, cauldron, egg, trophy, shiny, music, sound, ambience, goal, map, bell.
+- **`Icon3D` bileşeni (istemci):** ViewportFrame içinde ikon modelini gösterir. Kendi kamerası olsun (3/4 açı, hafif yukarıdan), `Ambient` ve `LightColor` sıcak ve parlak, `LightDirection` sol üstten. Model kutu boyuna göre ölçeklenip ortalanır. Basınca ve üstüne gelince hafif zıplama ve 10° dönme. Ödül anlarında (coin, seviye) kısa bir parıltı dönüşü.
+- HUD ve panellerdeki **bütün emoji ikonlarını** `Icon3D` ile değiştir. İkon modeli yoksa (henüz üretilmemiş) eski emoji yedek olarak kalsın; hata yok.
+- **Performans:** Aynı anda en fazla 12 ViewportFrame. Liste ve ızgaralarda (Keşif Kitabı, butik) ekran dışındakiler çizilmesin. "Efektleri azalt" açıkken ikonlar dönmesin. Telefonda (844×390) FPS düşüşü ölç ve ILERLEME'ye yaz.
+- `star` (level) ikonunda yıldızın arkasında fazladan bir disk var. Modelde iki parça varsa diski gizle; yoksa planlayıcıya bildir, yeniden üretilecek.
+- Studio Output'ta önce/sonra ekran görüntüsü: `docs/ekran/ikonlar-once.png`, `ikonlar-sonra.png`.
+
 ## G18h – İnceleme
 - kidemli-inceleyici: etkinlik tarih mantığı (saat dilimi, bitişte temizlik), topluluk ağacı sayacının sömürüsü, kartopu spam/taciz önleme, günlük ödül tekrar alma açığı, politika kontrolü. harita-testci: ağaç ve Kar Dede görüşü kapatıyor mu, kar yığınlarına yol var mı. Motor testi 0 hata.
 
