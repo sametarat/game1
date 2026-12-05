@@ -1,89 +1,120 @@
 --!strict
--- "Wizard Meadow" map layout as pure data (positions in studs, ground top at y = 0).
--- Used by the server map builder and by tests. See docs/GORSEL.md.
+-- "Wizard Meadow" map layout as pure data (positions in studs, ground top at y = 0, north is -Z).
+-- The server map builder places everything from here, and tests/map.spec.luau checks distances,
+-- island bounds and overlaps. See docs/GORSEL.md.
 
 local MapLayout = {}
 
-MapLayout.ISLAND_RADIUS = 100
-MapLayout.PLAZA_RADIUS = 22
+MapLayout.ISLAND_RADIUS = 130
+MapLayout.FENCE_RADIUS = 126 -- low railing around the edge
+MapLayout.PLAZA_RADIUS = 22 -- compact on purpose: players meet in the middle
 MapLayout.PLAZA_HEIGHT = 1.5 -- the plaza is raised; the cauldron stands on it
-MapLayout.ZONE_DISTANCE = 62 -- zone centre distance from the map centre
-MapLayout.ZONE_RADIUS = 22
+MapLayout.CAULDRON_RADIUS = 6
+MapLayout.ZONE_DISTANCE = 78 -- zone centre distance from the map centre
+MapLayout.ZONE_RADIUS = 28
 MapLayout.ZONE_FLOOR_TOP = 0.2
+MapLayout.PATH_WIDTH = 8
+MapLayout.SPAWN_RADIUS = 2 -- footprint of an ingredient spawn point
 
 export type Zone = {
 	id: string,
-	displayName: string,
-	direction: { number }, -- unit {x, z}; north is -Z
+	direction: { number }, -- unit {x, z}
 	ingredients: { string },
 	floorColor: { number },
 	floorMaterial: string, -- Enum.Material name
 }
 
--- Ingredients spawn in their own zone.
+-- Ingredients spawn in their own zone. Zone names are in Shared.Strings ("zone.<id>").
 MapLayout.Zones = {
 	{
-		id = "Lava",
-		displayName = "Lava Corner",
+		id = "Volcano",
 		direction = { 0, -1 },
-		ingredients = { "Volcano", "Lightning" },
+		ingredients = { "DinoEgg", "Rocket" },
 		floorColor = { 110, 45, 40 },
 		floorMaterial = "Basalt",
 	},
 	{
-		id = "Ice",
-		displayName = "Ice Corner",
+		id = "Ocean",
 		direction = { 1, 0 },
-		ingredients = { "Ice", "Ghost" },
-		floorColor = { 185, 210, 232 },
-		floorMaterial = "Snow",
+		ingredients = { "Shark", "Rainbow" },
+		floorColor = { 205, 190, 145 },
+		floorMaterial = "Sand",
 	},
 	{
-		id = "Market",
-		displayName = "Market Corner",
+		id = "ToyMarket",
 		direction = { 0, 1 },
-		ingredients = { "Pizza", "Banana", "Cat" },
-		floorColor = { 210, 192, 160 },
-		floorMaterial = "Cobblestone",
+		ingredients = { "Plushie", "BubbleTea", "Kitten" },
+		floorColor = { 222, 150, 150 },
+		floorMaterial = "Pavement",
 	},
 	{
-		id = "Workshop",
-		displayName = "Inventor's Workshop",
+		id = "SlimeLab",
 		direction = { -1, 0 },
-		ingredients = { "Rocket", "Skateboard", "Slime" },
-		floorColor = { 150, 110, 80 },
-		floorMaterial = "WoodPlanks",
+		ingredients = { "Slime", "Squishy", "Glitter" },
+		floorColor = { 105, 90, 135 },
+		floorMaterial = "Slate",
 	},
 } :: { Zone }
 
--- Player spawn: start of the south path, facing the cauldron.
-MapLayout.PLAYER_SPAWN = { 0, 32 }
--- Shop stall in the Market corner, next to the south path.
-MapLayout.SHOP = { 16, 56 }
--- Discovery board at the north-west edge of the plaza.
-MapLayout.BOARD = { -14, -14 }
+MapLayout.MARKET_ZONE = 3 -- the shop stands here
+
+-- Zone-local coordinates: s = sideways, f = outwards (away from the plaza).
+-- Spawn slots are at least 15 studs apart; the zone centre is kept for the zone's centre piece.
+local SPAWN_SLOTS = { { -13, -10 }, { 13, -10 }, { -21, 4 }, { 21, 4 }, { -10, 16 }, { 10, 16 } }
+-- The market's back half belongs to the shop, so it uses the centre instead of the back slots.
+local MARKET_SPAWN_SLOTS = { { -13, -10 }, { 13, -10 }, { -21, 4 }, { 21, 4 }, { 0, 2 } }
+-- Decoration spots inside a zone (between the spawn slots).
+local ZONE_DECOR_SPOTS = { { 0, 0 }, { -24, -10 }, { 24, -10 }, { 0, 22 } }
+local MARKET_DECOR_SPOTS = { { -24, -10 }, { 24, -10 } }
+
+-- Shop building in the market (zone-local), door facing the plaza.
+MapLayout.SHOP_LOCAL = { 0, 24 }
+MapLayout.SHOP_SIZE = { 18, 12 } -- width, depth
+MapLayout.SHOP_DISPLAY_LOCAL = { { -10, 15 }, { 10, 15 } } -- display stands left/right of the door
 
 function MapLayout.getZoneCenter(zoneIndex: number): (number, number)
 	local zone = MapLayout.Zones[zoneIndex]
 	return zone.direction[1] * MapLayout.ZONE_DISTANCE, zone.direction[2] * MapLayout.ZONE_DISTANCE
 end
 
--- Spawn point `index` (1, 2, ...): zones take turns, and inside a zone points fill rings of 6
--- around the zone centre. Returns zone index and world x, z.
-MapLayout.SPAWN_RING_FIRST = 7
-MapLayout.SPAWN_RING_GAP = 6
-MapLayout.SPAWNS_PER_RING = 6
-
-function MapLayout.getSpawnPlacement(index: number): (number, number, number)
-	local zoneCount = #MapLayout.Zones
-	local zoneIndex = (index - 1) % zoneCount + 1
-	local k = (index - 1) // zoneCount -- 0-based position inside the zone
-	local ring = k // MapLayout.SPAWNS_PER_RING
-	local slot = k % MapLayout.SPAWNS_PER_RING
-	local radius = MapLayout.SPAWN_RING_FIRST + ring * MapLayout.SPAWN_RING_GAP
-	local angle = slot / MapLayout.SPAWNS_PER_RING * 2 * math.pi + ring * (math.pi / MapLayout.SPAWNS_PER_RING)
+-- Zone-local (s, f) to world (x, z).
+function MapLayout.toWorld(zoneIndex: number, s: number, f: number): (number, number)
+	local zone = MapLayout.Zones[zoneIndex]
+	local dx, dz = zone.direction[1], zone.direction[2]
 	local cx, cz = MapLayout.getZoneCenter(zoneIndex)
-	return zoneIndex, cx + math.cos(angle) * radius, cz + math.sin(angle) * radius
+	return cx - dz * s + dx * f, cz + dx * s + dz * f
+end
+
+export type Slot = { zoneIndex: number, x: number, z: number }
+
+local spawnSlots: { Slot } = {}
+do
+	-- Interleave zones so the first points cover every zone.
+	local perZone = {}
+	local longest = 0
+	for zoneIndex = 1, #MapLayout.Zones do
+		local list = if zoneIndex == MapLayout.MARKET_ZONE then MARKET_SPAWN_SLOTS else SPAWN_SLOTS
+		perZone[zoneIndex] = list
+		longest = math.max(longest, #list)
+	end
+	for k = 1, longest do
+		for zoneIndex, list in perZone do
+			local slot = list[k]
+			if slot then
+				local x, z = MapLayout.toWorld(zoneIndex, slot[1], slot[2])
+				table.insert(spawnSlots, { zoneIndex = zoneIndex, x = x, z = z })
+			end
+		end
+	end
+end
+
+MapLayout.MAX_SPAWNS = #spawnSlots
+
+-- Spawn point `index` (1 .. MAX_SPAWNS): zone index and world x, z.
+function MapLayout.getSpawnPlacement(index: number): (number, number, number)
+	local slot = spawnSlots[index]
+	assert(slot, "no spawn slot " .. tostring(index))
+	return slot.zoneIndex, slot.x, slot.z
 end
 
 -- Picks an ingredient of the zone from a random number in [0, 1).
@@ -92,5 +123,116 @@ function MapLayout.pickIngredient(zoneIndex: number, roll: number): string
 	local i = math.clamp(math.floor(roll * #list) + 1, 1, #list)
 	return list[i]
 end
+
+-- Landmarks (world x, z).
+-- Player spawn: on the south path, facing the cauldron.
+MapLayout.PLAYER_SPAWN = { 0, 34 }
+-- Mix computer: on the plaza in front of the cauldron, facing the spawn.
+MapLayout.COMPUTER = { 0, 12 }
+-- Giant discovery billboard: a gate over the north path, facing the spawn and the cauldron.
+MapLayout.BILLBOARD = { 0, -32 }
+MapLayout.BILLBOARD_SIZE = { 26, 14 } -- width, height of the screen
+MapLayout.BILLBOARD_BOTTOM = 12 -- screen bottom height; high enough to be seen over the cauldron
+MapLayout.BILLBOARD_LEG_OFFSET = 13 -- legs stand left/right of the path
+-- Cinematic result camera (G10f): position and look-at point, 3D.
+MapLayout.CINEMATIC_CAMERA = { position = { 10, 9, 26 }, lookAt = { 0, 12, -14 }, fov = 60 }
+
+export type Footprint = { name: string, x: number, z: number, radius: number, tall: boolean }
+
+local function add(list: { Footprint }, name: string, x: number, z: number, radius: number, tall: boolean)
+	table.insert(list, { name = name, x = x, z = z, radius = radius, tall = tall })
+end
+
+-- Decoration placements, all pure data.
+function MapLayout.getDecor(): { Footprint }
+	local list: { Footprint } = {}
+	-- Plaza: torches on the diagonals.
+	for i = 1, 4 do
+		local a = (i - 0.5) / 4 * 2 * math.pi
+		add(list, "Torch", math.cos(a) * 19, math.sin(a) * 19, 0.6, true)
+	end
+	-- Per zone: decor spots, two lanterns beside the path, a mushroom lamp near the plaza.
+	for zoneIndex, zone in MapLayout.Zones do
+		local spots = if zoneIndex == MapLayout.MARKET_ZONE then MARKET_DECOR_SPOTS else ZONE_DECOR_SPOTS
+		for i, s in spots do
+			local x, z = MapLayout.toWorld(zoneIndex, s[1], s[2])
+			local isCentre = i == 1 and zoneIndex ~= MapLayout.MARKET_ZONE
+			add(list, zone.id .. (if isCentre then "Centre" else "Decor"), x, z, if isCentre then 4.5 else 3.5, true)
+		end
+		local dx, dz = zone.direction[1], zone.direction[2]
+		local mid = (MapLayout.PLAZA_RADIUS + MapLayout.ZONE_DISTANCE - MapLayout.ZONE_RADIUS) / 2
+		for _, side in { -1, 1 } do
+			add(list, "Lantern", dx * mid - dz * 6 * side, dz * mid + dx * 6 * side, 0.8, true)
+		end
+		local between = math.atan2(dz, dx) + math.pi / 4
+		add(list, "MushroomLamp", math.cos(between) * 30, math.sin(between) * 30, 1.5, true)
+		-- Between this zone and the next: a little grove with a tree, a rock and a lantern.
+		add(list, "Tree", math.cos(between) * 66, math.sin(between) * 66, 4, true)
+		add(list, "Rock", math.cos(between + 0.12) * 52, math.sin(between + 0.12) * 52, 2.5, true)
+		add(list, "Lantern", math.cos(between - 0.1) * 44, math.sin(between - 0.1) * 44, 0.8, true)
+	end
+	-- Trees along the edge, between the zones.
+	for i = 1, 4 do
+		local diagonal = (i - 0.5) / 4 * 2 * math.pi
+		for _, offset in { -0.25, 0.25 } do
+			add(list, "Tree", math.cos(diagonal + offset) * 110, math.sin(diagonal + offset) * 110, 4, true)
+		end
+	end
+	return list
+end
+
+-- Everything that takes room on the ground: landmarks, the shop, decor. Used by tests.
+function MapLayout.getObstacles(): { Footprint }
+	local list = MapLayout.getDecor()
+	add(list, "Cauldron", 0, 0, MapLayout.CAULDRON_RADIUS, true)
+	add(list, "Computer", MapLayout.COMPUTER[1], MapLayout.COMPUTER[2], 2.5, true)
+	add(list, "PlayerSpawn", MapLayout.PLAYER_SPAWN[1], MapLayout.PLAYER_SPAWN[2], 3, false)
+	local bx, bz = MapLayout.BILLBOARD[1], MapLayout.BILLBOARD[2]
+	for _, side in { -1, 1 } do
+		add(list, "BillboardLeg", bx + side * MapLayout.BILLBOARD_LEG_OFFSET, bz, 1, true)
+	end
+	local sx, sz = MapLayout.toWorld(MapLayout.MARKET_ZONE, MapLayout.SHOP_LOCAL[1], MapLayout.SHOP_LOCAL[2])
+	local w, d = MapLayout.SHOP_SIZE[1], MapLayout.SHOP_SIZE[2]
+	add(list, "Shop", sx, sz, math.sqrt(w * w + d * d) / 2, true)
+	for _, p in MapLayout.SHOP_DISPLAY_LOCAL do
+		local x, z = MapLayout.toWorld(MapLayout.MARKET_ZONE, p[1], p[2])
+		add(list, "ShopDisplay", x, z, 2.5, true)
+	end
+	return list
+end
+
+-- The shop building centre (world x, z) and the direction its door faces (towards the plaza).
+function MapLayout.getShop(): (number, number)
+	return MapLayout.toWorld(MapLayout.MARKET_ZONE, MapLayout.SHOP_LOCAL[1], MapLayout.SHOP_LOCAL[2])
+end
+
+-- Path rectangle for a zone: from the plaza edge to the zone edge, PATH_WIDTH wide.
+function MapLayout.getPath(zoneIndex: number): (number, number)
+	return MapLayout.PLAZA_RADIUS, MapLayout.ZONE_DISTANCE - MapLayout.ZONE_RADIUS
+end
+
+-- True if (x, z) lies on one of the four straight paths.
+function MapLayout.isOnPath(x: number, z: number, margin: number): boolean
+	for zoneIndex, zone in MapLayout.Zones do
+		local dx, dz = zone.direction[1], zone.direction[2]
+		local from, to = MapLayout.getPath(zoneIndex)
+		local along = x * dx + z * dz
+		local side = math.abs(-x * dz + z * dx)
+		if along >= from - margin and along <= to + margin and side <= MapLayout.PATH_WIDTH / 2 + margin then
+			return true
+		end
+	end
+	return false
+end
+
+-- Scenery outside the walkable island: waterfalls, distant islets, clouds (world x, y, z).
+MapLayout.WATERFALL_ANGLES = { 0.6, 2.2, 3.9, 5.4 }
+MapLayout.ISLETS = {
+	{ 230, -10, -120, 16 },
+	{ -210, 15, -160, 12 },
+	{ -240, -25, 130, 18 },
+	{ 170, 25, 210, 10 },
+}
+MapLayout.CLOUDS = { { 1.2, 0 }, { 2.6, 12 }, { 4.2, -8 }, { 5.6, 20 } } -- angle, height
 
 return MapLayout

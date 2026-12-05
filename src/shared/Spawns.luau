@@ -5,12 +5,14 @@ local Config = if script then require(script.Parent.Config) else require("./Conf
 
 local Spawns = {}
 
--- Number of spawn points for a player count: 2 per player, at least 10.
-function Spawns.getTargetCount(playerCount: number): number
+-- Number of spawn points for a player count: 2 per player, at least 10, at most `maxCount`
+-- (the number of slots on the map).
+function Spawns.getTargetCount(playerCount: number, maxCount: number): number
 	if type(playerCount) ~= "number" or playerCount ~= playerCount or playerCount < 0 then
 		playerCount = 0
 	end
-	return math.max(Config.MIN_SPAWNS, Config.SPAWNS_PER_PLAYER * math.floor(playerCount))
+	local wanted = math.max(Config.MIN_SPAWNS, Config.SPAWNS_PER_PLAYER * math.floor(playerCount))
+	return math.min(wanted, maxCount)
 end
 
 return Spawns

@@ -290,3 +290,53 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 1. Gündüz meydanına bak: beyaz parlama ya da "yanmış" yüzey olmamalı, kazan yeşili seçilebilmeli.
 2. Bir karışım yap: patlama anında ekran beyaza boğulmamalı.
 3. Lav bölgesine ve şelalelere yaklaş: yüzeyler parlamamalı.
+
+## G9 + G10 – Harita testi altyapısı ve büyütülmüş harita (2026-12-05)
+
+**Yapılanlar**
+- **Yerleşim verisi:** `src/shared/MapLayout.luau` saf veriye çevrildi:
+  - ada, çit, meydan, bölgeler ve yol genişliği
+  - sabit malzeme yuvaları
+  - dekor listesi ve engel izdüşümleri
+  - doğma noktası, kazan, dükkân, billboard ve bilgisayar konumları
+  - sinematik kamera
+- **Geometri testleri** (`tests/map.spec.luau`, 13 test):
+  - Noktalar arası ≥15 stud; her şey çitin içinde; objeler üst üste değil; yollar açık.
+  - Doğma–kazan 34 stud (25–45 aralığında), kazan–bölge 78 stud (40–90 aralığında).
+  - Doğma noktasından billboard görünüyor.
+  - Sinematik kadraj kazanı ve billboard'u içine alıyor.
+- **Ada:**
+  - Yarıçap 100'den 130'a çıktı (%30). Meydan aynı (22).
+  - Bölgeler 62'den 78 stud'a, yarıçapları 22'den 28'e çıktı.
+  - Bölgeler arasında koru dekoru var (ağaç, kaya, fener, mantar lamba). Kenarda 40 parçalık alçak çit, 4 şelale, uzakta 4 küçük ada ve 4 bulut.
+- **Malzeme noktası sınırı:** En fazla 23 nokta (yuva sayısı), yani 11 oyuncuya kadar oyuncu başına 2.
+- **harita-testci, Tur 1:** Rapor `docs/HARITA_RAPORU.md` dosyasında.
+  - Alt ajan bu oturumda kayıtlı değildi. Aynı talimat dosyası (`.claude/agents/harita-testci.md`) genel amaçlı bir ajana verilerek çalıştırıldı.
+  - 2 SORUN çıktı ve düzeltildi:
+    - Tabela yüksekliği 9 → 12, isim etiketi ofseti 5.6 → 6.4.
+    - Oyuncak Pazarı zemini yollardan ayrışacak şekilde pembe Pavement yapıldı.
+  - 2. tur, G10b–G10k bitince toplu olarak çalıştırılacak.
+
+## G10g + G10h – Trend malzeme seti ve dil desteği (2026-12-05)
+
+**Sıra notu:** Bu iki görev G10b'den önce yapıldı. Böylece G10c'deki şekiller, G10d'deki vitrin ve yeni arayüz metinleri eski setle bir kez yazılıp sonra yeniden yazılmadı.
+
+**Yapılanlar**
+- **Malzemeler:** 10 yeni malzeme ve eski fiyat kademeleri.
+- **Tarifler:** 30 tarif onaylı tabloyla birebir. 45 çift = 30 tarif + 15 Gloop; aynı malzeme çiftleri de Gloop.
+- **Sonuçlar:** Her sonucun iki malzemeli ara görsel tanımı var (`visual.base` + `visual.extra`).
+- **Bölgeler:** Volkan, Okyanus ve Gökkuşağı, Oyuncak Pazarı, Slime Laboratuvarı. Dekorlar yeniden temalandı: lav kayası, mercan, oyuncak blokları, slime fıçısı.
+- **Veri:** Store adı `PlayerData_v2`. Eski ID'leri sessizce atan `sanitize` testi eklendi. Eski ID'ler kodda kalmadı (grep ile doğrulandı).
+- **Dil:**
+  - `src/shared/Strings.luau` (en + tr) ve istemcide `L` modülü eklendi.
+  - Sunucu bildirimleri ve duyuruları kod olarak gönderiliyor.
+  - Dünya etiketleri `TextKey` niteliğiyle her istemcide yerelleşiyor.
+  - Kick mesajları oyuncunun dilinde.
+- **Testler:** Strings testleri: anahtar eşitliği, geri düşme, parametreler, koddaki anahtarlar, istemcide sabit cümle yok. Toplam 94 test geçiyor.
+- **Dokümanlar:** GORSEL.md'deki mesh istem listesi yeni sete göre yazıldı. TASARIM.md güncellendi.
+
+**Studio'da elle test**
+1. Haritada dört bölge yeni adlarıyla görünmeli: Volcano, Ocean & Rainbow, Toy Market, Slime Lab. Malzemeler doğru bölgede doğmalı; örneğin Shark ve Rainbow sadece doğuda.
+2. Adanın kenarında çit olmalı; çite yürüyünce düşmemelisin. Uzakta küçük adalar ve 4 şelale görünmeli.
+3. Studio'nun dilini Türkçe yap (File → Studio Settings → Language, ya da Play'den önce Test → Player Emulator → Locale "tr-tr"). Arayüz, tabelalar, malzeme adları ve bildirimler Türkçe olmalı. Başka bir dil seçilince İngilizce olmalı.
+4. Store adı değiştiği için eski kayıt görünmez. İlk girişte 20 coin ile başlamalısın.

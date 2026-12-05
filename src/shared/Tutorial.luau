@@ -6,11 +6,8 @@
 
 local Tutorial = {}
 
-Tutorial.STEP_TEXT = {
-	"1/3  Grab 2 ingredients",
-	"2/3  Go to the cauldron",
-	"3/3  Mix!",
-}
+-- Text keys in Shared.Strings, per step.
+Tutorial.STEP_KEYS = { "guide.step1", "guide.step2", "guide.step3" }
 
 -- 0 = guide finished (after the first brew started), otherwise 1..3.
 function Tutorial.getStep(bagCount: number, totalMixes: number, isBrewing: boolean, nearCauldron: boolean): number

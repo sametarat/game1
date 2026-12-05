@@ -8,10 +8,11 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local PlayerData = require(script.Parent.PlayerData)
+local Strings = require(game:GetService("ReplicatedStorage").Shared.Strings)
 
 type Data = PlayerData.Data
 
-local STORE_NAME = "PlayerData_v1"
+local STORE_NAME = "PlayerData_v2" -- v2: trend ingredient set (G10g); v1 ids are gone
 
 local DataService = {}
 
@@ -57,7 +58,7 @@ local function onPlayerAdded(player: Player)
 	if profile == nil then
 		-- Could not get the session (DataStore down or another server holds it too long).
 		if player.Parent == Players then
-			player:Kick("Could not load your data. Please rejoin in a moment.")
+			player:Kick(Strings.get(Strings.resolveLocale(player.LocaleId), "kick.loadFailed"))
 		end
 		return
 	end
@@ -78,7 +79,7 @@ local function onPlayerAdded(player: Player)
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
 		if player.Parent == Players then
-			player:Kick("Your data was opened on another server. Please rejoin.")
+			player:Kick(Strings.get(Strings.resolveLocale(player.LocaleId), "kick.otherServer"))
 		end
 	end)
 

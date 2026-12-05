@@ -2,7 +2,7 @@
 -- Builds the "Wizard Meadow" floating island in code (docs/GORSEL.md, layout in Shared.MapLayout).
 -- Simple but colourful Parts for now. Wherever a Studio model exists in
 -- ReplicatedStorage.Assets.Models[ID], it is placed at the same spot instead of the Parts.
--- Part count is kept low for mobile (about 110 static parts).
+-- Part count is kept low for mobile (about 170 static parts).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -63,7 +63,14 @@ local function disc(
 	})
 end
 
-local function billboard(parent: Instance, text: string, size: UDim2, offsetY: number, maxDistance: number): TextLabel
+-- textKey is a Shared.Strings key; each client fills in the text in its own language.
+local function billboard(
+	parent: Instance,
+	textKey: string,
+	size: UDim2,
+	offsetY: number,
+	maxDistance: number
+): TextLabel
 	local gui = Instance.new("BillboardGui")
 	gui.Size = size
 	gui.StudsOffset = Vector3.new(0, offsetY, 0)
@@ -77,7 +84,8 @@ local function billboard(parent: Instance, text: string, size: UDim2, offsetY: n
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0.2
-	label.Text = text
+	label.Text = ""
+	label:SetAttribute("TextKey", textKey)
 	label.Parent = gui
 	return label
 end
@@ -169,12 +177,86 @@ local function tree(parent: Instance, x: number, z: number)
 	end)
 end
 
--- A few decoration pieces that make each zone recognisable from far away.
-local function zoneDecor(parent: Instance, zoneId: string, cx: number, cz: number)
-	local spots = { { 13, -9 }, { -13, -9 }, { 0, 15 } }
-	if zoneId == "Lava" then
+local function rock(parent: Instance, x: number, z: number, angle: number)
+	local base = CFrame.new(x, 0, z) * CFrame.Angles(0, angle, 0)
+	placeOr("Rock", parent, base, 5, true, function()
+		part(parent, {
+			Name = "Rock",
+			Size = Vector3.new(4.5, 3, 4),
+			CFrame = base * CFrame.new(0, 1.2, 0) * CFrame.Angles(0.2, 0, 0.15),
+			Color = Color3.fromRGB(150, 140, 160),
+			Material = Enum.Material.Slate,
+		})
+	end)
+end
+
+-- A decoration piece that makes each zone recognisable.
+local function zoneDecor(parent: Instance, zoneId: string, x: number, z: number, angle: number)
+	local base = CFrame.new(x, MapLayout.ZONE_FLOOR_TOP, z) * CFrame.Angles(0, angle, 0)
+	if zoneId == "Volcano" then
+		placeOr("LavaRock", parent, base, 6, true, function()
+			part(parent, {
+				Name = "LavaRock",
+				Size = Vector3.new(5, 4, 4),
+				CFrame = base * CFrame.new(0, 2, 0) * CFrame.Angles(0.3, 0, 0.2),
+				Color = Color3.fromRGB(150, 50, 40),
+				Material = Enum.Material.Rock,
+			})
+		end)
+	elseif zoneId == "Ocean" then
+		placeOr("Coral", parent, base, 7, true, function()
+			for i, tilt in { -0.35, 0.1, 0.45 } do
+				part(parent, {
+					Name = "Coral",
+					Shape = Enum.PartType.Cylinder,
+					Size = Vector3.new(3 + i * 1.2, 1, 1),
+					CFrame = base * CFrame.Angles(tilt, 0, 0) * CFrame.new(0, 1.5 + i * 0.6, 0) * UPRIGHT,
+					Color = Color3.fromRGB(240, 110 + i * 20, 140),
+				})
+			end
+		end)
+	elseif zoneId == "ToyMarket" then
+		placeOr("ToyBlocks", parent, base, 5, true, function()
+			local colors = { { 240, 90, 90 }, { 90, 170, 240 }, { 250, 200, 70 } }
+			for i, c in colors do
+				part(parent, {
+					Name = "ToyBlock",
+					Size = Vector3.new(2.4, 2.4, 2.4),
+					CFrame = base
+						* CFrame.new((i - 2) * 1.3, 1.2 + (if i == 2 then 2.4 else 0), 0)
+						* CFrame.Angles(0, i * 0.3, 0),
+					Color = rgb(c),
+				})
+			end
+		end)
+	else
+		placeOr("SlimeVat", parent, base, 7, true, function()
+			part(parent, {
+				Name = "SlimeVat",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(5, 3.4, 3.4),
+				CFrame = base * CFrame.new(0, 2.5, 0) * UPRIGHT,
+				Color = Color3.fromRGB(120, 220, 100),
+				Material = Enum.Material.Glass,
+				Transparency = 0.25,
+			})
+			part(parent, {
+				Name = "SlimeVatLid",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.6, 3.8, 3.8),
+				CFrame = base * CFrame.new(0, 5.2, 0) * UPRIGHT,
+				Color = Color3.fromRGB(90, 80, 110),
+				Material = Enum.Material.Metal,
+			})
+		end)
+	end
+end
+
+-- The centre piece of a zone, recognisable from far away.
+local function zoneCentre(parent: Instance, zoneId: string, x: number, z: number)
+	if zoneId == "Volcano" then
 		local pool =
-			disc(parent, "LavaPool", cx, cz, 4, 0.3, 0.35, Color3.fromRGB(230, 100, 30), Enum.Material.SmoothPlastic)
+			disc(parent, "LavaPool", x, z, 4, 0.3, 0.35, Color3.fromRGB(230, 100, 30), Enum.Material.SmoothPlastic)
 		pool.CanCollide = false
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 130, 40)
@@ -184,66 +266,64 @@ local function zoneDecor(parent: Instance, zoneId: string, cx: number, cz: numbe
 		local sparks = Instance.new("Sparkles")
 		sparks.SparkleColor = Color3.fromRGB(255, 160, 60)
 		sparks.Parent = pool
+	else
+		zoneDecor(parent, zoneId, x, z, 0)
 	end
-	for i, s in spots do
-		local x, z = cx + s[1], cz + s[2]
-		local base = CFrame.new(x, MapLayout.ZONE_FLOOR_TOP, z) * CFrame.Angles(0, i * 1.7, 0)
-		if zoneId == "Lava" then
-			placeOr("LavaRock", parent, base, 6, true, function()
-				part(parent, {
-					Name = "LavaRock",
-					Size = Vector3.new(5, 4, 4),
-					CFrame = base * CFrame.new(0, 2, 0) * CFrame.Angles(0.3, 0, 0.2),
-					Color = Color3.fromRGB(150, 50, 40),
-					Material = Enum.Material.Rock,
-				})
-			end)
-		elseif zoneId == "Ice" then
-			placeOr("IceCrystal", parent, base, 8, true, function()
-				part(parent, {
-					Name = "IceCrystal",
-					Size = Vector3.new(2.5, 8, 2.5),
-					CFrame = base * CFrame.new(0, 3.5, 0) * CFrame.Angles(0.25, 0.5, 0.15),
-					Color = Color3.fromRGB(150, 220, 255),
-					Material = Enum.Material.Glass,
-					Transparency = 0.2,
-				})
-			end)
-		elseif zoneId == "Market" then
-			placeOr("MarketCrate", parent, base, 4, true, function()
-				part(parent, {
-					Name = "MarketCrate",
-					Size = Vector3.new(3.5, 3, 3.5),
-					CFrame = base * CFrame.new(0, 1.5, 0),
-					Color = Color3.fromRGB(190, 140, 90),
-					Material = Enum.Material.WoodPlanks,
-				})
-			end)
-		else
-			placeOr("GearPipe", parent, base, 7, true, function()
-				part(parent, {
-					Name = "GearPipe",
-					Shape = Enum.PartType.Cylinder,
-					Size = Vector3.new(7, 1.6, 1.6),
-					CFrame = base * CFrame.new(0, 3.5, 0) * UPRIGHT,
-					Color = Color3.fromRGB(205, 160, 70),
-					Material = Enum.Material.Metal,
-				})
-			end)
+end
+
+-- Places every decoration from MapLayout.getDecor() (torches belong to the plaza).
+local function buildDecor(root: Folder)
+	local zoneIds = {}
+	for _, zone in MapLayout.Zones do
+		zoneIds[zone.id .. "Centre"] = zone.id
+		zoneIds[zone.id .. "Decor"] = zone.id
+	end
+	for i, d in MapLayout.getDecor() do
+		local angle = i * 1.7
+		if d.name == "Lantern" then
+			lantern(root, d.x, d.z)
+		elseif d.name == "MushroomLamp" then
+			mushroomLamp(root, d.x, d.z)
+		elseif d.name == "Tree" then
+			tree(root, d.x, d.z)
+		elseif d.name == "Rock" then
+			rock(root, d.x, d.z, angle)
+		elseif string.sub(d.name, -6) == "Centre" then
+			zoneCentre(root, zoneIds[d.name], d.x, d.z)
+		elseif zoneIds[d.name] then
+			zoneDecor(root, zoneIds[d.name], d.x, d.z, angle)
 		end
+	end
+end
+
+-- Low railing along the island edge so nobody walks off by accident.
+local function buildFence(root: Folder)
+	local segments = 40
+	local r = MapLayout.FENCE_RADIUS
+	local length = 2 * math.pi * r / segments
+	for i = 1, segments do
+		local a = (i - 0.5) / segments * 2 * math.pi
+		local position = Vector3.new(math.cos(a) * r, 1.25, math.sin(a) * r)
+		part(root, {
+			Name = "Fence",
+			Size = Vector3.new(length + 0.3, 2.5, 0.6),
+			CFrame = CFrame.lookAt(position, Vector3.new(0, 1.25, 0)),
+			Color = Color3.fromRGB(150, 105, 75),
+			Material = Enum.Material.Wood,
+		})
 	end
 end
 
 local function buildIsland(root: Folder)
 	local grass = Color3.fromRGB(123, 214, 107)
 	disc(root, "IslandTop", 0, 0, MapLayout.ISLAND_RADIUS, 10, 0, grass, Enum.Material.Grass)
-	placeOr("FloatingIslandRock", root, CFrame.new(0, -60, 0), 170, false, function()
+	placeOr("FloatingIslandRock", root, CFrame.new(0, -70, 0), 220, false, function()
 		disc(
 			root,
 			"IslandRock1",
 			0,
 			0,
-			MapLayout.ISLAND_RADIUS - 15,
+			MapLayout.ISLAND_RADIUS - 18,
 			18,
 			-10,
 			Color3.fromRGB(140, 115, 150),
@@ -254,46 +334,59 @@ local function buildIsland(root: Folder)
 			"IslandRock2",
 			0,
 			0,
-			MapLayout.ISLAND_RADIUS - 50,
-			20,
+			MapLayout.ISLAND_RADIUS - 60,
+			24,
 			-28,
 			Color3.fromRGB(120, 95, 135),
 			Enum.Material.Rock
 		)
 	end)
-	-- Two waterfalls pouring off the edge.
-	for _, angle in { 0.6, 3.9 } do
-		local x, z =
-			math.cos(angle) * (MapLayout.ISLAND_RADIUS + 0.6), math.sin(angle) * (MapLayout.ISLAND_RADIUS + 0.6)
+	-- Waterfalls pouring off the edge.
+	for _, angle in MapLayout.WATERFALL_ANGLES do
+		local r = MapLayout.ISLAND_RADIUS + 0.6
+		local x, z = math.cos(angle) * r, math.sin(angle) * r
 		part(root, {
 			Name = "Waterfall",
-			Size = Vector3.new(8, 40, 1),
-			CFrame = CFrame.lookAt(Vector3.new(x, -20, z), Vector3.new(0, -20, 0)),
+			Size = Vector3.new(10, 50, 1),
+			CFrame = CFrame.lookAt(Vector3.new(x, -25, z), Vector3.new(0, -25, 0)),
 			Color = Color3.fromRGB(120, 185, 235),
 			Material = Enum.Material.Glass,
 			Transparency = 0.3,
 			CanCollide = false,
 		})
 	end
-	-- Little cloud islets drifting around (static; cheap).
-	for i, angle in { 1.2, 2.6, 5.1 } do
-		local r = MapLayout.ISLAND_RADIUS + 60
+	-- Small floating islets far away give a sense of scale without adding walking distance.
+	for _, islet in MapLayout.ISLETS do
+		local x, y, z, radius = islet[1], islet[2], islet[3], islet[4]
+		local top = disc(root, "Islet", x, z, radius, 3, y, Color3.fromRGB(123, 214, 107), Enum.Material.Grass)
+		top.CanCollide = false
+		part(root, {
+			Name = "IsletRock",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(radius * 1.6, radius * 1.4, radius * 1.6),
+			Position = Vector3.new(x, y - 3 - radius * 0.5, z),
+			Color = Color3.fromRGB(140, 115, 150),
+			Material = Enum.Material.Rock,
+			CanCollide = false,
+			CastShadow = false,
+		})
+	end
+	-- Clouds around the island (static; cheap).
+	for _, cloud in MapLayout.CLOUDS do
+		local r = MapLayout.ISLAND_RADIUS + 70
 		part(root, {
 			Name = "Cloud",
 			Shape = Enum.PartType.Ball,
-			Size = Vector3.new(30, 12, 22),
-			Position = Vector3.new(math.cos(angle) * r, -10 + i * 8, math.sin(angle) * r),
+			Size = Vector3.new(34, 12, 24),
+			Position = Vector3.new(math.cos(cloud[1]) * r, cloud[2], math.sin(cloud[1]) * r),
 			Color = Color3.fromRGB(232, 230, 242),
 			Material = Enum.Material.SmoothPlastic,
 			Transparency = 0.15,
 			CanCollide = false,
+			CastShadow = false,
 		})
 	end
-	-- Trees around the edge.
-	for i = 1, 8 do
-		local angle = (i - 0.5) / 8 * 2 * math.pi
-		tree(root, math.cos(angle) * 84, math.sin(angle) * 84)
-	end
+	buildFence(root)
 end
 
 local function buildPlaza(root: Folder): (Part, Vector3)
@@ -321,10 +414,12 @@ local function buildPlaza(root: Folder): (Part, Vector3)
 		end)
 	end
 
-	-- Four torches on the diagonals.
-	for i = 1, 4 do
-		local angle = (i - 0.5) / 4 * 2 * math.pi
-		local x, z = math.cos(angle) * 19, math.sin(angle) * 19
+	-- Torches on the diagonals (positions from the layout).
+	for _, d in MapLayout.getDecor() do
+		if d.name ~= "Torch" then
+			continue
+		end
+		local x, z = d.x, d.z
 		part(root, {
 			Name = "TorchPost",
 			Shape = Enum.PartType.Cylinder,
@@ -376,7 +471,7 @@ local function buildPlaza(root: Folder): (Part, Vector3)
 	if Models.place("Cauldron", CFrame.new(position.X, top, position.Z), CAULDRON_DIAMETER + 2, root, true) then
 		body.Transparency = 1
 	end
-	local sign = billboard(body, "🧪 CAULDRON", UDim2.fromScale(16, 4), 7.5, 1000)
+	local sign = billboard(body, "world.cauldron", UDim2.fromScale(16, 4), 7.5, 1000)
 	sign.TextColor3 = Color3.fromRGB(150, 255, 150)
 	local signGui = sign.Parent :: BillboardGui
 	signGui.AlwaysOnTop = true -- visible from anywhere on the island
@@ -400,38 +495,29 @@ local function buildZonesAndPaths(root: Folder)
 		local sign = part(root, {
 			Name = zone.id .. "Sign",
 			Size = Vector3.new(0.5, 0.5, 0.5),
-			Position = Vector3.new(cx, 9, cz),
+			Position = Vector3.new(cx, 12, cz),
 			Transparency = 1,
 			CanCollide = false,
 			CanQuery = false,
 		})
-		billboard(sign, zone.displayName, UDim2.fromScale(18, 3), 0, 250)
-		zoneDecor(root, zone.id, cx, cz)
+		billboard(sign, "zone." .. zone.id, UDim2.fromScale(18, 3), 0, 300)
 
 		-- Stone path from the plaza to the zone, with a lantern on each side.
 		local dx, dz = zone.direction[1], zone.direction[2]
-		local from = MapLayout.PLAZA_RADIUS
-		local to = MapLayout.ZONE_DISTANCE - MapLayout.ZONE_RADIUS
+		local from, to = MapLayout.getPath(zoneIndex)
 		local mid = (from + to) / 2
 		part(root, {
 			Name = zone.id .. "Path",
-			Size = Vector3.new(8, 0.3, to - from + 2),
+			Size = Vector3.new(MapLayout.PATH_WIDTH, 0.3, to - from + 2),
 			CFrame = CFrame.lookAt(Vector3.new(dx * mid, 0.15, dz * mid), Vector3.new(dx * to, 0.15, dz * to)),
 			Color = Color3.fromRGB(196, 180, 155),
 			Material = Enum.Material.Cobblestone,
 		})
-		local sx, sz = -dz, dx -- sideways
-		for _, side in { -1, 1 } do
-			lantern(root, dx * mid + sx * 6 * side, dz * mid + sz * 6 * side)
-		end
-		-- Purple mushroom lamps between the paths, near the plaza.
-		local between = math.atan2(dz, dx) + math.pi / 4
-		mushroomLamp(root, math.cos(between) * 28, math.sin(between) * 28)
 	end
 end
 
 local function buildShop(root: Folder): Vector3
-	local x, z = MapLayout.SHOP[1], MapLayout.SHOP[2]
+	local x, z = MapLayout.getShop()
 	local facing = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.new(0, 0, 0))
 	-- The counter is always created: it is the "Shop" part the client prompt and the server
 	-- distance check use. A ShopStall model replaces the look.
@@ -462,13 +548,14 @@ local function buildShop(root: Folder): Vector3
 			})
 		end
 	end
-	billboard(counter, "🛒 SHOP", UDim2.fromScale(8, 2.5), 6.5, 300)
+	billboard(counter, "world.shop", UDim2.fromScale(8, 2.5), 6.5, 300)
 	return counter.Position
 end
 
 -- Discovery board: a big open spell book on a pedestal showing this server's latest discoveries.
 local function buildBoard(root: Folder): ({ string }) -> ()
-	local x, z = MapLayout.BOARD[1], MapLayout.BOARD[2]
+	-- Temporary spot until the giant billboard (G10b) replaces the board.
+	local x, z = MapLayout.COMPUTER[1] - 14, MapLayout.COMPUTER[2] - 26
 	local top = MapLayout.PLAZA_HEIGHT
 	local facing = CFrame.lookAt(Vector3.new(x, top, z), Vector3.new(0, top, 0))
 	local page = part(root, {
@@ -552,6 +639,7 @@ function MapBuilder.build(): BuiltMap
 	buildIsland(root)
 	local cauldronBody, cauldronPosition = buildPlaza(root)
 	buildZonesAndPaths(root)
+	buildDecor(root)
 	local shopPosition = buildShop(root)
 	local setRecentDiscoveries = buildBoard(root)
 	buildPlayerSpawn(root, cauldronPosition)

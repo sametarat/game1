@@ -1,6 +1,5 @@
 --!strict
--- Shared catalogue: what ingredients and results look like (names, icons, colours, rarity,
--- shop prices). Pure, no Roblox APIs.
+-- Shared catalogue: what ingredients and results look like (icons, colours, rarity, shop prices). Pure, no Roblox APIs.
 -- Which pair makes which result is a secret kept on the server (src/server/RecipeBook.luau).
 
 local Catalog = {}
@@ -10,47 +9,48 @@ export type Rarity = "Common" | "Rare" | "Epic"
 export type RGB = { number } -- {r, g, b}, 0-255
 
 export type IngredientInfo = {
-	displayName: string,
 	icon: string, -- emoji shown above spawn points and in the UI
 	price: number, -- shop price in coins
 	color: RGB,
 }
 
+-- Looks only; names live in Shared.Strings ("ingredient.<id>", "result.<id>").
 export type ResultInfo = {
-	displayName: string,
 	kind: ResultKind,
 	rarity: Rarity,
-	-- Placeholder visual: base ingredient model, tinted and scaled, optional effect.
-	visual: { base: string, color: RGB, scale: number, effect: string? },
+	-- Placeholder visual until a Studio model exists: the shapes of the two ingredients
+	-- (base is the main body, extra is added on), tinted with color, optional effect.
+	visual: { base: string, extra: string?, color: RGB, scale: number, effect: string? },
 }
 
 Catalog.GLOOP = "Gloop"
 
 -- Order here is the display order in the UI.
 Catalog.Ingredients = {
-	"Cat",
-	"Rocket",
-	"Pizza",
-	"Volcano",
-	"Ghost",
-	"Skateboard",
-	"Ice",
-	"Lightning",
+	"Kitten",
+	"Plushie",
+	"BubbleTea",
 	"Slime",
-	"Banana",
+	"Squishy",
+	"Glitter",
+	"Shark",
+	"Rainbow",
+	"DinoEgg",
+	"Rocket",
 }
 
+-- Prices keep the old tiers: 5, 8, 8, 8, 10, 10, 15, 15, 20, 20.
 Catalog.IngredientInfo = {
-	Cat = { displayName = "Cat", icon = "🐱", price = 10, color = { 255, 170, 80 } },
-	Rocket = { displayName = "Rocket", icon = "🚀", price = 15, color = { 220, 60, 60 } },
-	Pizza = { displayName = "Pizza", icon = "🍕", price = 8, color = { 250, 200, 90 } },
-	Volcano = { displayName = "Volcano", icon = "🌋", price = 20, color = { 120, 50, 30 } },
-	Ghost = { displayName = "Ghost", icon = "👻", price = 15, color = { 235, 235, 255 } },
-	Skateboard = { displayName = "Skateboard", icon = "🛹", price = 10, color = { 60, 60, 70 } },
-	Ice = { displayName = "Ice", icon = "🧊", price = 8, color = { 150, 220, 255 } },
-	Lightning = { displayName = "Lightning", icon = "⚡", price = 20, color = { 255, 240, 60 } },
-	Slime = { displayName = "Slime", icon = "🟢", price = 8, color = { 110, 230, 90 } },
-	Banana = { displayName = "Banana", icon = "🍌", price = 5, color = { 255, 225, 70 } },
+	Kitten = { icon = "🐱", price = 5, color = { 255, 170, 90 } },
+	BubbleTea = { icon = "🧋", price = 8, color = { 205, 160, 120 } },
+	Slime = { icon = "🟢", price = 8, color = { 110, 220, 90 } },
+	Squishy = { icon = "🍡", price = 8, color = { 255, 160, 200 } },
+	Plushie = { icon = "🧸", price = 10, color = { 190, 130, 85 } },
+	Glitter = { icon = "✨", price = 10, color = { 230, 140, 255 } },
+	Shark = { icon = "🦈", price = 15, color = { 110, 150, 200 } },
+	Rainbow = { icon = "🌈", price = 15, color = { 255, 110, 140 } },
+	DinoEgg = { icon = "🥚", price = 20, color = { 150, 210, 120 } },
+	Rocket = { icon = "🚀", price = 20, color = { 220, 60, 60 } },
 } :: { [string]: IngredientInfo }
 
 -- Economy constants the client may show. Per-recipe sell values are computed on the server.
@@ -62,55 +62,54 @@ Catalog.DISCOVERY_REWARD = {
 } :: { [Rarity]: number }
 
 local function result(
-	displayName: string,
 	kind: ResultKind,
 	rarity: Rarity,
 	base: string,
+	extra: string?,
 	color: RGB,
 	scale: number,
 	effect: string?
 ): ResultInfo
 	return {
-		displayName = displayName,
 		kind = kind,
 		rarity = rarity,
-		visual = { base = base, color = color, scale = scale, effect = effect },
+		visual = { base = base, extra = extra, color = color, scale = scale, effect = effect },
 	}
 end
 
--- Keyed by result id.
+-- Keyed by result id (14 Common, 10 Rare, 6 Epic).
 Catalog.Results = {
-	AstroCat = result("Astro Cat", "Pet", "Rare", "Cat", { 200, 200, 255 }, 1, "Sparkles"),
-	PizzaCat = result("Pizza Cat", "Pet", "Common", "Cat", { 250, 190, 80 }, 1),
-	GhostKitty = result("Ghost Kitty", "Pet", "Rare", "Cat", { 240, 240, 255 }, 1, "Smoke"),
-	SnowLeopard = result("Snow Leopard", "Pet", "Rare", "Cat", { 230, 245, 255 }, 1.2),
-	ZapCat = result("Zap Cat", "Pet", "Epic", "Cat", { 255, 240, 60 }, 1, "Sparkles"),
-	GooCat = result("Goo Cat", "Pet", "Common", "Cat", { 110, 230, 90 }, 1),
-	BananaCat = result("Banana Cat", "Pet", "Common", "Cat", { 255, 225, 70 }, 1),
-	SkaterCat = result("Skater Cat", "Pet", "Common", "Cat", { 255, 170, 80 }, 1),
-	LavaLion = result("Lava Lion", "Pet", "Epic", "Cat", { 230, 80, 20 }, 1.4, "Fire"),
-	MegaCat = result("Mega Cat", "Pet", "Rare", "Cat", { 255, 170, 80 }, 2),
-	DeliveryRocket = result("Delivery Rocket", "Gear", "Common", "Rocket", { 250, 200, 90 }, 1),
-	RocketBoard = result("Rocket Board", "Gear", "Rare", "Skateboard", { 220, 60, 60 }, 1, "Fire"),
-	PhantomJet = result("Phantom Jet", "Gear", "Epic", "Rocket", { 235, 235, 255 }, 1, "Smoke"),
-	ThunderRocket = result("Thunder Rocket", "Gear", "Epic", "Rocket", { 255, 240, 60 }, 1.2, "Sparkles"),
-	BananaRocket = result("Banana Rocket", "Gear", "Common", "Rocket", { 255, 225, 70 }, 1),
-	SteamCloud = result("Steam Cloud", "Pet", "Rare", "Ghost", { 200, 200, 200 }, 1.2, "Smoke"),
-	LavaPizza = result("Lava Pizza", "Gear", "Rare", "Pizza", { 230, 80, 20 }, 1, "Fire"),
-	HauntedPizza = result("Haunted Pizza", "Gear", "Common", "Pizza", { 200, 200, 255 }, 1, "Smoke"),
-	FrozenPizza = result("Frozen Pizza", "Gear", "Common", "Pizza", { 150, 220, 255 }, 1),
-	BananaPizza = result("Banana Pizza", "Gear", "Common", "Pizza", { 255, 225, 70 }, 1),
-	BananaPeelBoard = result("Banana Peel Board", "Gear", "Common", "Skateboard", { 255, 225, 70 }, 1),
-	BananaBlob = result("Banana Blob", "Pet", "Common", "Slime", { 255, 225, 70 }, 1),
-	EctoBlob = result("Ecto Blob", "Pet", "Rare", "Slime", { 170, 255, 170 }, 1, "Smoke"),
-	Slushie = result("Slushie", "Gear", "Common", "Ice", { 110, 230, 200 }, 1),
-	ElectroJelly = result("Electro Jelly", "Pet", "Rare", "Slime", { 255, 240, 60 }, 1, "Sparkles"),
-	ThunderDragon = result("Thunder Dragon", "Pet", "Epic", "Volcano", { 80, 80, 200 }, 1.5, "Sparkles"),
-	FrostSpirit = result("Frost Spirit", "Pet", "Rare", "Ghost", { 150, 220, 255 }, 1, "Sparkles"),
-	IceSkates = result("Ice Skates", "Gear", "Common", "Skateboard", { 150, 220, 255 }, 1),
-	HoverBoard = result("Hover Board", "Gear", "Epic", "Skateboard", { 255, 240, 60 }, 1, "Sparkles"),
-	MagmaSlug = result("Magma Slug", "Pet", "Rare", "Slime", { 230, 80, 20 }, 1, "Fire"),
-	[Catalog.GLOOP] = result("Gloop", "Pet", "Common", "Slime", { 140, 120, 90 }, 0.8),
+	GalaxySlime = result("Pet", "Rare", "Slime", "Glitter", { 120, 90, 220 }, 1, "Sparkles"),
+	PlushDino = result("Pet", "Common", "Plushie", "DinoEgg", { 150, 210, 120 }, 1),
+	JetShark = result("Pet", "Epic", "Shark", "Rocket", { 120, 150, 210 }, 1.2, "Fire"),
+	BobaSquishy = result("Pet", "Common", "Squishy", "BubbleTea", { 230, 180, 150 }, 1),
+	RainbowKitty = result("Pet", "Rare", "Kitten", "Rainbow", { 255, 150, 190 }, 1, "Sparkles"),
+	GooKitty = result("Pet", "Common", "Kitten", "Slime", { 120, 220, 100 }, 1),
+	PlushKitty = result("Pet", "Common", "Kitten", "Plushie", { 200, 150, 110 }, 1),
+	SharkCat = result("Pet", "Rare", "Kitten", "Shark", { 120, 160, 210 }, 1),
+	AstroKitty = result("Pet", "Rare", "Kitten", "Rocket", { 210, 210, 245 }, 1, "Sparkles"),
+	DinoKitty = result("Pet", "Common", "Kitten", "DinoEgg", { 160, 215, 120 }, 1),
+	BobaCat = result("Pet", "Common", "Kitten", "BubbleTea", { 215, 170, 125 }, 1),
+	RocketRex = result("Pet", "Epic", "DinoEgg", "Rocket", { 90, 170, 90 }, 1.4, "Fire"),
+	RainbowRaptor = result("Pet", "Epic", "DinoEgg", "Rainbow", { 255, 130, 160 }, 1.3, "Sparkles"),
+	Megalodon = result("Pet", "Epic", "Shark", "DinoEgg", { 80, 110, 160 }, 1.6),
+	CrystalDragon = result("Pet", "Epic", "DinoEgg", "Glitter", { 170, 140, 255 }, 1.4, "Sparkles"),
+	DinoSquishy = result("Pet", "Common", "Squishy", "DinoEgg", { 170, 220, 150 }, 1),
+	SlimeShark = result("Pet", "Rare", "Shark", "Slime", { 100, 200, 130 }, 1),
+	PlushShark = result("Pet", "Common", "Shark", "Plushie", { 150, 170, 200 }, 1),
+	RainbowShark = result("Pet", "Rare", "Shark", "Rainbow", { 255, 140, 180 }, 1, "Sparkles"),
+	RainbowSlime = result("Gear", "Common", "Slime", "Rainbow", { 255, 140, 170 }, 1),
+	SquishBall = result("Gear", "Common", "Squishy", "Slime", { 150, 230, 140 }, 1),
+	SlimeBoba = result("Gear", "Common", "BubbleTea", "Slime", { 130, 210, 110 }, 1),
+	Unicorn = result("Pet", "Epic", "Rainbow", "Glitter", { 250, 235, 255 }, 1.4, "Sparkles"),
+	SparkleBear = result("Pet", "Rare", "Plushie", "Glitter", { 220, 160, 240 }, 1, "Sparkles"),
+	Firework = result("Gear", "Rare", "Rocket", "Glitter", { 240, 90, 160 }, 1, "Sparkles"),
+	GlitterBoba = result("Gear", "Common", "BubbleTea", "Glitter", { 225, 170, 240 }, 1),
+	RainbowJet = result("Gear", "Rare", "Rocket", "Rainbow", { 255, 120, 150 }, 1, "Fire"),
+	RainbowBoba = result("Gear", "Common", "BubbleTea", "Rainbow", { 255, 160, 170 }, 1),
+	MochiBun = result("Pet", "Common", "Squishy", "Plushie", { 255, 220, 230 }, 1),
+	Teddynaut = result("Pet", "Rare", "Plushie", "Rocket", { 200, 200, 235 }, 1, "Sparkles"),
+	[Catalog.GLOOP] = result("Pet", "Common", "Slime", nil, { 140, 120, 90 }, 0.8),
 } :: { [string]: ResultInfo }
 
 function Catalog.isIngredient(value: unknown): boolean
@@ -121,7 +120,7 @@ function Catalog.isResult(value: unknown): boolean
 	return type(value) == "string" and Catalog.Results[value] ~= nil
 end
 
--- Returns the order-independent key for a pair ("Cat+Rocket"), or nil if either value is not an ingredient.
+-- Returns the order-independent key for a pair ("Kitten+Rocket"), or nil if either value is not an ingredient.
 function Catalog.makeKey(a: unknown, b: unknown): string?
 	if not Catalog.isIngredient(a) or not Catalog.isIngredient(b) then
 		return nil
@@ -133,7 +132,7 @@ function Catalog.makeKey(a: unknown, b: unknown): string?
 	return x .. "+" .. y
 end
 
--- Splits "Cat+Rocket" into ("Cat", "Rocket"); nil for anything that is not a valid pair key.
+-- Splits "Kitten+Rocket" into ("Kitten", "Rocket"); nil for anything that is not a valid pair key.
 function Catalog.parseKey(key: unknown): (string?, string?)
 	if type(key) ~= "string" then
 		return nil, nil
@@ -158,12 +157,13 @@ export type BookEntry = {
 	key: string,
 	found: boolean,
 	resultId: string?, -- nil while not found
-	displayName: string, -- "???" while not found
-	ingredients: string, -- "Cat + Rocket", or "? + ?" while not found
+	a: string?, -- ingredient ids, nil while not found
+	b: string?,
 }
 
 -- Discovery Book entries. The client only knows the recipes this player discovered
--- (key -> result id, sent by the server) and the total recipe count; the rest are "???".
+-- (key -> result id, sent by the server) and the total recipe count; the rest are hidden.
+-- Names are looked up in Shared.Strings by the UI.
 function Catalog.getBookEntries(discovered: { [string]: string }, totalCount: number): { BookEntry }
 	local keys = {}
 	for key, resultId in discovered do
@@ -175,19 +175,10 @@ function Catalog.getBookEntries(discovered: { [string]: string }, totalCount: nu
 	local entries = {}
 	for _, key in keys do
 		local a, b = Catalog.parseKey(key)
-		local resultId = discovered[key]
-		table.insert(entries, {
-			key = key,
-			found = true,
-			resultId = resultId,
-			displayName = Catalog.Results[resultId].displayName,
-			ingredients = Catalog.IngredientInfo[a :: string].displayName
-				.. " + "
-				.. Catalog.IngredientInfo[b :: string].displayName,
-		})
+		table.insert(entries, { key = key, found = true, resultId = discovered[key], a = a, b = b })
 	end
 	for i = #entries + 1, math.max(totalCount, #entries) do
-		table.insert(entries, { key = "?" .. i, found = false, displayName = "???", ingredients = "? + ?" })
+		table.insert(entries, { key = "?" .. i, found = false })
 	end
 	return entries
 end

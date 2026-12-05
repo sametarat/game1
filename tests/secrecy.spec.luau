@@ -47,14 +47,14 @@ return T.describe("Recipe secrecy", function()
 
 	T.it("client state reveals only the player's own discoveries", function()
 		local d = PlayerData.newTemplate()
-		d.discovered["Cat+Rocket"] = true
+		d.discovered["Kitten+Rocket"] = true
 		d.stats.totalMixes = 3
 		local s = PlayerData.toClientState(d, 0)
 		local count = 0
 		for key, resultId in s.discovered do
 			count += 1
-			T.expectEqual(key, "Cat+Rocket")
-			T.expectEqual(resultId, "AstroCat")
+			T.expectEqual(key, "Kitten+Rocket")
+			T.expectEqual(resultId, "AstroKitty")
 		end
 		T.expectEqual(count, 1)
 		T.expectEqual(s.recipeCount, 30)
@@ -63,19 +63,19 @@ return T.describe("Recipe secrecy", function()
 
 	T.it("tutorial hint only before the first brew, only for the first bag item", function()
 		local d = PlayerData.newTemplate()
-		d.inventory = { "Cat" }
+		d.inventory = { "Kitten" }
 		local s = PlayerData.toClientState(d, 0)
 		T.expectTrue(#s.guidePartners > 0)
 		for _, p in s.guidePartners do
-			T.expectTrue(RecipeBook.isRecipeKey(Catalog.makeKey("Cat", p)))
+			T.expectTrue(RecipeBook.isRecipeKey(Catalog.makeKey("Kitten", p)))
 		end
 	end)
 
 	T.it("sell values are sent only for owned results", function()
 		local d = PlayerData.newTemplate()
-		d.collection.PizzaCat = 1
+		d.collection.PlushKitty = 1
 		local s = PlayerData.toClientState(d, 0)
-		T.expectEqual(s.sellValues.PizzaCat, RecipeBook.getSellValue("PizzaCat"))
-		T.expectEqual(s.sellValues.AstroCat, nil)
+		T.expectEqual(s.sellValues.PlushKitty, RecipeBook.getSellValue("PlushKitty"))
+		T.expectEqual(s.sellValues.AstroKitty, nil)
 	end)
 end)

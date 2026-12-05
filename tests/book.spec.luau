@@ -7,25 +7,28 @@ return T.describe("Discovery Book entries (client side)", function()
 		T.expectEqual(#entries, 30)
 		for _, e in entries do
 			T.expectTrue(not e.found)
-			T.expectEqual(e.displayName, "???")
-			T.expectEqual(e.ingredients, "? + ?")
 			T.expectEqual(e.resultId, nil)
+			T.expectEqual(e.a, nil)
 		end
 	end)
 
 	T.it("shows discovered recipes first (sorted), then fills the rest with ???", function()
-		local entries = Catalog.getBookEntries({ ["Cat+Rocket"] = "AstroCat", ["Banana+Cat"] = "BananaCat" }, 30)
+		local entries =
+			Catalog.getBookEntries({ ["Kitten+Rocket"] = "AstroKitty", ["BubbleTea+Kitten"] = "BobaCat" }, 30)
 		T.expectEqual(#entries, 30)
-		T.expectEqual(entries[1].key, "Banana+Cat")
-		T.expectEqual(entries[1].displayName, "Banana Cat")
-		T.expectEqual(entries[2].displayName, "Astro Cat")
-		T.expectEqual(entries[2].ingredients, "Cat + Rocket")
+		T.expectEqual(entries[1].key, "BubbleTea+Kitten")
+		T.expectEqual(entries[1].resultId, "BobaCat")
+		T.expectEqual(entries[2].resultId, "AstroKitty")
+		T.expectEqual(entries[2].a, "Kitten")
+		T.expectEqual(entries[2].b, "Rocket")
 		T.expectTrue(not entries[3].found)
 	end)
 
 	T.it("ignores junk sent to it", function()
-		local entries =
-			Catalog.getBookEntries({ ["Rocket+Cat"] = "AstroCat", Junk = "AstroCat", ["Cat+Ice"] = "Nope" }, 5)
+		local entries = Catalog.getBookEntries(
+			{ ["Rocket+Kitten"] = "AstroKitty", Junk = "AstroKitty", ["Kitten+Rainbow"] = "Nope" },
+			5
+		)
 		T.expectEqual(#entries, 5)
 		for _, e in entries do
 			T.expectTrue(not e.found)
@@ -33,11 +36,11 @@ return T.describe("Discovery Book entries (client side)", function()
 	end)
 
 	T.it("parses pair keys strictly", function()
-		local a, b = Catalog.parseKey("Cat+Rocket")
-		T.expectEqual(a, "Cat")
+		local a, b = Catalog.parseKey("Kitten+Rocket")
+		T.expectEqual(a, "Kitten")
 		T.expectEqual(b, "Rocket")
-		T.expectEqual((Catalog.parseKey("Rocket+Cat")), nil) -- not sorted
-		T.expectEqual((Catalog.parseKey("Cat+Dragon")), nil)
+		T.expectEqual((Catalog.parseKey("Rocket+Kitten")), nil) -- not sorted
+		T.expectEqual((Catalog.parseKey("Kitten+Dragon")), nil)
 		T.expectEqual((Catalog.parseKey(5)), nil)
 	end)
 end)

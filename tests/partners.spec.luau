@@ -10,11 +10,11 @@ return T.describe("Recipe partners and beginner recipe", function()
 	end)
 
 	T.it("partners are exactly the ingredients that form a recipe", function()
-		local partners = Recipes.getPartners("Cat")
+		local partners = Recipes.getPartners("Kitten")
 		T.expectTrue(table.find(partners, "Rocket") ~= nil)
-		T.expectTrue(table.find(partners, "Cat") ~= nil) -- Cat + Cat
+		T.expectTrue(table.find(partners, "Kitten") == nil, "doubles are never recipes")
 		for _, p in partners do
-			T.expectTrue(Recipes.isRecipeKey(Recipes.makeKey("Cat", p)))
+			T.expectTrue(Recipes.isRecipeKey(Recipes.makeKey("Kitten", p)))
 		end
 		T.expectEqual(#Recipes.getPartners("Dragon"), 0)
 	end)
@@ -37,6 +37,6 @@ return T.describe("Recipe partners and beginner recipe", function()
 				end
 			end
 		end
-		T.expectEqual((Recipes.getBeginnerRecipe("Cat", "Dragon")), nil)
+		T.expectEqual((Recipes.getBeginnerRecipe("Kitten", "Dragon")), nil)
 	end)
 end)

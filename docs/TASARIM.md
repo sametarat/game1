@@ -1,7 +1,7 @@
 # Mix Anything! – Tasarım (MVP)
 
 ## Özet
-İki malzemeyi kazana at, sürpriz bir sonuç çıksın. Arayüz İngilizce (global kitle), Türkçe çeviri sonra.
+İki malzemeyi kazana at, sürpriz bir sonuç çıksın. Arayüz İngilizce (global kitle) ve Türkçe (bkz. Dil desteği).
 
 ## Çekirdek döngü (ilk 10 saniyede başlar)
 1. Haritada ücretsiz malzeme noktaları var (birkaç saniyede bir yenilenir). Oyuncu malzeme toplar (envanter: 10 slot).
@@ -11,13 +11,15 @@
 5. Coin ile dükkândan malzeme alınır → yeni karışımlar.
 
 ## MVP içeriği
-- 10 temel malzeme: Cat, Rocket, Pizza, Volcano, Ghost, Skateboard, Ice, Lightning, Slime, Banana.
-- 30 tarif = 29 farklı çift + 1 aynı malzeme çifti (Cat+Cat → Mega Cat). Anahtar sıralanmış malzeme çiftidir ("Cat+Rocket"). Toplam 55 olası çiftin geri kalanı komik bir "Gloop" sonucu verir.
+- 10 trend malzeme (G10g): Kitten, Plushie, BubbleTea, Slime, Squishy, Glitter, Shark, Rainbow, DinoEgg, Rocket. Fiyatlar eski kademelerde: 5, 8, 8, 8, 10, 10, 15, 15, 20, 20.
+- 30 tarif (14 Common, 10 Rare, 6 Epic). Tablo `src/server/RecipeBook.luau` içinde, onaylı hali `tests/recipes.spec.luau` içinde birebir test edilir. Anahtar sıralanmış malzeme çiftidir ("Kitten+Rocket"). 45 farklı çiftin geri kalan 15'i ve aynı malzeme çiftleri komik "Gloop" sonucunu verir.
+- Malzeme seti bölgeye veya dile göre değişmez; herkes aynı 10 malzemeyi ve 30 tarifi görür.
+- Veri: Oyun yayınlanmadığı için store adı `PlayerData_v2` oldu. `sanitize` eski ya da bilinmeyen ID'leri sessizce atar.
 - **Tarifler gizli, sadece sunucuda:**
-  - `src/shared/Catalog.luau` (istemci de görür): malzeme ve sonuçların görünüm bilgileri (isim, ikon, renk, nadirlik, dükkân fiyatı, görsel) ve keşif ödülleri.
+  - `src/shared/Catalog.luau` (istemci de görür): malzeme ve sonuçların görünüm bilgileri (ikon, renk, nadirlik, dükkân fiyatı, iki malzemeli ara görsel; isimler `Strings`'te) ve keşif ödülleri.
   - `src/server/RecipeBook.luau` (sadece `ServerScriptService`): hangi çiftin hangi sonucu verdiği, satış fiyatları ve tarif kuralları. Oyuncu verisi kuralları da (`src/server/PlayerData.luau`) sunucuda.
   - İstemci sadece şunları alır: oyuncunun kendi keşifleri (anahtar → sonuç), sahip olduğu sonuçların satış fiyatları ve toplam tarif sayısı. Keşfedilmeyenler "???" kalır.
-  - Bilinçli küçük sızıntılar: sonuç isimleri ve görsellerin temel malzemesi (ör. "Banana Rocket") ipucu verir. İlk karışımdan önce rehber için yalnızca çantadaki ilk malzemenin tarif ortakları gönderilir (`guidePartners`).
+  - Bilinçli küçük sızıntılar: sonuç isimleri ve görsellerin temel malzemesi (ör. "Rainbow Jet") ipucu verir. İlk karışımdan önce rehber için yalnızca çantadaki ilk malzemenin tarif ortakları gönderilir (`guidePartners`).
   - `tests/secrecy.spec.luau`, istemcinin görebildiği kodda tarif tablosu olmadığını test eder.
 - Sonuçlar Pet ya da Gear olur. Her sonucun bir nadirliği vardır (Common / Rare / Epic).
 - Gloop, Keşif Defteri'ne sayılmaz ve keşif ödülü vermez.
@@ -32,7 +34,7 @@
 - Görseller: Sonuçlar temel modele parça/renk/boyut/parçacık efekti eklenerek üretilsin. Önce basit Part'larla yer tutucu, sonra Creator Store modelleri.
 
 ## Dünya ve kazan
-- **Malzeme noktaları:** Sayı oyuncu sayısına göre ölçeklenir: oyuncu başına 2, en az 10. Noktalar dört bölgeye sırayla dağıtılır ve her bölgede yalnızca o bölgenin malzemeleri doğar (bkz. Harita). Toplanan nokta 5 saniye sonra bölgesinden rastgele bir malzemeyle yenilenir.
+- **Malzeme noktaları:** Sayı oyuncu sayısına göre ölçeklenir: oyuncu başına 2, en az 10, en fazla haritadaki yuva sayısı (23). Noktalar dört bölgeye sırayla dağıtılır ve her bölgede yalnızca o bölgenin malzemeleri doğar (bkz. Harita). Toplanan nokta 5 saniye sonra bölgesinden rastgele bir malzemeyle yenilenir.
 - **Kazan:** Pişirme durumu oyuncu başınadır. Aynı kazanı birden fazla oyuncu aynı anda kullanabilir, ama her oyuncunun aynı anda tek bir pişirmesi olabilir. Pişme 5 saniye sürer. En az bir oyuncu pişirirken kazan daha hızlı kaynar (bkz. Oyun Hissi).
 - **Dükkân:** Malzemeler coin ile alınır. Yeni oyuncu 20 coin ile başlar.
 - **Etkileşim mesafesi:** İstemcide 12 stud. Sunucu gecikme payıyla 18 stud'a kadar kabul eder ve konumu her zaman kendi `HumanoidRootPart` kaydından okur.
@@ -40,20 +42,36 @@
 
 ## Harita ve görsel altyapı
 Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
-- **Ada:** "Büyücü Çayırı" yüzen adası kodla kurulur (`src/server/MapBuilder.luau`). Yerleşim verisi saf `src/shared/MapLayout.luau` modülünde ve testli.
-  - Yarıçapı 100 stud, altında kaya, kenarlardan iki şelale, çevrede bulut adacıkları, kenarda ağaçlar.
-  - Ortada yükseltilmiş taş meydan, mor rünler, 4 meşale ve kazan.
-  - Dört bölge (merkezden 62 stud): Lav (kuzey: Volcano, Lightning), Buz (doğu: Ice, Ghost), Pazar (güney: Pizza, Banana, Cat), Mucit Atölyesi (batı: Rocket, Skateboard, Slime).
-  - Meydandan her bölgeye taş yol; her yolda iki fener, yolların arasında mantar lambalar.
-  - Dükkân Pazar bölgesinde. Keşif panosu meydanın kuzeybatısında ve bu sunucudaki son 6 keşfi gösterir.
-  - Doğma noktası güney yolunun başında; oyuncu kazana bakarak doğar.
-  - Statik parça sayısı yaklaşık 110 (mobil için). Şablondaki Baseplate oyun başlarken kaldırılır.
+- **Ada:** "Büyücü Çayırı" yüzen adası kodla kurulur (`src/server/MapBuilder.luau`). Tüm yerleşim verisi saf `src/shared/MapLayout.luau` modülündedir ve `tests/map.spec.luau` ile test edilir.
+  - **Ölçüler:** Yarıçap 130 stud; kenarda 126 stud'da alçak ahşap çit; altında kaya; dört şelale; uzakta süzülen küçük adalar ve bulutlar.
+  - **Meydan:** Kompakt (yarıçap 22). Yükseltilmiş taş meydan, mor rünler, 4 meşale ve kazan; oyuncular merkezde buluşur.
+  - **Bölgeler:** Merkezden 78 stud uzakta, yarıçap 28.
+    - Volkan (kuzey): DinoEgg, Rocket
+    - Okyanus ve Gökkuşağı (doğu): Shark, Rainbow
+    - Oyuncak Pazarı (güney): Plushie, BubbleTea, Kitten
+    - Slime Laboratuvarı (batı): Slime, Squishy, Glitter
+  - **Yollar ve dekor:** Meydandan her bölgeye 8 stud genişliğinde taş yol, her yolda iki fener. Bölgeler arasında mantar lamba, ağaç, kaya ve fenerden oluşan küçük korular var.
+  - **Malzeme yuvaları:** Sabit yuvalar (bölge başına 6, Oyuncak Pazarı'nda 5) birbirinden en az 15 stud uzakta. Yollara ve objelere değmezler.
+  - **Doğma noktası:** Güney yolunda, kazana 34 stud uzaklıkta; oyuncu kazana bakarak doğar.
+  - **Test edilen kurallar:** doğma–kazan 25–45 stud, kazan–bölge 40–90 stud, her şey çitin içinde, objeler üst üste değil, yollar açık, doğma noktasından billboard görünür.
+  - **Parça sayısı:** Statik yaklaşık 170 parça. Şablondaki Baseplate oyun başlarken kaldırılır.
 - **Model kaydı (`src/shared/Models.luau`):**
   - Malzeme, sonuç ve harita objesi görselleri önce `ReplicatedStorage.Assets.Models[ID]` içinde aranır; yoksa basit Part görseline dönülür.
   - Modeller en büyük kenarı hedef boyuta gelecek şekilde ölçeklenir (`Fit`, testli) ve tabanı zemine oturtulur.
   - Kazan, dükkân ve pano modeli gelirse, eski Part görünmez hale gelir ama etkileşim ve mesafe kontrolü için yerinde kalır.
-- **Işık (`default.project.json`):** Future, ClockTime 14, Atmosphere (mor-mavi pus), Bloom (0.6 / 1.5), ColorCorrection (Saturation 0.15, Contrast 0.05), SunRays (hafif), Sky. Lighting'i kod yönetir: Studio'da eklenen Lighting çocuklarını Rojo siler. Pastel gökyüzü dokusu için Sky'a sonradan bir skybox atanabilir.
+- **Işık (`default.project.json`):** Future, ClockTime 14, Atmosphere (mor-mavi pus), Bloom (0.3 / 2; parlaklık kuralları GORSEL.md §5), ColorCorrection (Saturation 0.15, Contrast 0.05), SunRays (hafif), Sky. Lighting'i kod yönetir: Studio'da eklenen Lighting çocuklarını Rojo siler. Pastel gökyüzü dokusu için Sky'a sonradan bir skybox atanabilir.
 - **Rojo:** `Workspace`, `ReplicatedStorage` ve `ReplicatedStorage.Assets(.Models)` için `$ignoreUnknownInstances: true`; Studio'da eklenen modeller silinmez.
+
+## Dil desteği
+- Oyuncuya görünen tüm metinler `src/shared/Strings.luau` içinde anahtarlarla durur: varsayılan `en`, ek olarak `tr`. Malzeme, sonuç ve bölge adları da buradadır (`ingredient.<id>`, `result.<id>`, `zone.<id>`).
+- İstemci dili `LocalizationService.RobloxLocaleId` ile seçer (`src/client/L.luau`). Desteklenmeyen dil `en`'e düşer; eksik çeviri de `en`'e düşer.
+- Sunucu metin değil kod gönderir: bildirim kodları, `{kind, player, resultId}` duyuruları. Dünya etiketlerine `TextKey` niteliği koyar; her istemci kendi dilinde doldurur. Kick mesajları `Player.LocaleId` ile seçilir.
+- Metinler tam cümledir; parçalar birleştirilmez, böylece Roblox otomatik çevirisi diğer dillerde çalışabilir.
+- Testler (`tests/strings.spec.luau`):
+  - Her anahtar `en` ve `tr`'de var.
+  - Dil seçimi ve geri düşme çalışıyor; parametreler doğru doluyor.
+  - Koddaki her anahtar tanımlı.
+  - İstemci kodunda sabit cümle yok.
 
 ## Arayüz (istemci)
 - **Ölçekleme:** Tasarım 800x450 "tasarım pikseli" üzerine yapıldı. `UIScale` ekran boyutuna göre 0.7–1.6 arasında ölçekler. Butonlar en az 40 tasarım pikseli yüksekliğinde (dokunmatik).

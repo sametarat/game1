@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local Models = require(ReplicatedStorage.Shared.Models)
 local Spawns = require(ReplicatedStorage.Shared.Spawns)
+local Strings = require(ReplicatedStorage.Shared.Strings)
 
 local MapBuilder = require(script.Parent.MapBuilder)
 
@@ -90,7 +91,12 @@ local function setIngredient(point: SpawnPoint, ingredient: string?)
 			local text = gui:FindFirstChildOfClass("TextLabel")
 			if text and ingredient then
 				local info = Catalog.IngredientInfo[ingredient]
-				text.Text = if guiName == "Icon" then info.icon else info.displayName
+				if guiName == "Icon" then
+					text.Text = info.icon
+				else
+					-- Localized on each client (Shared.Strings key).
+					text:SetAttribute("TextKey", "ingredient." .. ingredient)
+				end
 			end
 		end
 	end
@@ -113,7 +119,7 @@ local function createSpawn(id: number)
 	-- Big emoji icon, readable from far away; it scales with distance like a world object.
 	makeBillboard(part, "Icon", UDim2.fromScale(3.5, 3.5), 3.2, 200)
 	-- Name only up close, above the icon, so names never pile up across the map.
-	makeBillboard(part, "NameTag", UDim2.fromOffset(130, 30), 5.6, 22)
+	makeBillboard(part, "NameTag", UDim2.fromOffset(130, 30), 6.4, 22)
 	part.Parent = map.spawnFolder
 
 	local point: SpawnPoint = { id = id, zoneIndex = zoneIndex, part = part, ingredient = nil, generation = 0 }
@@ -123,7 +129,7 @@ end
 
 -- Grows or shrinks the spawn points to match the player count (2 per player, at least 10).
 local function updateSpawnCount()
-	local target = Spawns.getTargetCount(#Players:GetPlayers())
+	local target = Spawns.getTargetCount(#Players:GetPlayers(), MapLayout.MAX_SPAWNS)
 	while spawnCount < target do
 		spawnCount += 1
 		createSpawn(spawnCount)
@@ -189,7 +195,11 @@ function World.addDiscovery(playerName: string, resultId: string)
 	if not info then
 		return
 	end
-	table.insert(recentDiscoveries, 1, string.format("⭐ %s: %s", playerName, info.displayName))
+	table.insert(
+		recentDiscoveries,
+		1,
+		string.format("⭐ %s: %s", playerName, Strings.get("en", "result." .. resultId))
+	)
 	while #recentDiscoveries > MAX_BOARD_LINES do
 		table.remove(recentDiscoveries)
 	end

@@ -17,23 +17,23 @@ return T.describe("PlayerData", function()
 
 	T.it("collects ingredients and refuses when full or invalid", function()
 		local d = fresh()
-		T.expectTrue((PlayerData.collectIngredient(d, "Cat")))
+		T.expectTrue((PlayerData.collectIngredient(d, "Kitten")))
 		local ok, err = PlayerData.collectIngredient(d, "Dragon")
 		T.expectTrue(not ok)
 		T.expectEqual(err, "InvalidIngredient")
 		for _ = 2, 10 do
-			PlayerData.collectIngredient(d, "Ice")
+			PlayerData.collectIngredient(d, "Rainbow")
 		end
-		ok, err = PlayerData.collectIngredient(d, "Ice")
+		ok, err = PlayerData.collectIngredient(d, "Rainbow")
 		T.expectEqual(err, "InventoryFull")
 	end)
 
 	T.it("buys ingredients only with enough coins", function()
 		local d = fresh()
-		d.coins = 12
-		T.expectTrue((PlayerData.buyIngredient(d, "Cat"))) -- 10
+		d.coins = 7
+		T.expectTrue((PlayerData.buyIngredient(d, "Kitten"))) -- 5
 		T.expectEqual(d.coins, 2)
-		local ok, err = PlayerData.buyIngredient(d, "Cat")
+		local ok, err = PlayerData.buyIngredient(d, "Kitten")
 		T.expectTrue(not ok)
 		T.expectEqual(err, "NotEnoughCoins")
 		T.expectEqual(d.coins, 2)
@@ -42,7 +42,7 @@ return T.describe("PlayerData", function()
 
 	T.it("brews: start removes ingredients, finish grants result and discovery reward once", function()
 		local d = fresh()
-		d.inventory = { "Rocket", "Ice", "Cat", "Rocket", "Cat" }
+		d.inventory = { "Rocket", "Rainbow", "Kitten", "Rocket", "Kitten" }
 		local coins = d.coins
 		local pending = PlayerData.startBrew(d, 3, 1)
 		T.expectTrue(pending)
@@ -52,28 +52,28 @@ return T.describe("PlayerData", function()
 		T.expectEqual(err, "AlreadyBrewing")
 
 		local outcome = PlayerData.finishBrew(d) :: any
-		T.expectEqual(outcome.resultId, "AstroCat")
+		T.expectEqual(outcome.resultId, "AstroKitty")
 		T.expectTrue(outcome.isNewDiscovery)
 		T.expectEqual(outcome.reward, Recipes.DISCOVERY_REWARD.Rare)
 		T.expectEqual(d.coins, coins + outcome.reward)
-		T.expectEqual(d.collection.AstroCat, 1)
-		T.expectTrue(d.discovered["Cat+Rocket"])
+		T.expectEqual(d.collection.AstroKitty, 1)
+		T.expectTrue(d.discovered["Kitten+Rocket"])
 		T.expectEqual(d.pendingBrew, nil)
 
 		-- Same recipe again: no second reward.
-		PlayerData.startBrew(d, 2, 3) -- Cat + Rocket
+		PlayerData.startBrew(d, 2, 3) -- Kitten + Rocket
 		local second = PlayerData.finishBrew(d) :: any
-		T.expectEqual(second.resultId, "AstroCat")
+		T.expectEqual(second.resultId, "AstroKitty")
 		T.expectTrue(not second.isNewDiscovery)
 		T.expectEqual(second.reward, 0)
-		T.expectEqual(d.collection.AstroCat, 2)
+		T.expectEqual(d.collection.AstroKitty, 2)
 		T.expectEqual(d.stats.discoveries, 1)
 		T.expectEqual(d.stats.totalMixes, 2)
 	end)
 
 	T.it("beginner's luck: the very first brew is never Gloop", function()
 		local d = fresh()
-		d.inventory = { "Banana", "Volcano" }
+		d.inventory = { "BubbleTea", "DinoEgg" }
 		PlayerData.startBrew(d, 1, 2)
 		local o = PlayerData.finishBrew(d) :: any
 		T.expectTrue(o.beginnersLuck)
@@ -82,17 +82,17 @@ return T.describe("PlayerData", function()
 		T.expectTrue(o.reward > 0)
 		-- The book stores a real recipe that contains the first ingredient.
 		T.expectTrue(Recipes.isRecipeKey(o.recipeKey))
-		T.expectTrue(string.find(o.recipeKey, "Banana", 1, true) ~= nil)
+		T.expectTrue(string.find(o.recipeKey, "BubbleTea", 1, true) ~= nil)
 		T.expectEqual(Recipes.getResultForKey(o.recipeKey), o.resultId)
 		T.expectEqual(d.stats.gloops, 0)
 	end)
 
 	T.it("beginner's luck does not change a first brew that is already a recipe", function()
 		local d = fresh()
-		d.inventory = { "Cat", "Rocket" }
+		d.inventory = { "Kitten", "Rocket" }
 		PlayerData.startBrew(d, 1, 2)
 		local o = PlayerData.finishBrew(d) :: any
-		T.expectEqual(o.resultId, "AstroCat")
+		T.expectEqual(o.resultId, "AstroKitty")
 		T.expectTrue(not o.beginnersLuck)
 	end)
 
@@ -105,7 +105,7 @@ return T.describe("PlayerData", function()
 	T.it("Gloop counts as a mix but not a discovery (after the first brew)", function()
 		local d = fresh()
 		d.stats.totalMixes = 1
-		d.inventory = { "Banana", "Volcano" }
+		d.inventory = { "BubbleTea", "DinoEgg" }
 		PlayerData.startBrew(d, 1, 2)
 		local o = PlayerData.finishBrew(d) :: any
 		T.expectEqual(o.resultId, Recipes.GLOOP)
@@ -116,7 +116,7 @@ return T.describe("PlayerData", function()
 
 	T.it("rejects bad brew slots without consuming anything", function()
 		local d = fresh()
-		d.inventory = { "Cat", "Ice" }
+		d.inventory = { "Kitten", "Rainbow" }
 		for _, pair in { { 1, 1 }, { 0, 1 }, { 1, 3 }, { "1", 2 }, { 1.5, 2 } } :: { any } do
 			local p, err = PlayerData.startBrew(d, pair[1], pair[2])
 			T.expectEqual(p, nil)
@@ -128,29 +128,29 @@ return T.describe("PlayerData", function()
 
 	T.it("a brew left pending (crash) is completed by sanitize + finishBrew on next load", function()
 		local d = fresh()
-		d.inventory = { "Ghost", "Ice" }
+		d.inventory = { "Shark", "Rainbow" }
 		PlayerData.startBrew(d, 1, 2)
 		-- Simulate save/load round trip.
 		local loaded = table.clone(d)
 		PlayerData.sanitize(loaded)
 		local o = PlayerData.finishBrew(loaded) :: any
-		T.expectEqual(o.resultId, "FrostSpirit")
-		T.expectEqual(loaded.collection.FrostSpirit, 1)
+		T.expectEqual(o.resultId, "RainbowShark")
+		T.expectEqual(loaded.collection.RainbowShark, 1)
 	end)
 
 	T.it("sells results, unequips the last one, and rejects unowned", function()
 		local d = fresh()
-		d.collection.PizzaCat = 2
-		d.equipped = "PizzaCat"
+		d.collection.PlushKitty = 2
+		d.equipped = "PlushKitty"
 		local coins = d.coins
-		local value = PlayerData.sellResult(d, "PizzaCat") :: number
-		T.expectEqual(value, Recipes.getSellValue("PizzaCat"))
-		T.expectEqual(d.equipped, "PizzaCat")
-		PlayerData.sellResult(d, "PizzaCat")
-		T.expectEqual(d.collection.PizzaCat, nil)
+		local value = PlayerData.sellResult(d, "PlushKitty") :: number
+		T.expectEqual(value, Recipes.getSellValue("PlushKitty"))
+		T.expectEqual(d.equipped, "PlushKitty")
+		PlayerData.sellResult(d, "PlushKitty")
+		T.expectEqual(d.collection.PlushKitty, nil)
 		T.expectEqual(d.equipped, "")
 		T.expectEqual(d.coins, coins + 2 * value)
-		local v, err = PlayerData.sellResult(d, "PizzaCat")
+		local v, err = PlayerData.sellResult(d, "PlushKitty")
 		T.expectEqual(v, nil)
 		T.expectEqual(err, "NotOwned")
 		T.expectEqual((PlayerData.sellResult(d, 5)), nil)
@@ -158,10 +158,10 @@ return T.describe("PlayerData", function()
 
 	T.it("equips only owned results", function()
 		local d = fresh()
-		T.expectTrue(not PlayerData.equip(d, "ZapCat"))
-		d.collection.ZapCat = 1
-		T.expectTrue((PlayerData.equip(d, "ZapCat")))
-		T.expectEqual(d.equipped, "ZapCat")
+		T.expectTrue(not PlayerData.equip(d, "SharkCat"))
+		d.collection.SharkCat = 1
+		T.expectTrue((PlayerData.equip(d, "SharkCat")))
+		T.expectEqual(d.equipped, "SharkCat")
 		T.expectTrue((PlayerData.equip(d, "")))
 		T.expectEqual(d.equipped, "")
 		T.expectTrue(not PlayerData.equip(d, {}))
@@ -170,27 +170,51 @@ return T.describe("PlayerData", function()
 	T.it("sanitize repairs corrupted data", function()
 		local d: any = {
 			coins = -5,
-			inventory = { "Cat", "Dragon" },
-			collection = { PizzaCat = 2, Fake = 3, ZapCat = -1, GooCat = 0 / 0 },
-			equipped = "ZapCat",
-			discovered = { ["Cat+Pizza"] = true, ["Banana+Volcano"] = true, Junk = 1 },
+			inventory = { "Kitten", "Dragon" },
+			collection = { PlushKitty = 2, Fake = 3, SharkCat = -1, GooKitty = 0 / 0 },
+			equipped = "SharkCat",
+			discovered = { ["Kitten+Plushie"] = true, ["BubbleTea+DinoEgg"] = true, Junk = 1 },
 			stats = { totalMixes = "x" },
-			pendingBrew = { id = 1, a = "Cat", b = "Dragon" },
+			pendingBrew = { id = 1, a = "Kitten", b = "Dragon" },
 			nextBrewId = 0,
 		}
 		PlayerData.sanitize(d)
 		T.expectEqual(d.coins, Config.STARTING_COINS)
 		T.expectEqual(#d.inventory, 1)
-		T.expectEqual(d.collection.PizzaCat, 2)
+		T.expectEqual(d.collection.PlushKitty, 2)
 		T.expectEqual(d.collection.Fake, nil)
-		T.expectEqual(d.collection.ZapCat, nil)
-		T.expectEqual(d.collection.GooCat, nil)
+		T.expectEqual(d.collection.SharkCat, nil)
+		T.expectEqual(d.collection.GooKitty, nil)
 		T.expectEqual(d.equipped, "")
-		T.expectTrue(d.discovered["Cat+Pizza"])
-		T.expectEqual(d.discovered["Banana+Volcano"], nil)
+		T.expectTrue(d.discovered["Kitten+Plushie"])
+		T.expectEqual(d.discovered["BubbleTea+DinoEgg"], nil)
 		T.expectEqual(d.stats.totalMixes, 0)
 		T.expectEqual(d.pendingBrew, nil)
 		T.expectEqual(d.nextBrewId, 1)
+	end)
+
+	T.it("sanitize silently drops ids from the old ingredient set", function()
+		local d: any = {
+			coins = 30,
+			inventory = { "Cat", "Kitten", "Pizza", "Volcano" },
+			collection = { AstroCat = 1, LavaLion = 2, GooKitty = 1 },
+			equipped = "AstroCat",
+			discovered = { ["Cat+Rocket"] = true, ["Kitten+Slime"] = true },
+			stats = { totalMixes = 4 },
+			pendingBrew = { id = 2, a = "Cat", b = "Pizza", startedAt = 0 },
+			nextBrewId = 3,
+		}
+		PlayerData.sanitize(d)
+		T.expectEqual(#d.inventory, 1)
+		T.expectEqual(d.inventory[1], "Kitten")
+		T.expectEqual(d.collection.AstroCat, nil)
+		T.expectEqual(d.collection.LavaLion, nil)
+		T.expectEqual(d.collection.GooKitty, 1)
+		T.expectEqual(d.equipped, "")
+		T.expectEqual(d.discovered["Cat+Rocket"], nil)
+		T.expectTrue(d.discovered["Kitten+Slime"])
+		T.expectEqual(d.pendingBrew, nil)
+		T.expectEqual(d.coins, 30)
 	end)
 
 	T.it("brew duration ignores invalid multipliers", function()
@@ -202,9 +226,9 @@ return T.describe("PlayerData", function()
 
 	T.it("client state is a copy, not the save data itself", function()
 		local d = fresh()
-		d.inventory = { "Cat" }
+		d.inventory = { "Kitten" }
 		local s = PlayerData.toClientState(d, 3)
-		table.insert(s.inventory, "Ice")
+		table.insert(s.inventory, "Rainbow")
 		T.expectEqual(#d.inventory, 1)
 		T.expectTrue(not s.isBrewing)
 		T.expectEqual(s.brewSecondsLeft, 0)

@@ -25,12 +25,14 @@ local GameService = {}
 local MAX_RANGE = Config.INTERACT_RANGE + Config.RANGE_TOLERANCE
 local RATE_WARN_INTERVAL = 10 -- seconds between rate-limit warnings per player
 
-local NOTICE_TEXT: { [string]: string } = {
-	InventoryFull = "Your bag is full! Mix or sell something first.",
-	NotEnoughCoins = "Not enough coins.",
-	TooFar = "Get closer!",
-	AlreadyBrewing = "Your potion is still brewing!",
-	InvalidSlot = "Pick two ingredients to mix.",
+-- Notice codes the client shows (text in Shared.Strings as "notice.<code>").
+local NOTICE_CODES: { [string]: boolean } = {
+	InventoryFull = true,
+	NotEnoughCoins = true,
+	TooFar = true,
+	AlreadyBrewing = true,
+	InvalidSlot = true,
+	SlowDown = true,
 }
 
 local remotes: { [string]: RemoteEvent } = {}
@@ -89,9 +91,8 @@ local function movedPlausibly(player: Player, action: string): boolean
 end
 
 local function notify(player: Player, code: string?)
-	local text = code and NOTICE_TEXT[code]
-	if text then
-		remotes.Notice:FireClient(player, text)
+	if code and NOTICE_CODES[code] then
+		remotes.Notice:FireClient(player, code)
 	end
 end
 
@@ -208,9 +209,12 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 	})
 	if outcome.isNewDiscovery then
 		-- This server only (MVP: no cross-server announcements).
-		remotes.Announcement:FireAllClients(
-			string.format("⭐ %s discovered %s for the first time!", player.DisplayName, info.displayName)
-		)
+		-- Clients format the text in their own language.
+		remotes.Announcement:FireAllClients({
+			kind = "discovery",
+			player = player.DisplayName,
+			resultId = outcome.resultId,
+		})
 		World.addDiscovery(player.DisplayName, outcome.resultId)
 	end
 	sendState(player, data)

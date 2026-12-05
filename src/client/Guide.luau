@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ClientStateTypes = require(ReplicatedStorage.Shared.ClientState)
 local Tutorial = require(ReplicatedStorage.Shared.Tutorial)
+local L = require(script.Parent.L)
 
 type ClientState = ClientStateTypes.ClientState
 
@@ -99,7 +100,7 @@ function Guide.start(
 			local step = if state
 				then Tutorial.getStep(#state.inventory, state.totalMixes, state.isBrewing, isNearCauldron())
 				else 0
-			setGuideText(if step > 0 then Tutorial.STEP_TEXT[step] else nil)
+			setGuideText(if step > 0 then L.t(Tutorial.STEP_KEYS[step]) else nil)
 
 			local target: Vector3? = nil
 			if state and from and footAttachment then

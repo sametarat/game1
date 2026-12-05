@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local L = require(script.Parent.L)
 
 export type Callbacks = {
 	onCollect: (spawnId: number) -> (),
@@ -31,12 +32,12 @@ local function watchSpawn(part: Instance, callbacks: Callbacks)
 	if not part:IsA("BasePart") then
 		return
 	end
-	local prompt = makePrompt(part, "Pick up", "")
+	local prompt = makePrompt(part, L.t("prompt.pickUp"), "")
 	local function refresh()
 		local ingredient = part:GetAttribute("Ingredient")
 		local info = if type(ingredient) == "string" then Catalog.IngredientInfo[ingredient] else nil
 		prompt.Enabled = info ~= nil
-		prompt.ObjectText = if info then info.displayName else ""
+		prompt.ObjectText = if info then L.ingredient(ingredient :: string) else ""
 	end
 	part:GetAttributeChangedSignal("Ingredient"):Connect(refresh)
 	refresh()
@@ -60,7 +61,7 @@ function Prompts.start(callbacks: Callbacks)
 	end)
 
 	local shop = world:WaitForChild("Shop") :: BasePart
-	local shopPrompt = makePrompt(shop, "Open", "Shop")
+	local shopPrompt = makePrompt(shop, L.t("prompt.open"), L.t("prompt.shop"))
 	shopPrompt.Triggered:Connect(callbacks.onShopOpen)
 	-- Close the shop when the player walks away.
 	shopPrompt.PromptHidden:Connect(callbacks.onShopClose)

@@ -3,20 +3,22 @@
 ## 1. Sanat yönü
 - **Tarz:** Parlak, tok, yuvarlak hatlı çizgi film tarzı ("chunky cartoon"). Keskin köşe yok, abartılı oranlar, sevimli yüzler.
 - **Renk paleti:** Doygun ama yumuşak renkler. Zemin: çimen yeşili (#7BD66B) ve krem taş (#F2E3C6). Vurgu: sihirli yeşil (#4CFF8A), mor (#9B5CFF), altın (#FFC83D). Gölgeler mor tonlu, siyah değil.
-- **Işık (kodla):** Lighting.Technology = Future, sabah güneşi (ClockTime 14), Atmosphere (hafif mor-mavi pus), Bloom (Intensity 0.6, Threshold 1.5), ColorCorrection (Saturation 0.15, Contrast 0.05), SunRays (hafif). Yumuşak, pastel bir gökyüzü (Sky).
+- **Işık (kodla):** Lighting.Technology = Future, sabah güneşi (ClockTime 14), Atmosphere (hafif mor-mavi pus), Bloom (Intensity 0.3, Threshold 2; bkz. §5), ColorCorrection (Saturation 0.15, Contrast 0.05), SunRays (hafif). Yumuşak, pastel bir gökyüzü (Sky).
 - **Okunabilirlik:** Her önemli nesne uzaktan siluetiyle tanınmalı. Etkileşimli her şey hafifçe parlar ya da zıplar.
 
 ## 2. Harita: "Büyücü Çayırı" (yüzen ada)
 Gökyüzünde yüzen, yuvarlak bir ada. Kenarlardan aşağıya şelaleler akar, çevrede küçük bulut adacıkları süzülür.
 
 - **Merkez – Kazan Meydanı:** Yükseltilmiş, yuvarlak taş platform, zeminde parlayan mor rünler. Ortada dev yeşil kazan (sahnenin yıldızı). Etrafında 4 meşale ve oturma taşları.
-- **Dört bölge (malzeme noktaları bölgelerine göre dağılır):**
-  - **Lav Köşesi (kuzey):** Kızıl kayalar, küçük lav havuzu, kıvılcımlar → Volcano, Lightning.
-  - **Buz Köşesi (doğu):** Kar, buz kristalleri, mavi ışık → Ice, Ghost.
-  - **Pazar Köşesi (güney):** Renkli tenteler, kasalar, sepetler → Pizza, Banana, Cat.
-  - **Mucit Atölyesi (batı):** Dişliler, borular, fıçılar → Rocket, Skateboard, Slime.
-- **Dükkân:** Pazar Köşesi'nde, mor çizgili tenteli sevimli bir büyücü tezgâhı.
-- **Keşif Panosu:** Meydanın kenarında dev, açık bir büyü kitabı heykeli. Sayfalarında sunucudaki son keşifler yazar (sosyal vitrin).
+- **Dört bölge (malzeme noktaları bölgelerine göre dağılır; ölçüler `MapLayout`'ta):**
+  - **Volkan (kuzey):** Kızıl kayalar, küçük lav havuzu, kıvılcımlar → DinoEgg, Rocket.
+  - **Okyanus ve Gökkuşağı (doğu):** Kum zemin, mercanlar → Shark, Rainbow.
+  - **Oyuncak Pazarı (güney):** Pembe zemin, renkli oyuncak blokları, market binası → Plushie, BubbleTea, Kitten.
+  - **Slime Laboratuvarı (batı):** Mor taş zemin, slime fıçıları → Slime, Squishy, Glitter.
+- **Dükkân:** Oyuncak Pazarı'nda, kapısı meydana bakan küçük büyücü marketi (G10d).
+- **Dev Keşif Billboard'u:** Kuzey yolunun üstünde kapı gibi duran dev ekran; doğma noktasından ve kazandan okunur (G10b).
+- **Mix Bilgisayarı:** Kazanın önünde, kazana borularla bağlı konsol (G10f).
+- **Kenarlar:** Alçak ahşap çit; dört şelale; uzakta süzülen küçük adalar ve bulutlar.
 - **Yollar:** Meydandan dört bölgeye kıvrılan, taş döşeli yollar; kenarlarda fener direkleri ve mantar lambalar.
 - **Doğma noktası:** Güney yolunun başı; oyuncu doğduğunda kazanı karşısında görsün.
 
@@ -29,65 +31,66 @@ Modeller `ReplicatedStorage.Assets.Models` klasörüne, aşağıdaki **kimlik (I
 ### Malzemeler (10)
 | ID | İstem |
 |---|---|
-| Cat | a small orange tabby cat sitting, big round eyes |
-| Rocket | a small red and white toy rocket with fins |
-| Pizza | a single slice of pepperoni pizza with melting cheese |
-| Volcano | a tiny volcano with glowing orange lava on top |
-| Ghost | a friendly little white ghost with a smile |
-| Skateboard | a skateboard with colorful stickers and green wheels |
-| Ice | a shiny blue ice crystal cube |
-| Lightning | a yellow lightning bolt shape, glowing |
+| Kitten | a tiny fluffy orange kitten sitting, huge sparkly eyes |
+| Plushie | a soft brown teddy bear plush toy with stitched details |
+| BubbleTea | a cup of bubble tea with a big straw and tapioca pearls |
 | Slime | a wobbly green slime blob with two eyes |
-| Banana | a single ripe yellow banana |
+| Squishy | a soft pink squishy toy shaped like a dumpling with a cute face |
+| Glitter | a small jar overflowing with purple and pink glitter sparkles |
+| Shark | a cute chubby blue cartoon shark smiling |
+| Rainbow | a small puffy rainbow arch with two little clouds at the ends |
+| DinoEgg | a speckled green dinosaur egg with a small crack |
+| Rocket | a small red and white toy rocket with fins |
 
 ### Sonuçlar (31)
 | ID | İstem |
 |---|---|
-| AstroCat | a cat wearing a white astronaut helmet and suit |
-| PizzaCat | an orange cat made of pizza, pepperoni spots |
-| GhostKitty | a translucent white ghost cat floating |
-| SnowLeopard | a cute white snow leopard cub with blue spots |
-| ZapCat | a yellow electric cat with lightning bolt tail |
-| GooCat | a green slime cat dripping goo |
-| BananaCat | a cat wearing a banana peel as a hood |
-| SkaterCat | a cat with a backwards cap riding a skateboard |
-| LavaLion | a lion cub with a mane of flowing lava and fire |
-| MegaCat | a giant fluffy orange cat with a crown |
-| DeliveryRocket | a rocket carrying a pizza box |
-| RocketBoard | a skateboard with a red rocket booster on the back |
-| PhantomJet | a ghostly translucent white jet plane |
-| ThunderRocket | a yellow rocket crackling with lightning |
-| BananaRocket | a rocket shaped like a banana |
-| SteamCloud | a puffy gray cloud with a happy face and steam |
-| LavaPizza | a pizza slice with bubbling lava cheese |
-| HauntedPizza | a pizza slice with a spooky ghost face |
-| FrozenPizza | a pizza slice frozen inside a block of ice |
-| BananaPizza | a pizza slice topped with banana slices |
-| BananaPeelBoard | a skateboard made from a banana peel |
-| BananaBlob | a yellow slime blob shaped like a banana |
-| EctoBlob | a glowing translucent green ghost slime |
-| Slushie | a colorful slushie cup with a straw |
-| ElectroJelly | a yellow jelly blob with sparks |
-| ThunderDragon | a small blue dragon with lightning wings |
-| FrostSpirit | a floating ice spirit with crystal crown |
-| IceSkates | a pair of light blue ice skates |
-| HoverBoard | a futuristic glowing yellow hoverboard |
-| MagmaSlug | an orange slug made of magma with glowing cracks |
+| GalaxySlime | a purple slime blob with stars and galaxy swirls inside |
+| PlushDino | a soft green plush dinosaur toy |
+| JetShark | a blue shark with a jet engine on its back and goggles |
+| BobaSquishy | a squishy toy shaped like a bubble tea cup with a face |
+| RainbowKitty | a kitten with rainbow striped fur |
+| GooKitty | a green slime kitten dripping goo |
+| PlushKitty | a soft plush toy kitten with button eyes |
+| SharkCat | a kitten wearing a shark hoodie |
+| AstroKitty | a kitten in a white astronaut suit and helmet |
+| DinoKitty | a kitten wearing a dinosaur costume with spikes |
+| BobaCat | a cat sitting inside a bubble tea cup |
+| RocketRex | a little T-rex riding a red rocket |
+| RainbowRaptor | a raptor dinosaur with rainbow feathers |
+| Megalodon | a huge friendly prehistoric shark with big teeth |
+| CrystalDragon | a small dragon made of shiny purple crystals |
+| DinoSquishy | a squishy toy shaped like a baby dinosaur |
+| SlimeShark | a green slime shark dripping goo |
+| PlushShark | a soft blue plush shark toy |
+| RainbowShark | a shark with rainbow stripes |
+| RainbowSlime | a slime ball with rainbow layers |
+| SquishBall | a squishy stress ball with a happy face |
+| SlimeBoba | a bubble tea cup filled with green slime |
+| Unicorn | a cute white unicorn with a rainbow mane and sparkles |
+| SparkleBear | a teddy bear covered in glitter sparkles |
+| Firework | a colorful firework rocket with sparkles |
+| GlitterBoba | a bubble tea cup full of glitter |
+| RainbowJet | a small jet plane leaving a rainbow trail |
+| RainbowBoba | a bubble tea with rainbow colored layers |
+| MochiBun | a round soft mochi bun shaped like a teddy bear face |
+| Teddynaut | a teddy bear wearing an astronaut helmet |
 | Gloop | a funny brown mud blob with silly eyes |
 
 ### Harita objeleri
 | ID | İstem |
 |---|---|
 | Cauldron | a giant black iron witch cauldron with green bubbling potion |
-| ShopStall | a cute wizard market stall with purple striped awning |
-| BookStatue | a giant open magic spell book on a stone pedestal |
+| ShopStall | a small cute wizard shop building with pointed colorful roof, striped awning and big windows |
+| MixComputer | a cute wizard science computer console with a screen, glowing buttons and a small antenna |
 | Lantern | a cartoon street lantern with warm light |
 | MushroomLamp | a glowing purple mushroom lamp |
 | RuneStone | a round stone with glowing purple rune |
 | LavaRock | a red rock with glowing lava cracks |
-| IceCrystal | a large blue ice crystal cluster |
-| MarketCrate | a wooden crate full of fruit |
-| GearPipe | a brass pipe with gears and valves |
+| Coral | a pink and orange coral cluster |
+| ToyBlocks | a stack of big colorful toy blocks |
+| SlimeVat | a glass vat full of green slime with a metal lid |
+| Rock | a smooth gray boulder |
 | Tree | a round fluffy cartoon tree |
 | FloatingIslandRock | a floating rock island bottom with hanging roots |
 

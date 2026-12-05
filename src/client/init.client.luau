@@ -11,6 +11,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Effects = require(script.Effects)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
+local L = require(script.L)
 local Prompts = require(script.Prompts)
 local Sfx = require(script.Sfx)
 
@@ -24,6 +25,7 @@ end
 local R = Config.Remotes
 
 local world = workspace:WaitForChild("MixWorld")
+L.bindWorld(world)
 local cauldron = world:WaitForChild("Cauldron") :: BasePart
 local liquid = world:WaitForChild("CauldronLiquid") :: BasePart
 Effects.setupCauldron(cauldron, liquid)
@@ -42,7 +44,7 @@ local hud
 hud = Hud.create({
 	onMix = function(slotA: number, slotB: number)
 		if distanceToCauldron() > Config.CAULDRON_PANEL_RANGE then
-			hud.notice("Walk to the cauldron to mix!")
+			hud.notice(L.t("notice.walkToComputer"))
 			return
 		end
 		remote(R.Brew):FireServer(slotA, slotB)
@@ -127,8 +129,16 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	lastBagCount = #state.inventory
 	hud.setState(state)
 end)
-remote(R.Announcement).OnClientEvent:Connect(hud.announce)
-remote(R.Notice).OnClientEvent:Connect(hud.notice)
+remote(R.Announcement).OnClientEvent:Connect(function(info: any)
+	if type(info) == "table" and info.kind == "discovery" and Catalog.isResult(info.resultId) then
+		hud.announce(L.t("announce.discovery", { player = tostring(info.player), result = L.result(info.resultId) }))
+	end
+end)
+remote(R.Notice).OnClientEvent:Connect(function(code: any)
+	if type(code) == "string" then
+		hud.notice(L.t("notice." .. code))
+	end
+end)
 
 -- The first state may have been sent before we connected; ask again.
 remote(R.RequestState):FireServer()
