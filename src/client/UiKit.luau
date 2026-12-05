@@ -80,6 +80,48 @@ function UiKit.worldText(label: TextLabel, thickness: number?)
 	})
 end
 
+-- Kit heading over the world or a dark screen (docs/ARAYUZ.md: Fredoka, white, ink outline and
+-- a hard ink shadow below). Returns the label and its shadow (a copy one DEPTH lower, drawn
+-- behind); keep their Text and TextTransparency together with UiKit.setTitle / fade.
+function UiKit.title(props: { [string]: any }): (TextLabel, TextLabel)
+	local label = make("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = UiKit.Font,
+		TextColor3 = UiKit.C.white,
+		TextScaled = true,
+		ZIndex = 3,
+	})
+	local maxSize = props.MaxTextSize or 48
+	for key, value in props do
+		if key ~= "MaxTextSize" and key ~= "Parent" then
+			(label :: any)[key] = value
+		end
+	end
+	make("UITextSizeConstraint", { MaxTextSize = maxSize, MinTextSize = 20, Parent = label })
+	make("UIStroke", {
+		Name = "Ink",
+		Color = UiKit.C.ink,
+		Thickness = 4,
+		LineJoinMode = Enum.LineJoinMode.Round,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+		Parent = label,
+	})
+	local shadow = label:Clone()
+	shadow.Name = "TitleShadow"
+	shadow.TextColor3 = UiKit.C.ink
+	shadow.ZIndex = label.ZIndex - 1
+	shadow.Position = label.Position + UDim2.fromOffset(0, UiKit.DEPTH + 1)
+	shadow.Parent = props.Parent
+	label.Parent = props.Parent
+	return label, shadow
+end
+
+-- Sets a title's text on the label and its shadow.
+function UiKit.setTitle(label: TextLabel, shadow: TextLabel, text: string)
+	label.Text = text
+	shadow.Text = text
+end
+
 -- Height of an object in design px (for the shadow strip's share of it).
 local function designHeight(obj: GuiObject): number
 	if obj.Size.Y.Scale == 0 and obj.Size.Y.Offset > 0 then

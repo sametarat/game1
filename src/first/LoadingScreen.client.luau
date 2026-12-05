@@ -91,6 +91,25 @@ label.Font = Enum.Font.FredokaOne
 label.TextScaled = true
 label.TextColor3 = Color3.new(1, 1, 1)
 label.Text = LoadingRules.text(LocalizationService.RobloxLocaleId)
+label.ZIndex = 3
+-- Kit heading style (docs/ARAYUZ.md; ReplicatedFirst cannot use Client.UiKit): ink outline
+-- and a hard ink shadow one step below.
+local INK = Color3.fromRGB(20, 11, 51)
+local size = Instance.new("UITextSizeConstraint")
+size.MaxTextSize = 56
+size.MinTextSize = 20
+size.Parent = label
+local ink = Instance.new("UIStroke")
+ink.Color = INK
+ink.Thickness = 4
+ink.LineJoinMode = Enum.LineJoinMode.Round
+ink.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+ink.Parent = label
+local shadow = label:Clone()
+shadow.TextColor3 = INK
+shadow.ZIndex = 2
+shadow.Position = label.Position + UDim2.fromOffset(0, 5)
+shadow.Parent = box
 label.Parent = box
 
 local bar = Instance.new("Frame")
@@ -188,6 +207,8 @@ local function close()
 				TweenService:Create(d, fade, { BackgroundTransparency = 1 }):Play()
 			elseif d:IsA("TextLabel") then
 				TweenService:Create(d, fade, { TextTransparency = 1 }):Play()
+			elseif d:IsA("UIStroke") then
+				TweenService:Create(d, fade, { Transparency = 1 }):Play()
 			end
 		end
 		task.wait(LoadingRules.FADE_SECONDS)

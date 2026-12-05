@@ -12,6 +12,7 @@ local IntroTour = require(ReplicatedStorage.Shared.IntroTour)
 local L = require(script.Parent.L)
 local ControlRestore = require(script.Parent.ControlRestore)
 local Ui = require(script.Parent.Ui)
+local UiKit = require(script.Parent.UiKit)
 
 local IntroTourView = {}
 
@@ -111,16 +112,20 @@ function IntroTourView.play(options: Options)
 		Parent = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui"),
 	})
 	Ui.bindScale(Ui.make("UIScale", { Parent = gui }))
-	local caption = Ui.label({
-		Size = UDim2.new(0.9, 0, 0, 70),
+	-- Kit heading style (white Fredoka, ink outline and hard shadow), not plain navy text.
+	local caption, captionShadow = UiKit.title({
+		Size = UDim2.new(0.9, 0, 0, 76),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.72),
 		Text = "",
-		MaxTextSize = 54,
+		MaxTextSize = 56,
 		TextTransparency = 1,
 		Parent = gui,
 	})
-	local captionStroke = Ui.make("UIStroke", { Thickness = 3, Transparency = 1, Parent = caption })
+	local captionStroke = caption:FindFirstChild("Ink") :: UIStroke
+	local shadowStroke = captionShadow:FindFirstChild("Ink") :: UIStroke
+	captionStroke.Transparency = 1
+	shadowStroke.Transparency = 1
 	local skipButton = Ui.button({
 		Size = UDim2.fromOffset(130, 52),
 		AnchorPoint = Vector2.new(1, 1),
@@ -220,11 +225,16 @@ function IntroTourView.play(options: Options)
 	table.insert(connections, inputConn)
 
 	local function showText(key: string)
-		caption.Text = L.t(key)
-		caption.TextTransparency = 1
-		captionStroke.Transparency = 1
-		TweenService:Create(caption, TweenInfo.new(0.25), { TextTransparency = 0 }):Play()
-		TweenService:Create(captionStroke, TweenInfo.new(0.25), { Transparency = 0.2 }):Play()
+		UiKit.setTitle(caption, captionShadow, L.t(key))
+		local fade = TweenInfo.new(0.25)
+		for _, item: Instance in { caption, captionShadow } do
+			(item :: TextLabel).TextTransparency = 1
+			TweenService:Create(item, fade, { TextTransparency = 0 }):Play()
+		end
+		for _, stroke: Instance in { captionStroke, shadowStroke } do
+			(stroke :: UIStroke).Transparency = 1
+			TweenService:Create(stroke, fade, { Transparency = 0 }):Play()
+		end
 	end
 
 	local function wait(seconds: number)
