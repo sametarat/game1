@@ -126,10 +126,11 @@ def main():
     place_file, script_file, report_file = sys.argv[1:4]
     with open(script_file, encoding="utf-8") as f:
         script = f.read()
+    print("[1/3] Başlangıç (canlı) place kontrolü…")
     guard_not_live_place()
-    print("Test place'e yayınlanıyor…")
+    print("[2/3] Test place'e yayınlanıyor…")
     version = publish(place_file)
-    print(f"Yayınlandı (sürüm {version}). Luau Execution görevi gönderiliyor…")
+    print(f"Yayınlandı (sürüm {version}). [3/3] Luau Execution görevi gönderiliyor…")
     task, logs = run_script(script)
     state = task.get("state", "?")
     checks, failed = [], None
@@ -163,7 +164,18 @@ def main():
         lines += ["", "## Log", "", "```"] + [scrub(str(l)) for l in logs[-200:]] + ["```"]
     with open(report_file, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-    print(f"Rapor: {report_file} — durum {state}, başarısız {failed}")
+    # Results and logs on screen too (scrubbed like the report).
+    print(f"\nGörev durumu: {state}")
+    for c in checks:
+        print(f"  {'OK  ' if c.get('ok') else 'FAIL'} {c.get('name')}  {scrub(str(c.get('detail', '')))}")
+    if state != "COMPLETE":
+        err = task.get("error") or {}
+        print("Görev hatası:", err.get("code", ""), scrub(str(err.get("message", ""))))
+    if logs:
+        print("\n--- log (son 60 satır) ---")
+        for line in logs[-60:]:
+            print(scrub(str(line)))
+    print(f"\nRapor: {report_file} — durum {state}, başarısız {failed}")
     if state != "COMPLETE":
         sys.exit(3)
     sys.exit(1 if failed else 0)
