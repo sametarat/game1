@@ -78,6 +78,14 @@ MapLayout.SHOP_COUNTER_DEPTH = 2
 MapLayout.SHOPKEEPER_INSET = 8.5
 MapLayout.SHOP_DISPLAY_LOCAL = { { -10, 15 }, { 10, 15 } } -- display stands left/right of the door
 
+-- Boutique (G12): a small open stall beside the path to the market, left of the player spawn
+-- (seen right away, out of the spawn's sight lines). Polar position around the map centre,
+-- relative to the market direction.
+MapLayout.BOUTIQUE_ANGLE = 28 -- degrees from the market direction
+MapLayout.BOUTIQUE_DISTANCE = 55
+MapLayout.BOUTIQUE_SIZE = { 14, 10 } -- width, depth (the try-on mirror stands at the front corner)
+MapLayout.BOUTIQUE_MAX_PARTS = 150
+
 function MapLayout.getZoneCenter(zoneIndex: number): (number, number)
 	local zone = MapLayout.Zones[zoneIndex]
 	return zone.direction[1] * MapLayout.ZONE_DISTANCE, zone.direction[2] * MapLayout.ZONE_DISTANCE
@@ -211,7 +219,25 @@ function MapLayout.getObstacles(): { Footprint }
 		local x, z = MapLayout.toWorld(MapLayout.MARKET_ZONE, p[1], p[2])
 		add(list, "ShopDisplay", x, z, 2.5, true)
 	end
+	local bx2, bz2 = MapLayout.getBoutique()
+	local bw, bd = MapLayout.BOUTIQUE_SIZE[1], MapLayout.BOUTIQUE_SIZE[2]
+	add(list, "Boutique", bx2, bz2, math.sqrt(bw * bw + bd * bd) / 2, true)
 	return list
+end
+
+-- The boutique centre (world x, z); its open front faces the market path.
+function MapLayout.getBoutique(): (number, number)
+	local d = MapLayout.Zones[MapLayout.MARKET_ZONE].direction
+	local angle = math.atan2(d[2], d[1]) + math.rad(MapLayout.BOUTIQUE_ANGLE)
+	return math.cos(angle) * MapLayout.BOUTIQUE_DISTANCE, math.sin(angle) * MapLayout.BOUTIQUE_DISTANCE
+end
+
+-- The point on the market path the boutique faces (its door looks there).
+function MapLayout.getBoutiqueFacing(): (number, number)
+	local d = MapLayout.Zones[MapLayout.MARKET_ZONE].direction
+	local x, z = MapLayout.getBoutique()
+	local along = x * d[1] + z * d[2]
+	return d[1] * along, d[2] * along
 end
 
 -- The shop building centre (world x, z) and the direction its door faces (towards the plaza).

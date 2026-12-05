@@ -111,7 +111,64 @@ check(
 	#pathFails == 0,
 	if #pathFails > 0 then table.concat(pathFails, "; ") else string.format("en uzak: %s %.1f sn", slowestName, slowest)
 )
-check("Yol bulma: butik/ayna", true, "haritada butik/ayna yok (henüz yapılmadı), atlandı")
+-- Boutique (G12): walkable to the mirror and inside to the mannequins; small part budget;
+-- the mirror and the three mannequins carry their prompt attributes.
+do
+	local boutique = root:FindFirstChild("Boutique")
+	if not boutique then
+		check("Butik: haritada var", false, "MixWorld.Boutique yok")
+	else
+		local parts, mirror, mannequins = 0, nil, 0
+		for _, d in boutique:GetDescendants() do
+			if d:IsA("BasePart") then
+				parts += 1
+				if d:GetAttribute("BoutiqueMirror") then
+					mirror = d
+				end
+				if type(d:GetAttribute("MannequinSet")) == "string" then
+					mannequins += 1
+				end
+			end
+		end
+		check(
+			"Butik: ≤ " .. MapLayout.BOUTIQUE_MAX_PARTS .. " parça, ayna + 3 manken",
+			parts <= MapLayout.BOUTIQUE_MAX_PARTS and mirror ~= nil and mannequins == 3,
+			string.format("%d parça, ayna %s, %d manken", parts, if mirror then "var" else "YOK", mannequins)
+		)
+		local x, z = MapLayout.getBoutique()
+		local fx, fz = MapLayout.getBoutiqueFacing()
+		local front = Vector3.new(fx - x, 0, fz - z).Unit
+		local goals = {
+			{
+				"butik aynası önü",
+				(if mirror then mirror.Position else Vector3.new(x, 0, z)) * Vector3.new(1, 0, 1) + front * 3,
+			},
+			{ "butik içi (mankenler)", Vector3.new(x, 0, z) + front * 0.5 },
+		}
+		local fails, detail = {}, {}
+		for _, g in goals do
+			local target = g[2] + Vector3.new(0, floorY + 3, 0)
+			local ok = pcall(function()
+				path:ComputeAsync(spawnPoint, target)
+			end)
+			if not ok or path.Status ~= Enum.PathStatus.Success then
+				table.insert(fails, g[1] .. " (" .. tostring(path.Status) .. ")")
+			else
+				local length, last = 0, spawnPoint
+				for _, w in path:GetWaypoints() do
+					length += (w.Position - last).Magnitude
+					last = w.Position
+				end
+				table.insert(detail, string.format("%s %.1f sn", g[1], length / WALK_SPEED))
+			end
+		end
+		check(
+			"Yol bulma: butik/ayna",
+			#fails == 0,
+			if #fails > 0 then table.concat(fails, "; ") else table.concat(detail, ", ")
+		)
+	end
+end
 
 ------------------------------------------------------------------ 2) sight lines
 local function clearLine(from: Vector3, to: Vector3, target: Instance): (boolean, string)

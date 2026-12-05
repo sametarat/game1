@@ -1,7 +1,7 @@
 # Motor içi harita testi raporu (G10l)
 
-- **Tarih:** 2026-12-05 17:37
-- **Test place sürümü:** 6
+- **Tarih:** 2026-12-05 18:00
+- **Test place sürümü:** 9
 - **Görev durumu:** COMPLETE
 - **Sonuç:** BAŞARILI
 
@@ -10,13 +10,14 @@
 | Kontrol | Sonuç | Ayrıntı |
 |---|---|---|
 | Yol bulma: doğma noktasından 47 hedefe yol var ve ≤15 sn | ✅ | en uzak: yumurta Volcano #3 9.8 sn |
-| Yol bulma: butik/ayna | ✅ | haritada butik/ayna yok (henüz yapılmadı), atlandı |
+| Butik: ≤ 150 parça, ayna + 3 manken | ✅ | 62 parça, ayna var, 3 manken |
+| Yol bulma: butik/ayna | ✅ | butik aynası önü 2.0 sn, butik içi (mankenler) 2.8 sn |
 | Görüş: doğma noktasından kazan görünüyor | ✅ |  |
 | Görüş: sinematik kameradan kazan üstündeki sonuç | ✅ |  |
 | Görüş: sinematik kameradan billboard | ✅ |  |
 | Düşme: her malzeme ve saklanma noktasının altında 10 stud içinde zemin var | ✅ |  |
 | Sıkışma: hiçbir nokta bir objenin içinde değil | ✅ |  |
-| Denetim: toplam parça < 800 | ✅ | 403 parça (malzeme modelleri hariç; onlar oyunda World ile gelir) |
+| Denetim: toplam parça < 800 | ✅ | 465 parça (malzeme modelleri hariç; onlar oyunda World ile gelir) |
 | Denetim: ışıklar Brightness ≤ 2 | ✅ |  |
 | Denetim: parçacık LightEmission ≤ 0.5 | ✅ |  |
 | Denetim: Neon parça sayısı (sadece küçük vurgular) | ✅ | 19 Neon parça |
@@ -32,13 +33,14 @@
 
 ```
 [OK] Yol bulma: doğma noktasından 47 hedefe yol var ve ≤15 sn en uzak: yumurta Volcano #3 9.8 sn
-[OK] Yol bulma: butik/ayna haritada butik/ayna yok (henüz yapılmadı), atlandı
+[OK] Butik: ≤ 150 parça, ayna + 3 manken 62 parça, ayna var, 3 manken
+[OK] Yol bulma: butik/ayna butik aynası önü 2.0 sn, butik içi (mankenler) 2.8 sn
 [OK] Görüş: doğma noktasından kazan görünüyor 
 [OK] Görüş: sinematik kameradan kazan üstündeki sonuç 
 [OK] Görüş: sinematik kameradan billboard 
 [OK] Düşme: her malzeme ve saklanma noktasının altında 10 stud içinde zemin var 
 [OK] Sıkışma: hiçbir nokta bir objenin içinde değil 
-[OK] Denetim: toplam parça < 800 403 parça (malzeme modelleri hariç; onlar oyunda World ile gelir)
+[OK] Denetim: toplam parça < 800 465 parça (malzeme modelleri hariç; onlar oyunda World ile gelir)
 [OK] Denetim: ışıklar Brightness ≤ 2 
 [OK] Denetim: parçacık LightEmission ≤ 0.5 
 [OK] Denetim: Neon parça sayısı (sadece küçük vurgular) 19 Neon parça

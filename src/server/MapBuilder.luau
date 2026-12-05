@@ -9,10 +9,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local CosmeticLooks = require(ReplicatedStorage.Shared.CosmeticLooks)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
 local Models = require(ReplicatedStorage.Shared.Models)
 local PartRules = require(ReplicatedStorage.Shared.PartRules)
+local Products = require(ReplicatedStorage.Shared.Products)
 
 local MapBuilder = {}
 
@@ -907,6 +909,250 @@ local function buildShop(root: Instance): Vector3
 	return counter.Position
 end
 
+-- Boutique (G12): an open pastel stall beside the market path. Three mannequins wear the
+-- three Robux sets (set price tag, green), two racks hold coin items (gold tags), and a mirror
+-- carries the "Try on" prompt (client Prompts). Everything opens the Boutique panel; nothing
+-- here sells by itself. Simple parts only, at most MapLayout.BOUTIQUE_MAX_PARTS.
+local BOUTIQUE_WALL = Color3.fromRGB(255, 214, 230)
+local BOUTIQUE_TRIM = Color3.fromRGB(190, 120, 210)
+local MANNEQUIN = Color3.fromRGB(240, 236, 230)
+local ROBUX_TAG = Color3.fromRGB(70, 200, 120)
+local COIN_TAG = Color3.fromRGB(255, 205, 60)
+
+local function priceTag(parent: BasePart, textKey: string, params: { [string]: any }, color: Color3, offsetY: number)
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "PriceTag"
+	tag.Size = UDim2.fromScale(2.6, 0.9)
+	tag.StudsOffset = Vector3.new(0, offsetY, 0)
+	tag.MaxDistance = 45
+	tag.LightInfluence = 0
+	tag.Parent = parent
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundColor3 = Color3.fromRGB(34, 32, 52)
+	text.BackgroundTransparency = 0.15
+	text.Font = Enum.Font.FredokaOne
+	text.TextScaled = true
+	text.TextColor3 = color
+	text.Text = ""
+	text:SetAttribute("TextKey", textKey)
+	local parts = {}
+	for k, v in params do
+		table.insert(
+			parts,
+			string.format("%q:%s", k, if type(v) == "number" then tostring(v) else string.format("%q", v))
+		)
+	end
+	text:SetAttribute("TextParams", "{" .. table.concat(parts, ",") .. "}")
+	text.Parent = tag
+end
+
+-- Places the parts of a boutique look (Shared.CosmeticLooks) on a mannequin body part.
+local function dress(parent: Instance, anchor: BasePart, itemId: string, onTop: boolean)
+	local look = CosmeticLooks.get(itemId)
+	if not look then
+		return
+	end
+	local top = if onTop then anchor.Size.Y / 2 else 0
+	for _, spec in look.parts do
+		local r = spec.rotation or { 0, 0, 0 }
+		part(parent, {
+			Name = itemId .. spec.name,
+			Shape = (Enum.PartType :: any)[spec.shape],
+			Size = Vector3.new(spec.size[1], spec.size[2], spec.size[3]),
+			CFrame = anchor.CFrame
+				* CFrame.new(spec.offset[1], top + spec.offset[2], spec.offset[3])
+				* CFrame.Angles(math.rad(r[1]), math.rad(r[2]), math.rad(r[3])),
+			Color = rgb(spec.color),
+			Material = (Enum.Material :: any)[spec.material or "SmoothPlastic"],
+			CanCollide = false,
+		})
+	end
+	if look.emitter then
+		local attachment = Instance.new("Attachment")
+		attachment.Parent = anchor
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = look.emitter.texture
+		e.Color = ColorSequence.new(rgb(look.emitter.colors[1]), rgb(look.emitter.colors[#look.emitter.colors]))
+		e.Rate = 2
+		e.Lifetime = NumberRange.new(look.emitter.lifetime[1], look.emitter.lifetime[2])
+		e.Speed = NumberRange.new(look.emitter.speed[1], look.emitter.speed[2])
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Size = NumberSequence.new(look.emitter.size, 0)
+		e.LightEmission = math.min(look.emitter.lightEmission, CosmeticLooks.MAX_EMISSION)
+		e.Parent = attachment
+	end
+end
+
+local function mannequin(parent: Instance, base: CFrame, set: string)
+	local model = Instance.new("Model")
+	model.Name = "Mannequin_" .. set
+	model.Parent = parent
+	disc(model, "Stand", base.X, base.Z, 1.1, 0.3, 0.7, BOUTIQUE_TRIM, Enum.Material.SmoothPlastic)
+	for _, side in { -0.5, 0.5 } do
+		part(model, {
+			Name = "Leg",
+			Size = Vector3.new(0.9, 2, 0.9),
+			CFrame = base * CFrame.new(side, 1.7, 0),
+			Color = MANNEQUIN,
+		})
+		part(model, {
+			Name = "Arm",
+			Size = Vector3.new(0.8, 2, 0.8),
+			CFrame = base * CFrame.new(side * 2.8, 3.7, 0),
+			Color = MANNEQUIN,
+		})
+	end
+	local torso = part(model, {
+		Name = "UpperTorso",
+		Size = Vector3.new(2, 2, 1),
+		CFrame = base * CFrame.new(0, 3.7, 0),
+		Color = MANNEQUIN,
+	})
+	torso:SetAttribute("MannequinSet", set) -- the client "Boutique" prompt
+	local head = part(model, {
+		Name = "Head",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(1.3, 1.3, 1.3),
+		CFrame = base * CFrame.new(0, 5.35, 0),
+		Color = MANNEQUIN,
+	})
+	local pieces = Products.setItems(set)
+	for _, item in pieces do
+		if item.slot == "Hat" then
+			dress(model, head, item.id, true)
+		elseif item.slot == "Back" or item.slot == "Aura" then
+			dress(model, torso, item.id, false)
+		end
+	end
+	billboard(head, "set." .. set, UDim2.fromScale(5, 0.9), 2.4, 45)
+	priceTag(torso, "boutique.robux", { price = Products.SET_PRICE }, ROBUX_TAG, -3)
+end
+
+local function rack(parent: Instance, base: CFrame, items: { string })
+	local model = Instance.new("Model")
+	model.Name = "Rack"
+	model.Parent = parent
+	for _, z in { -1.5, 1.5 } do
+		part(model, {
+			Name = "Post",
+			Size = Vector3.new(0.3, 4.4, 0.3),
+			CFrame = base * CFrame.new(0, 2.6, z),
+			Color = BOUTIQUE_TRIM,
+		})
+	end
+	part(model, {
+		Name = "Bar",
+		Size = Vector3.new(0.25, 0.25, 3.3),
+		CFrame = base * CFrame.new(0, 4.6, 0),
+		Color = BOUTIQUE_TRIM,
+	})
+	for i, id in items do
+		local item = Products.get(id)
+		if item then
+			local cloth = part(model, {
+				Name = "Cloth_" .. id,
+				Size = Vector3.new(0.2, 2.2, 0.85),
+				CFrame = base * CFrame.new(0, 3.4, (i - 2) * 1),
+				Color = rgb(item.look.colors[1]),
+				Material = Enum.Material.Fabric,
+				CanCollide = false,
+			})
+			priceTag(cloth, "boutique.coins", { price = item.price }, COIN_TAG, 1.8 + (i % 2) * 0.9)
+		end
+	end
+end
+
+local function buildBoutique(root: Instance)
+	local x, z = MapLayout.getBoutique()
+	local fx, fz = MapLayout.getBoutiqueFacing()
+	-- Local -Z (the open front) faces the market path.
+	local base = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.new(fx, 0, fz))
+	local w, d = MapLayout.BOUTIQUE_SIZE[1], MapLayout.BOUTIQUE_SIZE[2]
+	local inner = d - 1.5 -- the mirror stands on the front strip
+	local folder = Instance.new("Model")
+	folder.Name = "Boutique"
+	folder.Parent = root
+	local back = d / 2 - 0.3
+	-- Tall enough inside (roof underside above 9 studs) for pathfinding's coarse grid and for
+	-- the camera; a lower roof left no walkable room under it in the engine test.
+	local wallH = 9.4
+	part(folder, {
+		Name = "Floor",
+		Size = Vector3.new(w - 1, 0.4, inner),
+		CFrame = base * CFrame.new(0, 0.2, 0.75),
+		Color = Color3.fromRGB(250, 236, 220),
+		Material = Enum.Material.WoodPlanks,
+	})
+	part(folder, {
+		Name = "BackWall",
+		Size = Vector3.new(w - 1, wallH, 0.6),
+		CFrame = base * CFrame.new(0, wallH / 2, back),
+		Color = BOUTIQUE_WALL,
+	})
+	for _, side in { -1, 1 } do
+		part(folder, {
+			Name = "SideWall",
+			Size = Vector3.new(0.6, wallH, inner / 2),
+			CFrame = base * CFrame.new(side * (w / 2 - 0.8), wallH / 2, back - inner / 4),
+			Color = BOUTIQUE_WALL,
+		})
+	end
+	part(folder, {
+		Name = "Roof",
+		Size = Vector3.new(w, 0.5, inner + 0.5),
+		CFrame = base * CFrame.new(0, wallH + 0.25, 0.75),
+		Color = BOUTIQUE_TRIM,
+	})
+	-- Striped awning over the open front.
+	local stripes = 4
+	for i = 1, stripes do
+		part(folder, {
+			Name = "Awning",
+			Size = Vector3.new(w / stripes, 0.25, 2.2),
+			CFrame = base
+				* CFrame.new(-w / 2 + (i - 0.5) * w / stripes, wallH - 0.2, -inner / 2 - 0.1)
+				* CFrame.Angles(math.rad(18), 0, 0),
+			Color = if i % 2 == 0 then Color3.new(1, 1, 1) else Color3.fromRGB(255, 140, 190),
+			-- Overhead decor: not solid. (Solid, the engine test found no path under the roof.)
+			CanCollide = false,
+		})
+	end
+	local sign = part(folder, {
+		Name = "Sign",
+		Size = Vector3.new(7, 1.6, 0.3),
+		CFrame = base * CFrame.new(0, wallH + 1.3, -inner / 2 + 0.6),
+		Color = BOUTIQUE_TRIM,
+	})
+	billboard(sign, "world.boutique", UDim2.fromScale(9, 2), 1.2, 140)
+
+	for i, set in Products.SETS do
+		mannequin(folder, base * CFrame.new((i - 2) * 4, 0, back - 2), set)
+	end
+	rack(folder, base * CFrame.new(-(w / 2 - 1.8), 0, -1), { "PlainCap", "RedCape", "WhiteTrail" })
+	rack(folder, base * CFrame.new(w / 2 - 1.8, 0, -1), { "StrawHat", "SkyCape", "PinkTrail" })
+
+	-- Try-on mirror at the front left corner, turned towards the path.
+	local mirrorAt = base * CFrame.new(-(w / 2 - 1), 0, -d / 2 + 0.6) * CFrame.Angles(0, math.rad(-30), 0)
+	part(folder, {
+		Name = "MirrorFrame",
+		Size = Vector3.new(2.6, 5.4, 0.3),
+		CFrame = mirrorAt * CFrame.new(0, 2.9, 0.1),
+		Color = COIN_TAG,
+	})
+	local glass = part(folder, {
+		Name = "Mirror",
+		Size = Vector3.new(2.1, 4.8, 0.1),
+		CFrame = mirrorAt * CFrame.new(0, 2.9, -0.1),
+		Color = Color3.fromRGB(200, 230, 255),
+		Material = Enum.Material.Glass,
+		Reflectance = 0.4,
+		CanCollide = false,
+	})
+	glass:SetAttribute("BoutiqueMirror", true) -- the client "Try on" prompt
+	billboard(glass, "prompt.mirror", UDim2.fromScale(3, 0.8), 3, 30)
+end
+
 -- Mix Computer (G10f): a cute wizard-science console in front of the cauldron, facing the
 -- spawn, wired to the cauldron with two pipes. The "MixComputer" part is what the client prompt
 -- and the server distance check use. A "MixComputer" Studio model replaces the look.
@@ -1283,6 +1529,7 @@ function MapBuilder.build(): BuiltMap
 	buildZonesAndPaths(root)
 	buildDecor(root)
 	local shopPosition = buildShop(root)
+	buildBoutique(root)
 	local billboardScreen = buildBillboard(root)
 	local computer = buildComputer(root)
 	buildSkyLandmarks(root)
