@@ -24,24 +24,25 @@ function PetEquip.ownsPet(collection: { [string]: number }): boolean
 	return false
 end
 
--- The player's very first pet is equipped by itself (it appears beside them right away).
--- `hadPet` is whether they owned a pet before this result was granted.
-function PetEquip.shouldAutoEquip(resultId: string, hadPet: boolean): boolean
-	return not hadPet and PetEquip.isPet(resultId)
+-- A new pet goes into the Follower slot by itself when that slot is empty (so the first pet
+-- always shows up right away; G12a).
+function PetEquip.shouldAutoEquip(resultId: string, followerEmpty: boolean): boolean
+	return followerEmpty and PetEquip.isPet(resultId)
 end
 
--- Which equip button the result card shows (Shared.Strings key), or nil for none.
---   * auto-equipped or already equipped: none;
+-- Which equip button the result card shows (Shared.Strings key), or nil for none. The card
+-- also lights the fitting slot (Follower for pets, Hand for gear).
+--   * Gloop, auto-equipped, or already worn in its slot: none;
 --   * a pet: "Equip" (take it along);
---   * a Mystery Egg result that is gear: "Wear it now!".
-function PetEquip.cardButton(resultId: string, autoEquipped: boolean, equippedId: string?, fromEgg: boolean): string?
-	if resultId == Catalog.GLOOP or autoEquipped or equippedId == resultId or not Catalog.isResult(resultId) then
+--   * gear: "Wear it now!".
+function PetEquip.cardButton(resultId: string, autoEquipped: boolean, wornInSlot: string?): string?
+	if resultId == Catalog.GLOOP or autoEquipped or wornInSlot == resultId or not Catalog.isResult(resultId) then
 		return nil
 	end
 	if PetEquip.isPet(resultId) then
 		return "result.equipPet"
 	end
-	return if fromEgg then "result.equipNow" else nil
+	return if Catalog.Results[resultId].kind == "Gear" then "result.equipNow" else nil
 end
 
 return PetEquip

@@ -21,6 +21,8 @@ local POLL_SECONDS = 1
 local funnels: { [Player]: Funnel.Funnel } = {}
 local joinTimes: { [Player]: number } = {}
 local getCauldronPosition: (() -> Vector3)? = nil
+local boutiqueSessions: { [Player]: string } = {} -- current boutique funnel session per player
+local boutiqueCounter = 0
 
 local FIELD = {
 	Enum.AnalyticsCustomFieldKeys.CustomField01.Name,
@@ -104,6 +106,7 @@ function Analytics.playerLeft(player: Player)
 	end
 	joinTimes[player] = nil
 	funnels[player] = nil
+	boutiqueSessions[player] = nil
 end
 
 function Analytics.ingredientGained(player: Player)
@@ -134,6 +137,36 @@ function Analytics.mix(player: Player, resultId: string, isNewDiscovery: boolean
 	if totalMixes >= 2 then
 		markFunnel(player, "SecondMix")
 	end
+end
+
+-- Boutique funnel (G12): a new session starts with every "BoutiqueOpened".
+
+function Analytics.boutiqueStep(player: Player, stepName: string, itemId: string?)
+	local step = Funnel.boutiqueStep(stepName)
+	if not step then
+		return
+	end
+	if step == 1 or not boutiqueSessions[player] then
+		boutiqueCounter += 1
+		boutiqueSessions[player] = tostring(player.UserId) .. "-" .. boutiqueCounter
+	end
+	local session = boutiqueSessions[player]
+	if IS_STUDIO then
+		debugPrint("boutique", step, stepName, itemId)
+		return
+	end
+	local ok, err = pcall(function()
+		AnalyticsService:LogFunnelStepEvent(player, "Boutique", session, step, stepName, fields(itemId))
+	end)
+	if not ok then
+		warn("[Analytics] boutique funnel failed: " .. tostring(err))
+	end
+end
+
+-- A completed Robux purchase (Developer Product or Game Pass) or a coin purchase.
+function Analytics.purchase(player: Player, productKey: string, price: number)
+	logCustom(player, "Purchase", price, fields(productKey))
+	Analytics.boutiqueStep(player, "PurchaseCompleted", productKey)
 end
 
 -- Polls new players' distance to the cauldron for the "ReachedCauldron" funnel step.

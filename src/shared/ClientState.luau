@@ -6,7 +6,12 @@ export type ClientState = {
 	inventory: { string },
 	collection: { [string]: number }, -- result id -> count
 	sellValues: { [string]: number }, -- result id -> coins, only for owned results
-	equipped: string,
+	wearing: { [string]: string }, -- slot -> item id (Shared.Slots)
+	owned: { [string]: boolean }, -- boutique items owned
+	stashCount: number, -- bought ingredients waiting for room in the bag
+	quickBrew: boolean,
+	reduceEffects: boolean,
+	achievements: { [string]: { have: number, need: number } },
 	discovered: { [string]: string }, -- recipe key -> result id, only this player's discoveries
 	recipeCount: number, -- total recipes, for the Discovery Book
 	completion: number, -- 0-100

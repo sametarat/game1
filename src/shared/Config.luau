@@ -55,12 +55,15 @@ Config.Remotes = {
 	BuyIngredient = "BuyIngredient",
 	Brew = "Brew",
 	SellResult = "SellResult",
-	Equip = "Equip",
+	Equip = "Equip", -- (slot, itemId | "") put an owned item into its slot, or empty the slot
 	RequestState = "RequestState",
 	SetVolume = "SetVolume", -- (slider name, 0-1) from the settings panel
 	BreakEgg = "BreakEgg", -- one hit on the player's own Mystery Egg
 	IntroSeen = "IntroSeen", -- the first-visit tour finished or was skipped
 	CollectSecret = "CollectSecret", -- (elementId) at a Hidden Discovery Spot
+	BuyCosmetic = "BuyCosmetic", -- (itemId) a coin-priced boutique item
+	SetReduceEffects = "SetReduceEffects", -- (boolean) settings panel
+	BoutiqueEvent = "BoutiqueEvent", -- (stepName, itemId?) analytics only: opened / tried / purchase started
 	-- server -> client
 	StateUpdate = "StateUpdate",
 	BrewStarted = "BrewStarted", -- {a, b, seconds} so the client can play the mixing show
@@ -84,6 +87,9 @@ Config.RateLimits = {
 	BreakEgg = { capacity = 3, refillPerSecond = 3 },
 	IntroSeen = { capacity = 2, refillPerSecond = 0.2 },
 	CollectSecret = { capacity = 3, refillPerSecond = 1 },
+	BuyCosmetic = { capacity = 3, refillPerSecond = 1 },
+	SetReduceEffects = { capacity = 3, refillPerSecond = 1 },
+	BoutiqueEvent = { capacity = 6, refillPerSecond = 2 },
 }
 
 return Config

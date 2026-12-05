@@ -50,6 +50,32 @@ function DataService.getData(player: Player): Data?
 	return nil
 end
 
+-- Saves the player's profile now and waits until a save whose data passes `isSaved` has gone
+-- through (receipts: PurchaseGranted only after the PurchaseId is stored). False on timeout or
+-- when the session is gone.
+function DataService.saveAndWait(player: Player, isSaved: (savedData: any) -> boolean, timeout: number): boolean
+	local profile = profiles[player]
+	if not profile or not profile:IsActive() then
+		return false
+	end
+	if isSaved(profile.LastSavedData) then
+		return true
+	end
+	local done = false
+	local conn = profile.OnAfterSave:Connect(function(saved)
+		if isSaved(saved) then
+			done = true
+		end
+	end)
+	profile:Save()
+	local untilTime = os.clock() + timeout
+	while not done and os.clock() < untilTime and profile:IsActive() do
+		task.wait(0.2)
+	end
+	conn:Disconnect()
+	return done
+end
+
 local function onPlayerAdded(player: Player)
 	local profile = store:StartSessionAsync("Player_" .. player.UserId, {
 		Cancel = function()

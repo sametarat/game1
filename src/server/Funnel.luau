@@ -15,6 +15,17 @@ Funnel.STEPS = {
 	"SecondMix",
 }
 
+-- Boutique funnel (G12): one session per boutique visit, logged with LogFunnelStepEvent.
+Funnel.BOUTIQUE_STEPS = { "BoutiqueOpened", "ItemTried", "PurchaseStarted", "PurchaseCompleted" }
+
+-- The step number of a boutique step name, or nil (client input is checked with this).
+function Funnel.boutiqueStep(name: unknown): number?
+	if type(name) ~= "string" then
+		return nil
+	end
+	return table.find(Funnel.BOUTIQUE_STEPS, name)
+end
+
 local STEP_INDEX: { [string]: number } = {}
 for i, name in Funnel.STEPS do
 	STEP_INDEX[name] = i

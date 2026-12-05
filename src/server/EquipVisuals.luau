@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Models = require(ReplicatedStorage.Shared.Models)
 local PetVisual = require(ReplicatedStorage.Shared.PetVisual)
+local Cosmetics = require(script.Parent.Cosmetics)
 
 local EquipVisuals = {}
 
@@ -157,7 +158,11 @@ local function setOwner(player: Player, model: Model)
 	end
 end
 
-function EquipVisuals.apply(player: Player, resultId: string)
+-- Visual names per slot (the Follower one keeps its old name: PetFallback and tests use it).
+EquipVisuals.NAMES = { Follower = VISUAL_NAME, Hand = "HandVisual" }
+
+-- Builds (or removes, with "") the visual for one mix slot: "Follower" (pet) or "Hand" (gear).
+function EquipVisuals.applySlot(player: Player, slot: string, resultId: string)
 	local character = player.Character
 	if not character then
 		if resultId ~= "" then
@@ -171,7 +176,11 @@ function EquipVisuals.apply(player: Player, resultId: string)
 		end
 		return
 	end
-	local old = character:FindFirstChild(VISUAL_NAME)
+	local name = EquipVisuals.NAMES[slot]
+	if not name then
+		return
+	end
+	local old = character:FindFirstChild(name)
 	if old then
 		old:Destroy()
 	end
@@ -193,6 +202,9 @@ function EquipVisuals.apply(player: Player, resultId: string)
 	end
 
 	local isPet = info.kind == "Pet"
+	if (slot == "Follower") ~= isPet then
+		return -- a result in the wrong slot (PlayerData.wear refuses this; never build it)
+	end
 	local size = Models.sizeFor(resultId) * math.clamp(info.visual.scale, 0.6, 1.6)
 	if isPet then
 		local model = follow(rootPart, resultId, size)
@@ -231,7 +243,23 @@ function EquipVisuals.apply(player: Player, resultId: string)
 	end
 	local model = Models.attach(resultId, rootPart, CFrame.new(1.2, -0.3, -1.2), size, character)
 	if model then
-		model.Name = VISUAL_NAME
+		model.Name = EquipVisuals.NAMES.Hand
+	end
+end
+
+-- One result in its own slot (pets follow, gear is held). Used by the engine test.
+function EquipVisuals.apply(player: Player, resultId: string)
+	local info = Catalog.Results[resultId]
+	EquipVisuals.applySlot(player, if info and info.kind == "Pet" then "Follower" else "Hand", resultId)
+end
+
+-- Everything the player wears: the pet, the gear and the boutique items (Server.Cosmetics).
+function EquipVisuals.applyWearing(player: Player, wearing: { [string]: string })
+	EquipVisuals.applySlot(player, "Follower", wearing.Follower or "")
+	EquipVisuals.applySlot(player, "Hand", wearing.Hand or "")
+	local character = player.Character
+	if character then
+		Cosmetics.apply(character, wearing)
 	end
 end
 

@@ -74,8 +74,8 @@ hud = Hud.create({
 	onSell = function(resultId: string)
 		remote(R.SellResult):FireServer(resultId)
 	end,
-	onEquip = function(resultId: string)
-		remote(R.Equip):FireServer(resultId)
+	onEquip = function(slot: string, itemId: string)
+		remote(R.Equip):FireServer(slot, itemId)
 	end,
 	onSetVolume = function(group: string, value: number)
 		remote(R.SetVolume):FireServer(group, value)
@@ -448,7 +448,7 @@ task.spawn(function()
 	while true do
 		task.wait(12 + math.random() * 10)
 		local state = hud.getState()
-		local info = state and Catalog.Results[state.equipped]
+		local info = state and Catalog.Results[state.wearing.Follower or ""]
 		local character = player.Character
 		if info and info.kind == "Pet" and character then
 			Sfx.play("ingredient." .. info.visual.base, { volume = 0.2 })

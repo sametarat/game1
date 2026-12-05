@@ -22,6 +22,12 @@ local SecretSpots: typeof(require(game.ReplicatedStorage.Shared.SecretSpots)) = 
 local PetEquip: typeof(require(game.ReplicatedStorage.Shared.PetEquip)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.PetEquip)
 	else (require :: any)("../shared/PetEquip")
+local Slots: typeof(require(game.ReplicatedStorage.Shared.Slots)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.Slots)
+	else (require :: any)("../shared/Slots")
+local Products: typeof(require(game.ReplicatedStorage.Shared.Products)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.Products)
+	else (require :: any)("../shared/Products")
 local RecipeBook = if script then require(script.Parent.RecipeBook) else require("./RecipeBook")
 local EggHunt = if script then require(script.Parent.EggHunt) else require("./EggHunt")
 
@@ -47,13 +53,19 @@ export type Stats = {
 	discoveries: number,
 	gloops: number,
 	coinsEarned: number,
+	eggsBroken: number,
 }
 
 export type Data = {
 	coins: number,
 	inventory: { string },
 	collection: { [string]: number }, -- result id -> count
-	equipped: string, -- result id, or "" for nothing
+	wearing: { [string]: string }, -- slot (Shared.Slots) -> item id; empty slots have no key
+	owned: { [string]: boolean }, -- boutique items owned (Shared.Products ids)
+	purchases: { string }, -- processed Developer Product PurchaseIds, newest last (bounded)
+	quickBrew: boolean, -- owns the Quick Cauldron Game Pass (also re-checked with Roblox)
+	stash: { string }, -- bought ingredients waiting for room in the bag (Ingredient Pack)
+	reduceEffects: boolean, -- settings: fewer auras/trails/glows
 	discovered: { [string]: boolean }, -- recipe key -> true
 	stats: Stats,
 	pendingBrew: PendingBrew?, -- set while brewing; ingredients are already removed
@@ -71,7 +83,8 @@ export type BrewOutcome = {
 	reward: number,
 	beginnersLuck: boolean, -- first ever brew was upgraded from Gloop to a real recipe
 	egg: PendingEgg?, -- set when the result became a Mystery Egg (nothing granted yet)
-	autoEquipped: boolean?, -- the player's first pet: equipped by itself
+	autoEquipped: boolean?, -- a pet that went into the empty Follower slot by itself
+	unlocked: { string }?, -- achievement items unlocked by this result
 }
 
 function PlayerData.newTemplate(): Data
@@ -79,9 +92,14 @@ function PlayerData.newTemplate(): Data
 		coins = Config.STARTING_COINS,
 		inventory = {},
 		collection = {},
-		equipped = "",
+		wearing = {},
+		owned = {},
+		purchases = {},
+		quickBrew = false,
+		stash = {},
+		reduceEffects = false,
 		discovered = {},
-		stats = { totalMixes = 0, discoveries = 0, gloops = 0, coinsEarned = 0 },
+		stats = { totalMixes = 0, discoveries = 0, gloops = 0, coinsEarned = 0, eggsBroken = 0 },
 		pendingBrew = nil,
 		nextBrewId = 1,
 		volumes = SoundCatalog.sanitizeVolumes(nil),
@@ -92,6 +110,17 @@ end
 
 local function isCount(value: unknown): boolean
 	return type(value) == "number" and value == value and value >= 0 and value ~= math.huge
+end
+
+-- True if the player has this item: a boutique item they own, or a result in their collection.
+function PlayerData.owns(data: Data, itemId: unknown): boolean
+	if type(itemId) ~= "string" then
+		return false
+	end
+	if Products.get(itemId) then
+		return data.owned[itemId] == true
+	end
+	return (data.collection[itemId] or 0) > 0
 end
 
 -- Repairs loaded data in place so later code can trust its shape (old versions, bugs, manual edits).
@@ -119,12 +148,59 @@ function PlayerData.sanitize(data: Data)
 	end
 	data.discovered = discovered
 
-	if type(data.equipped) ~= "string" or (data.collection[data.equipped] or 0) <= 0 then
-		data.equipped = ""
+	local owned = {}
+	if type(data.owned) == "table" then
+		for id, value in data.owned do
+			if value == true and Products.get(id) then
+				owned[id] = true
+			end
+		end
+	end
+	data.owned = owned
+
+	-- Older saves had one `equipped` result: it moves into its slot (Follower or Hand).
+	local legacy = (data :: any).equipped
+	local wearing: { [string]: string } = if type(data.wearing) == "table" then data.wearing else {}
+	if type(legacy) == "string" and legacy ~= "" and next(wearing) == nil then
+		local slot = Slots.slotOf(legacy)
+		if slot then
+			wearing[slot] = legacy
+		end
+	end
+	(data :: any).equipped = nil
+	data.wearing = {}
+	for slot, item in wearing do
+		if Slots.fits(item, slot) and PlayerData.owns(data, item) then
+			data.wearing[slot] = item
+		end
 	end
 
+	local purchases = {}
+	if type(data.purchases) == "table" then
+		for _, id in data.purchases do
+			if type(id) == "string" and id ~= "" then
+				table.insert(purchases, id)
+			end
+		end
+	end
+	while #purchases > Config.PURCHASE_HISTORY do
+		table.remove(purchases, 1)
+	end
+	data.purchases = purchases
+	data.quickBrew = data.quickBrew == true
+	data.reduceEffects = data.reduceEffects == true
+	local stash = {}
+	if type(data.stash) == "table" then
+		for _, id in data.stash do
+			if Catalog.isShopIngredient(id) then
+				table.insert(stash, id)
+			end
+		end
+	end
+	data.stash = stash
+
 	local stats = if type(data.stats) == "table" then data.stats else {} :: any
-	for _, name in { "totalMixes", "discoveries", "gloops", "coinsEarned" } do
+	for _, name in { "totalMixes", "discoveries", "gloops", "coinsEarned", "eggsBroken" } do
 		if not isCount(stats[name]) then
 			stats[name] = 0
 		end
@@ -328,12 +404,11 @@ function PlayerData.finishBrew(
 		}
 	end
 
-	local hadPet = PetEquip.ownsPet(data.collection)
 	data.collection[resultId] = (data.collection[resultId] or 0) + 1
 	data.stats.totalMixes += 1
-	local autoEquipped = PetEquip.shouldAutoEquip(resultId, hadPet)
+	local autoEquipped = PetEquip.shouldAutoEquip(resultId, data.wearing.Follower == nil)
 	if autoEquipped then
-		data.equipped = resultId
+		data.wearing.Follower = resultId
 	end
 
 	local isNew = false
@@ -357,6 +432,7 @@ function PlayerData.finishBrew(
 		reward = reward,
 		beginnersLuck = beginnersLuck,
 		autoEquipped = autoEquipped,
+		unlocked = PlayerData.unlockAchievements(data),
 	}
 end
 
@@ -368,11 +444,11 @@ function PlayerData.breakEgg(data: Data): BrewOutcome?
 	end
 	data.pendingEgg = nil
 	local resultId = egg.resultId
-	local hadPet = PetEquip.ownsPet(data.collection)
 	data.collection[resultId] = (data.collection[resultId] or 0) + 1
-	local autoEquipped = PetEquip.shouldAutoEquip(resultId, hadPet)
+	data.stats.eggsBroken += 1
+	local autoEquipped = PetEquip.shouldAutoEquip(resultId, data.wearing.Follower == nil)
 	if autoEquipped then
-		data.equipped = resultId
+		data.wearing.Follower = resultId
 	end
 	local reward = 0
 	local isNew = not data.discovered[egg.recipeKey]
@@ -389,6 +465,7 @@ function PlayerData.breakEgg(data: Data): BrewOutcome?
 		reward = reward,
 		beginnersLuck = false,
 		autoEquipped = autoEquipped,
+		unlocked = PlayerData.unlockAchievements(data),
 	}
 end
 
@@ -404,8 +481,10 @@ function PlayerData.sellResult(data: Data, resultId: unknown): (number?, string?
 	end
 	if count == 1 then
 		data.collection[id] = nil
-		if data.equipped == id then
-			data.equipped = ""
+		for slot, worn in data.wearing do
+			if worn == id then
+				data.wearing[slot] = nil
+			end
 		end
 	else
 		data.collection[id] = count - 1
@@ -415,20 +494,165 @@ function PlayerData.sellResult(data: Data, resultId: unknown): (number?, string?
 	return value, nil
 end
 
--- Equips an owned result, or unequips with "".
-function PlayerData.equip(data: Data, resultId: unknown): (boolean, string?)
-	if resultId == "" then
-		data.equipped = ""
+-- Puts an owned item into its slot, or empties the slot with "". The server calls this for the
+-- Equip remote: both values come from the client, so both are checked here.
+function PlayerData.wear(data: Data, slot: unknown, itemId: unknown): (boolean, string?)
+	if not Slots.isSlot(slot) then
+		return false, "WrongSlot"
+	end
+	local s = slot :: string
+	if itemId == "" then
+		data.wearing[s] = nil
 		return true, nil
 	end
-	if not Catalog.isResult(resultId) then
+	if not Slots.slotOf(itemId) then
 		return false, "InvalidResult"
 	end
-	local id = resultId :: string
-	if (data.collection[id] or 0) <= 0 then
+	if not Slots.fits(itemId, s) then
+		return false, "WrongSlot"
+	end
+	if not PlayerData.owns(data, itemId) then
 		return false, "NotOwned"
 	end
-	data.equipped = id
+	data.wearing[s] = itemId :: string
+	return true, nil
+end
+
+-- Buys a coin-priced boutique item. Robux and achievement items are refused here.
+function PlayerData.buyWithCoins(data: Data, itemId: unknown): (boolean, string?)
+	local item = Products.get(itemId)
+	if not item then
+		return false, "InvalidResult"
+	end
+	if item.priceType ~= "coin" then
+		return false, "NotForSale"
+	end
+	if data.owned[item.id] then
+		return false, "AlreadyOwned"
+	end
+	if data.coins < item.price then
+		return false, "NotEnoughCoins"
+	end
+	data.coins -= item.price
+	data.owned[item.id] = true
+	return true, nil
+end
+
+-- Moves stashed ingredients into the bag while there is room. Returns how many moved.
+function PlayerData.drainStash(data: Data): number
+	local moved = 0
+	while #data.stash > 0 and not Inventory.isFull(data.inventory) do
+		Inventory.add(data.inventory, table.remove(data.stash, 1) :: string)
+		moved += 1
+	end
+	return moved
+end
+
+-- Grants a paid Developer Product by its Config.ProductIds key: a set piece, a whole set or the
+-- Ingredient Pack. Called once per receipt (the caller checks the PurchaseId first).
+function PlayerData.grantProduct(data: Data, key: unknown): (boolean, string?)
+	if type(key) ~= "string" then
+		return false, "InvalidResult"
+	end
+	if key == Products.INGREDIENT_PACK.id then
+		for _, id in Catalog.allIngredients() do
+			if Catalog.isShopIngredient(id) then
+				table.insert(data.stash, id)
+			end
+		end
+		PlayerData.drainStash(data)
+		return true, nil
+	end
+	for _, set in Products.SETS do
+		if key == Products.setProductKey(set) then
+			for _, item in Products.setItems(set) do
+				data.owned[item.id] = true
+			end
+			return true, nil
+		end
+	end
+	local item = Products.get(key)
+	if item and item.priceType == "robux" then
+		data.owned[item.id] = true
+		return true, nil
+	end
+	return false, "InvalidResult"
+end
+
+-- Receipt idempotency: was this PurchaseId already granted (and saved with the profile)?
+function PlayerData.isPurchaseProcessed(data: Data, purchaseId: string): boolean
+	return table.find(data.purchases, purchaseId) ~= nil
+end
+
+function PlayerData.recordPurchase(data: Data, purchaseId: string)
+	if PlayerData.isPurchaseProcessed(data, purchaseId) then
+		return
+	end
+	table.insert(data.purchases, purchaseId)
+	while #data.purchases > Config.PURCHASE_HISTORY do
+		table.remove(data.purchases, 1)
+	end
+end
+
+-- Whether the whole-set offer may be shown: only to players owning none of its pieces.
+function PlayerData.canBuySet(data: Data, set: string): boolean
+	for _, item in Products.setItems(set) do
+		if data.owned[item.id] then
+			return false
+		end
+	end
+	return #Products.setItems(set) > 0
+end
+
+-- Progress towards each achievement: { [achievement] = { have, need } }.
+function PlayerData.achievementProgress(data: Data): { [string]: { have: number, need: number } }
+	local epicsNeed, epicsHave = 0, 0
+	local found: { [string]: boolean } = {}
+	for key in data.discovered do
+		local id = RecipeBook.getResultForKey(key)
+		if id then
+			found[id] = true
+		end
+	end
+	for id, info in Catalog.Results do
+		if info.rarity == "Epic" then
+			epicsNeed += 1
+			if found[id] then
+				epicsHave += 1
+			end
+		end
+	end
+	local recipesHave = 0
+	for _ in data.discovered do
+		recipesHave += 1
+	end
+	return {
+		AllRecipes = { have = recipesHave, need = RecipeBook.getRecipeCount() },
+		AllEpics = { have = epicsHave, need = epicsNeed },
+		EggHunter = { have = data.stats.eggsBroken, need = Products.ACHIEVEMENTS.EggHunter.eggs },
+	}
+end
+
+-- Unlocks every achievement reward the player has earned and not yet got. Returns the new item
+-- ids (for the "New reward unlocked" notice).
+function PlayerData.unlockAchievements(data: Data): { string }
+	local new = {}
+	for name, progress in PlayerData.achievementProgress(data) do
+		local item = (Products.ACHIEVEMENTS :: any)[name].item
+		if progress.need > 0 and progress.have >= progress.need and not data.owned[item] then
+			data.owned[item] = true
+			table.insert(new, item)
+		end
+	end
+	table.sort(new)
+	return new
+end
+
+function PlayerData.setReduceEffects(data: Data, value: unknown): (boolean, string?)
+	if type(value) ~= "boolean" then
+		return false, "InvalidSetting"
+	end
+	data.reduceEffects = value
 	return true, nil
 end
 
@@ -459,7 +683,12 @@ function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 		inventory = table.clone(data.inventory),
 		collection = table.clone(data.collection),
 		sellValues = sellValues,
-		equipped = data.equipped,
+		wearing = table.clone(data.wearing),
+		owned = table.clone(data.owned),
+		stashCount = #data.stash,
+		quickBrew = data.quickBrew,
+		reduceEffects = data.reduceEffects,
+		achievements = PlayerData.achievementProgress(data),
 		discovered = discovered,
 		recipeCount = RecipeBook.getRecipeCount(),
 		completion = RecipeBook.getCompletionPercent(data.discovered),

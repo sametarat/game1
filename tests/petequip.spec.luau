@@ -23,34 +23,38 @@ return T.describe("Pets: auto-equip and the Equip button", function()
 		T.expectTrue(PetEquip.ownsPet({ PlushShark = 1 }))
 	end)
 
-	T.it("the first pet is equipped by itself and the client is told", function()
+	T.it("a pet goes into the empty Follower slot by itself and the client is told", function()
 		local d = PlayerData.newTemplate()
 		d.stats.totalMixes = 5 -- no beginner's luck
 		local outcome = brew(d, "Shark", "Plushie")
 		T.expectEqual(outcome.resultId, "PlushShark")
 		T.expectTrue(outcome.autoEquipped)
-		T.expectEqual(d.equipped, "PlushShark")
+		T.expectEqual(d.wearing.Follower, "PlushShark")
 		local payload = CraftResult.build(outcome, d.discovered, CraftResult.newServerFirsts())
 		T.expectTrue(payload.autoEquipped)
-		-- Saved: it survives a save/load clean-up (and comes back on respawn from data.equipped).
+		-- Saved: it survives a save/load clean-up (and comes back on respawn from data.wearing).
 		PlayerData.sanitize(d)
-		T.expectEqual(d.equipped, "PlushShark")
+		T.expectEqual(d.wearing.Follower, "PlushShark")
 	end)
 
-	T.it("later pets are not auto-equipped; gear and Gloop never are", function()
+	T.it("a pet never replaces one already following; gear and Gloop never auto-equip", function()
 		local d = PlayerData.newTemplate()
 		d.stats.totalMixes = 5
 		local gear = brew(d, "Slime", "Rainbow")
 		T.expectTrue(not gear.autoEquipped)
-		T.expectEqual(d.equipped, "")
+		T.expectEqual(d.wearing.Hand, nil)
 		local gloop = brew(d, "BubbleTea", "DinoEgg")
 		T.expectEqual(gloop.resultId, Catalog.GLOOP)
 		T.expectTrue(not gloop.autoEquipped)
-		T.expectEqual(d.equipped, "")
+		T.expectEqual(d.wearing.Follower, nil)
 		T.expectTrue(brew(d, "Shark", "Plushie").autoEquipped)
 		local second = brew(d, "Kitten", "Plushie")
 		T.expectTrue(not second.autoEquipped)
-		T.expectEqual(d.equipped, "PlushShark")
+		T.expectEqual(d.wearing.Follower, "PlushShark")
+		-- Follower emptied (unequipped): the next new pet joins by itself again.
+		PlayerData.wear(d, "Follower", "")
+		T.expectTrue(brew(d, "Kitten", "Plushie").autoEquipped)
+		T.expectEqual(d.wearing.Follower, "PlushKitty")
 	end)
 
 	T.it("a pet from a Mystery Egg is auto-equipped if it is the first", function()
@@ -58,16 +62,16 @@ return T.describe("Pets: auto-equip and the Equip button", function()
 		d.pendingEgg = { resultId = "SharkCat", recipeKey = "Kitten+Shark", zone = 1, spot = 1, createdAt = 0 }
 		local outcome = PlayerData.breakEgg(d) :: any
 		T.expectTrue(outcome.autoEquipped)
-		T.expectEqual(d.equipped, "SharkCat")
+		T.expectEqual(d.wearing.Follower, "SharkCat")
 	end)
 
-	T.it("result card button: Equip for later pets, Wear it now for egg gear, none otherwise", function()
-		T.expectEqual(PetEquip.cardButton("PlushShark", false, "", false), "result.equipPet")
-		T.expectEqual(PetEquip.cardButton("PlushShark", true, "PlushShark", false), nil) -- auto-equipped
-		T.expectEqual(PetEquip.cardButton("PlushShark", false, "PlushShark", false), nil) -- already on
-		T.expectEqual(PetEquip.cardButton("SharkCat", false, "PlushShark", true), "result.equipPet")
-		T.expectEqual(PetEquip.cardButton("Firework", false, "", true), "result.equipNow")
-		T.expectEqual(PetEquip.cardButton("Firework", false, "", false), nil)
-		T.expectEqual(PetEquip.cardButton(Catalog.GLOOP, false, "", false), nil)
+	T.it("result card button: Equip for pets, Wear it now for gear, none when already worn", function()
+		T.expectEqual(PetEquip.cardButton("PlushShark", false, nil), "result.equipPet")
+		T.expectEqual(PetEquip.cardButton("PlushShark", true, "PlushShark"), nil) -- auto-equipped
+		T.expectEqual(PetEquip.cardButton("PlushShark", false, "PlushShark"), nil) -- already on
+		T.expectEqual(PetEquip.cardButton("SharkCat", false, "PlushShark"), "result.equipPet")
+		T.expectEqual(PetEquip.cardButton("Firework", false, nil), "result.equipNow")
+		T.expectEqual(PetEquip.cardButton("Firework", false, "Firework"), nil)
+		T.expectEqual(PetEquip.cardButton(Catalog.GLOOP, false, nil), nil)
 	end)
 end)

@@ -141,14 +141,14 @@ return T.describe("PlayerData", function()
 	T.it("sells results, unequips the last one, and rejects unowned", function()
 		local d = fresh()
 		d.collection.PlushKitty = 2
-		d.equipped = "PlushKitty"
+		d.wearing.Follower = "PlushKitty"
 		local coins = d.coins
 		local value = PlayerData.sellResult(d, "PlushKitty") :: number
 		T.expectEqual(value, Recipes.getSellValue("PlushKitty"))
-		T.expectEqual(d.equipped, "PlushKitty")
+		T.expectEqual(d.wearing.Follower, "PlushKitty")
 		PlayerData.sellResult(d, "PlushKitty")
 		T.expectEqual(d.collection.PlushKitty, nil)
-		T.expectEqual(d.equipped, "")
+		T.expectEqual(d.wearing.Follower, nil)
 		T.expectEqual(d.coins, coins + 2 * value)
 		local v, err = PlayerData.sellResult(d, "PlushKitty")
 		T.expectEqual(v, nil)
@@ -156,15 +156,22 @@ return T.describe("PlayerData", function()
 		T.expectEqual((PlayerData.sellResult(d, 5)), nil)
 	end)
 
-	T.it("equips only owned results", function()
+	T.it("wears only owned items, only in their own slot", function()
 		local d = fresh()
-		T.expectTrue(not PlayerData.equip(d, "SharkCat"))
+		T.expectTrue(not PlayerData.wear(d, "Follower", "SharkCat"))
 		d.collection.SharkCat = 1
-		T.expectTrue((PlayerData.equip(d, "SharkCat")))
-		T.expectEqual(d.equipped, "SharkCat")
-		T.expectTrue((PlayerData.equip(d, "")))
-		T.expectEqual(d.equipped, "")
-		T.expectTrue(not PlayerData.equip(d, {}))
+		T.expectEqual(select(2, PlayerData.wear(d, "Hat", "SharkCat")), "WrongSlot")
+		T.expectTrue((PlayerData.wear(d, "Follower", "SharkCat")))
+		T.expectEqual(d.wearing.Follower, "SharkCat")
+		T.expectTrue((PlayerData.wear(d, "Follower", "")))
+		T.expectEqual(d.wearing.Follower, nil)
+		T.expectTrue(not PlayerData.wear(d, "Follower", {}))
+		T.expectTrue(not PlayerData.wear(d, "Pocket", "SharkCat"))
+		-- Boutique items: only when owned.
+		T.expectEqual(select(2, PlayerData.wear(d, "Hat", "GalaxyHat")), "NotOwned")
+		d.owned.GalaxyHat = true
+		T.expectTrue((PlayerData.wear(d, "Hat", "GalaxyHat")))
+		T.expectEqual(select(2, PlayerData.wear(d, "Back", "GalaxyHat")), "WrongSlot")
 	end)
 
 	T.it("sanitize repairs corrupted data", function()
@@ -173,6 +180,7 @@ return T.describe("PlayerData", function()
 			inventory = { "Kitten", "Dragon" },
 			collection = { PlushKitty = 2, Fake = 3, SharkCat = -1, GooKitty = 0 / 0 },
 			equipped = "SharkCat",
+			owned = { GalaxyHat = true, NotAThing = true, RedCape = "yes" },
 			discovered = { ["Kitten+Plushie"] = true, ["BubbleTea+DinoEgg"] = true, Junk = 1 },
 			stats = { totalMixes = "x" },
 			pendingBrew = { id = 1, a = "Kitten", b = "Dragon" },
@@ -185,7 +193,11 @@ return T.describe("PlayerData", function()
 		T.expectEqual(d.collection.Fake, nil)
 		T.expectEqual(d.collection.SharkCat, nil)
 		T.expectEqual(d.collection.GooKitty, nil)
-		T.expectEqual(d.equipped, "")
+		T.expectEqual(d.equipped, nil) -- the old field is gone
+		T.expectEqual(next(d.wearing), nil) -- SharkCat is not owned any more
+		T.expectTrue(d.owned.GalaxyHat)
+		T.expectEqual(d.owned.NotAThing, nil)
+		T.expectEqual(d.owned.RedCape, nil)
 		T.expectTrue(d.discovered["Kitten+Plushie"])
 		T.expectEqual(d.discovered["BubbleTea+DinoEgg"], nil)
 		T.expectEqual(d.stats.totalMixes, 0)
@@ -210,7 +222,7 @@ return T.describe("PlayerData", function()
 		T.expectEqual(d.collection.AstroCat, nil)
 		T.expectEqual(d.collection.LavaLion, nil)
 		T.expectEqual(d.collection.GooKitty, 1)
-		T.expectEqual(d.equipped, "")
+		T.expectEqual(next(d.wearing), nil)
 		T.expectEqual(d.discovered["Cat+Rocket"], nil)
 		T.expectTrue(d.discovered["Kitten+Slime"])
 		T.expectEqual(d.pendingBrew, nil)
@@ -251,5 +263,15 @@ return T.describe("PlayerData", function()
 		T.expectEqual(#d.inventory, 1)
 		T.expectTrue(not s.isBrewing)
 		T.expectEqual(s.brewSecondsLeft, 0)
+	end)
+
+	T.it("an old save's equipped result moves into its slot", function()
+		local d: any = PlayerData.newTemplate()
+		d.wearing = nil
+		d.equipped = "PlushKitty"
+		d.collection.PlushKitty = 1
+		PlayerData.sanitize(d)
+		T.expectEqual(d.wearing.Follower, "PlushKitty")
+		T.expectEqual(d.equipped, nil)
 	end)
 end)

@@ -20,6 +20,8 @@ local EggService = require(script.Parent.EggService)
 local TextFilter = require(script.Parent.TextFilter)
 local DataService = require(script.Parent.DataService)
 local EquipVisuals = require(script.Parent.EquipVisuals)
+local Monetization = require(script.Parent.Monetization)
+local Products = require(ReplicatedStorage.Shared.Products)
 local MovementCheck = require(script.Parent.MovementCheck)
 local SecretService = require(script.Parent.SecretService)
 local World = require(script.Parent.World)
@@ -41,6 +43,14 @@ local NOTICE_CODES: { [string]: boolean } = {
 	InvalidSlot = true,
 	SlowDown = true,
 	AlreadyCollected = true,
+	AlreadyOwned = true,
+	NotForSale = true,
+	WrongSlot = true,
+	NotOwned = true,
+	AchievementUnlocked = true,
+	Bought = true,
+	PackGot = true,
+	QuickGot = true,
 }
 
 local remotes: { [string]: RemoteEvent } = {}
@@ -105,9 +115,17 @@ local function movedPlausibly(player: Player, action: string): boolean
 	return ok
 end
 
-local function notify(player: Player, code: string?)
+-- `params` may carry { itemId = ... }: the client turns it into the item's name.
+local function notify(player: Player, code: string?, params: { [string]: any }?)
 	if code and NOTICE_CODES[code] then
-		remotes.Notice:FireClient(player, code)
+		remotes.Notice:FireClient(player, code, params)
+	end
+end
+
+local function notifyUnlocked(player: Player, unlocked: { string }?)
+	local list: { string } = unlocked or {}
+	for _, itemId in list do
+		notify(player, "AchievementUnlocked", { itemId = itemId })
 	end
 end
 
@@ -145,7 +163,7 @@ local function bind(name: string, handler: (Player, Data, ...any) -> ())
 end
 
 local function applyEquipVisual(player: Player, data: Data)
-	EquipVisuals.apply(player, data.equipped)
+	EquipVisuals.applyWearing(player, data.wearing)
 end
 
 local function onCollect(player: Player, data: Data, spawnId: any)
@@ -263,7 +281,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 	-- Other players hear the reveal from the cauldron (an Epic one faintly, everywhere).
 	local info = Catalog.Results[outcome.resultId]
 	local rarity = if info then info.rarity else "Common"
-	tellOthers(player, { phase = "result", rarity = rarity })
+	tellOthers(player, { phase = "result", rarity = rarity, mixEffect = data.wearing.MixEffect })
 	local egg = outcome.egg
 	if egg then
 		-- Mystery Egg: the client only learns the rarity and where it lands, not what is inside.
@@ -279,10 +297,13 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 		sendState(player, data)
 		return
 	end
-	remotes.BrewResult:FireClient(player, CraftResult.build(outcome, data.discovered, serverFirsts))
+	local payload: any = CraftResult.build(outcome, data.discovered, serverFirsts)
+	payload.mixEffect = data.wearing.MixEffect -- the cauldron burst in the player's Mix Effect
+	remotes.BrewResult:FireClient(player, payload)
 	if outcome.autoEquipped then
-		applyEquipVisual(player, data) -- the first pet appears beside the player right away
+		applyEquipVisual(player, data) -- a new pet in an empty Follower slot appears right away
 	end
+	notifyUnlocked(player, outcome.unlocked)
 	if outcome.isNewDiscovery then
 		-- This server only (MVP: no cross-server announcements).
 		-- Clients format the text in their own language.
@@ -310,8 +331,11 @@ local function onBrew(player: Player, data: Data, slotA: any, slotB: any)
 		sendState(player, data)
 		return
 	end
+	-- Room freed in the bag: Ingredient Pack leftovers come in now.
+	PlayerData.drainStash(data)
 	-- Each player has their own brew, so many players can use the cauldron at once.
-	local duration = PlayerData.getBrewDuration(1)
+	local duration =
+		PlayerData.getBrewDuration(if Monetization.hasQuickBrew(player) then Products.QUICK_BREW.speedMultiplier else 1)
 	activeBrews[player] = { id = pending.id, endsAt = os.clock() + duration }
 	refreshCauldron()
 	sendState(player, data)
@@ -334,6 +358,7 @@ local function grantEgg(player: Player, data: Data, position: Vector3?)
 	if outcome.autoEquipped then
 		applyEquipVisual(player, data)
 	end
+	notifyUnlocked(player, outcome.unlocked)
 	if outcome.isNewDiscovery then
 		remotes.Announcement:FireAllClients({
 			kind = "discovery",
@@ -378,24 +403,49 @@ local function onSetVolume(player: Player, data: Data, group: any, value: any)
 end
 
 local function onSell(player: Player, data: Data, resultId: any)
-	local wasEquipped = data.equipped
+	local wasWearing = table.clone(data.wearing)
 	local value, err = PlayerData.sellResult(data, resultId)
 	if not value then
 		notify(player, err)
 		return
 	end
 	Analytics.sell(player, resultId, value)
-	if data.equipped ~= wasEquipped then
+	if wasWearing.Follower ~= data.wearing.Follower or wasWearing.Hand ~= data.wearing.Hand then
 		applyEquipVisual(player, data)
 	end
 	sendState(player, data)
 end
 
-local function onEquip(player: Player, data: Data, resultId: any)
-	local ok = PlayerData.equip(data, resultId)
+local function onEquip(player: Player, data: Data, slot: any, itemId: any)
+	local ok, err = PlayerData.wear(data, slot, itemId)
 	if ok then
 		applyEquipVisual(player, data)
-		sendState(player, data)
+	else
+		notify(player, err)
+	end
+	sendState(player, data)
+end
+
+local function onBuyCosmetic(player: Player, data: Data, itemId: any)
+	local ok, err = PlayerData.buyWithCoins(data, itemId)
+	if ok then
+		local item = Products.get(itemId) :: Products.Item
+		Analytics.purchase(player, item.id, item.price)
+		notify(player, "Bought", { itemId = item.id })
+	else
+		notify(player, err)
+	end
+	sendState(player, data)
+end
+
+local function onSetReduceEffects(_player: Player, data: Data, value: any)
+	PlayerData.setReduceEffects(data, value)
+end
+
+local function onBoutiqueEvent(player: Player, _data: Data, stepName: any, itemId: any)
+	-- Analytics only; "PurchaseCompleted" is logged by the server itself, never by the client.
+	if stepName == "BoutiqueOpened" or stepName == "ItemTried" or stepName == "PurchaseStarted" then
+		Analytics.boutiqueStep(player, stepName, if Products.get(itemId) then itemId else nil)
 	end
 end
 
@@ -455,6 +505,31 @@ function GameService.start()
 	bind(Config.Remotes.BreakEgg, onBreakEgg)
 	bind(Config.Remotes.IntroSeen, onIntroSeen)
 	bind(Config.Remotes.CollectSecret, onCollectSecret)
+	bind(Config.Remotes.BuyCosmetic, onBuyCosmetic)
+	bind(Config.Remotes.SetReduceEffects, onSetReduceEffects)
+	bind(Config.Remotes.BoutiqueEvent, onBoutiqueEvent)
+	Monetization.start({
+		onGranted = function(player: Player, key: string)
+			local data = DataService.getData(player)
+			if not data then
+				return
+			end
+			if key == Products.INGREDIENT_PACK.id then
+				Analytics.ingredientGained(player)
+				notify(player, "PackGot")
+			else
+				notify(player, "Bought", { itemId = if Products.get(key) then key else nil, set = key })
+			end
+			sendState(player, data)
+		end,
+		onQuickBrew = function(player: Player)
+			local data = DataService.getData(player)
+			if data then
+				notify(player, "QuickGot")
+				sendState(player, data)
+			end
+		end,
+	})
 	Players.PlayerRemoving:Connect(EggService.remove)
 
 	DataService.onLoaded(onLoaded)

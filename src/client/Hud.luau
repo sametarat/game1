@@ -22,6 +22,7 @@ local Reveal = require(ReplicatedStorage.Shared.Reveal)
 local SecretSpots = require(ReplicatedStorage.Shared.SecretSpots)
 local PanelGate = require(ReplicatedStorage.Shared.PanelGate)
 local PetEquip = require(ReplicatedStorage.Shared.PetEquip)
+local Slots = require(ReplicatedStorage.Shared.Slots)
 local Sfx = require(script.Parent.Sfx)
 local L = require(script.Parent.L)
 local Ui = require(script.Parent.Ui)
@@ -32,7 +33,7 @@ export type Callbacks = {
 	onMix: (slotA: number, slotB: number) -> (),
 	onBuy: (ingredientId: string) -> (),
 	onSell: (resultId: string) -> (),
-	onEquip: (resultId: string) -> (),
+	onEquip: (slot: string, itemId: string) -> (), -- itemId "" empties the slot
 	onSetVolume: (group: string, value: number) -> (),
 	onReplayIntro: () -> (), -- settings: watch the first-visit tour again
 }
@@ -799,7 +800,8 @@ function Hud.create(callbacks: Callbacks)
 				ZIndex = 5,
 				Parent = row,
 			})
-			local isEquipped = state.equipped == id
+			local itemSlot = Slots.slotOf(id) or "Follower"
+			local isEquipped = state.wearing[itemSlot] == id
 			local equip = Ui.button({
 				Size = UDim2.fromOffset(120, 40),
 				AnchorPoint = Vector2.new(1, 0.5),
@@ -813,7 +815,7 @@ function Hud.create(callbacks: Callbacks)
 				Parent = row,
 			})
 			equip.Activated:Connect(function()
-				callbacks.onEquip(if isEquipped then "" else id)
+				callbacks.onEquip(itemSlot, if isEquipped then "" else id)
 			end)
 			-- Two taps to sell, so nothing is sold by accident.
 			local sellText = L.t("items.sell", { value = state.sellValues[id] or 0 })
@@ -1120,7 +1122,7 @@ function Hud.create(callbacks: Callbacks)
 	equipNowButton.Activated:Connect(function()
 		if equipNowId then
 			Sfx.play("ui.click")
-			callbacks.onEquip(equipNowId)
+			callbacks.onEquip(Slots.slotOf(equipNowId) or "Follower", equipNowId)
 			resultFrame.Visible = false
 		end
 	end)
@@ -1596,8 +1598,7 @@ function Hud.create(callbacks: Callbacks)
 		local buttonKey = PetEquip.cardButton(
 			outcome.resultId,
 			outcome.autoEquipped == true,
-			if state then state.equipped else nil,
-			outcome.equipNow == true
+			if state then state.wearing[Slots.slotOf(outcome.resultId) or ""] else nil
 		)
 		equipNowId = if buttonKey then outcome.resultId else nil
 		equipNowButton.Text = if buttonKey then L.t(buttonKey) else ""
