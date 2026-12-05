@@ -72,6 +72,15 @@ Kullanıcı isteği: Malzeme noktalarındaki yuvarlak toplar kalksın; her malze
 - **Canlılık:** Malzemeler yerinde hafifçe dönsün ve yukarı-aşağı süzülsün (istemci tarafında Tween); altında küçük renkli gölge/halka olsun.
 - harita-testci ile kontrol et.
 
+## G10d – Dükkân gerçek bir market gibi olsun (G11'den önce yap)
+Kullanıcı isteği: Dükkân çok düz görünüyor; gerçek bir market gibi olsun, kapı önünde malzeme modelleri sergilensin.
+- **Bina:** Küçük, sevimli bir büyücü marketi: taş/ahşap duvarlar, sivri ya da kubbeli renkli çatı, çizgili tente, büyük vitrin pencereleri, açık kapı, kapının üstünde uzaktan okunan tabela "🧪 Ingredient Market". Pazar Köşesi'nde, kapısı kazan meydanına baksın.
+- **Kapı önü sergi:** Kapının iki yanında ahşap tezgâh/raflar; her malzemenin modeli (Models registry; yoksa G10c'deki şekiller) kendi yerinde dursun, üstünde küçük fiyat etiketi (BillboardGui, ikon + coin fiyatı). Sergideki bir malzemeye yaklaşınca ProximityPrompt "Buy" çıksın ve dükkân paneli o malzeme seçili açılsın (satın alma yine sunucuda doğrulanır).
+- **Atmosfer:** Kasalar, fıçılar, çiçek saksıları, iki fener, kapının yanında sallanan küçük bir tabela; içeride raflar ve sıcak ışık (Brightness ≤ 2, G8 kuralları).
+- **Satıcı:** Tezgâhın arkasında büyücü şapkalı basit bir NPC (R15 rig, hafif el sallama animasyonu), üstünde "Shopkeeper" yazısı. Ana etkileşim noktası tezgâh olsun.
+- **Performans:** Toplam ~150 parçayı geçme; tekrar eden objeler aynı modelin kopyası.
+- harita-testci ile kontrol et (okunabilirlik, parça sayısı, sergi ile yol çakışması).
+
 ## G11 → DUR
 - ILERLEME.md'ye G8–G10 özeti ve harita raporunun kısa özetini yaz. DUR ve kullanıcıya özet ver.
 - Not: Malzeme temalarının yenilenmesi (trend öğeler) ve para kazanma kararları kullanıcıdan gelecek; şimdilik dokunma.
