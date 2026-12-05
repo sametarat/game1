@@ -661,6 +661,34 @@ Aşağıdaki maddeler, sen o görevleri bitirdikten sonra eklendi. Hepsi kuyrukt
 - `star` (level) ikonunda yıldızın arkasında fazladan bir disk var. Modelde iki parça varsa diski gizle; yoksa planlayıcıya bildir, yeniden üretilecek.
 - Studio Output'ta önce/sonra ekran görüntüsü: `docs/ekran/ikonlar-once.png`, `ikonlar-sonra.png`.
 
+## G18o – Arayüz v2: derinlik, 3D kartlar ve hareket (kullanıcı: "arayüzleri 3D ve iyi kalitede yapıyoruz")
+Paneller 2D kalır; "pahalı" his dört katmandan gelir. Hepsi `UiKit`'e yerleşik olsun ki her ekran otomatik alsın.
+
+**1. Derinlik (her panel ve düğme)**
+- Panel: arka plana dikey `UIGradient` (üst #FBF8FF → alt #EDE4FF). Üst kenarda içeride 6 px yüksekliğinde beyaz parlama şeridi (Transparency 0.55, köşeleri yuvarlak). Kenar `UIStroke` 4 px #140B33. Altında 8 px sert gölge (ayrı Frame, #140B33, %0 saydam, panelin 8 px altında).
+- Düğme: renginin kendi tonlarıyla dikey gradyan (üst %12 açık, alt %12 koyu). Üst yarıda beyaz parlama (Transparency 0.7). Alt sert gölge 4 px. Basılıyken gölge 1 px olur ve düğme 3 px aşağı iner ("pressable").
+- Nadirlik çerçeveleri: Common yok; Rare'de mavi `UIStroke` + yavaş dönen `UIGradient` parıltısı; Epic'te mor-pembe dönen parıltı ve 1,5 sn'de bir küçük ışıltı parçacığı (UI içinde ImageLabel). "Efektleri azalt" açıkken dönme yok.
+- Arka plan karartması: panel açıkken ekran %45 karartılır ve kenarlara hafif vinyet eklenir.
+
+**2. 3D kartlar (ViewportFrame)**
+- Butik kartları, Keşif Kitabı kartları, Yeni keşif kartı, Mix panelindeki iki malzeme yuvası ve sonuç yuvası, Kardan Kanka kartı: modelin kendisi yavaşça dönerek (8 sn'de tam tur) gösterilir. Model `Assets.Models` / `Assets.Icons`'tan gelir; yoksa yer tutucu (Shapes).
+- Kilitli tarif: aynı model, siyah siluet (bütün parçalar #2A2147, Material SmoothPlastic) ve dönmez. Siluet, sonucu ele vermesin diye sadece **daha önce bir malzemesi denenmiş** tariflerde gösterilir; diğerleri "?" küre.
+- Işık her ViewportFrame'de aynı: Ambient (140,130,170), LightColor (255,245,230), LightDirection (-1,-1.5,-1). Kamera 3/4 açı, FOV 30.
+- Performans: aynı anda en fazla 12 dönen ViewportFrame; kaydırma listesinde ekran dışındakilerin modeli `Parent = nil`. Telefonda FPS ölçümü ILERLEME'ye.
+
+**3. Hareket (TweenService; süre ve eğriler sabit, `UiMotion` modülünde)**
+- Panel açılış: ölçek 0.85 → 1.04 → 1.0 (0,18 sn Back Out + 0,08 sn Quad Out), saydamlık 1 → 0. Kapanış: 1.0 → 0.9, 0,12 sn Quad In.
+- Düğme: basınca ölçek 0,94 (0,06 sn), bırakınca 1,0 (0,14 sn Back Out). Üstüne gelince (masaüstü) 1,04.
+- Coin/XP sayacı: sayı 0,6 sn'de akarak artar (Quad Out); her artışta ikon 1,15'e zıplar. Coin kazanınca 3–6 küçük coin ikonu kazanılan yerden sayaca uçar (0,5 sn, eğri yol).
+- Yeni keşif kartı: kart 0,25 sn'de alttan zıplayarak gelir; ışık ışınları arkada yavaşça döner; nadirliğe göre konfeti (Common 12, Rare 24, Epic 40 parça; "Efektleri azalt" açıkken 8).
+- Bildirim (toast): üstten kayarak gelir, 2,5 sn durur, yukarı kayarak gider. Aynı anda en fazla 2, sıraya girer.
+- Seviye atlama: ekran ortasında büyük yıldız ikonu (Icon3D) dönerek büyür, "SEVİYE 8!" yazısı harf harf zıplar, 1,6 sn.
+- Hiçbir animasyon 0,4 sn'yi geçmez (gösteri anları hariç), oyuncuyu bekletmez; animasyon sürerken düğmeler basılabilir kalır.
+
+**4. Kabul**
+- Bütün ekranların önce/sonra görüntüleri 3 boyutta (844×390, 1180×820, 1920×1080): `docs/ekran/v2/`.
+- kidemli-inceleyici performans ve "Efektleri azalt" uyumunu kontrol etsin.
+
 ## G18h – İnceleme
 - kidemli-inceleyici: etkinlik tarih mantığı (saat dilimi, bitişte temizlik), topluluk ağacı sayacının sömürüsü, kartopu spam/taciz önleme, günlük ödül tekrar alma açığı, politika kontrolü. harita-testci: ağaç ve Kar Dede görüşü kapatıyor mu, kar yığınlarına yol var mı. Motor testi 0 hata.
 
