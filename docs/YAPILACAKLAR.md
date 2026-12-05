@@ -478,3 +478,49 @@ Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikala
 
 ## G17 → DUR
 - ILERLEME.md'ye özet ve Studio kontrol listesi: yeni bir hesapla ilk 10 dakikayı oyna (ilk kilit kaç dakikada açıldı, hedefler hep anlaşılır mıydı, seviye 3–4'e ulaşıldı mı).
+
+
+---
+
+# Altıncı tur – Kış Mix etkinliği ve büyüme özellikleri – G17'den sonra, sırayla, onay beklemeden; G19'da dur
+Hedef: ~20 Aralık civarı yayında ve etkinlik açık. Önce TASARIM.md'ye "Etkinlikler" ve "Büyüme" bölümlerini yaz.
+
+## G18a – Etkinlik altyapısı
+- `src/shared/Events.luau` (saf, testli): etkinlik tanımı `{id, startUtc, endUtc, ...}`; sunucu saatine göre aktif mi? Kış Mix: 2026-12-19 00:00 UTC – 2027-01-07 00:00 UTC (Config'den değişebilir). Studio'da test için `Config.ForceEvent` niteliği.
+- Etkinlik kapanınca etkinliğe özel her şey (kar, ağaç, kar tanesi, kartopu, ödül yolu) kendiliğinden kalkar; keşifler ve kazanılan ödüller kalır. Geri sayım GERÇEK bitiş tarihini gösterir.
+
+## G18b – Kış görünümü
+- **Kar yağışı:** İstemci tarafı ParticleEmitter, kameranın etrafında hafif kar; mobilde düşük oran, "Efektleri azalt" ile daha az. Parlaklık G8 sınırlarında.
+- **Karlı ada:** Çim renkleri beyaz-mavi tona geçer, çatı ve ağaçlara kar kapakları (az parça), kazanın çevresine 3 küçük kardan adam, market/butik tentelerine ışık zinciri (Beam ile, Neon parça sayısı G8 sınırında kalsın).
+- **Kış gökyüzü:** ZoneSky'a "Kış" teması: meydanda pembe-mor kış akşamı, hafif kutup ışığı şeritleri.
+
+## G18c – Dev Yılbaşı Ağacı (meydanın yeni simgesi, kullanıcı isteği)
+- Meydanda, her yerden görünen **çok büyük bir yılbaşı ağacı** (~60–70 stud). Kazanın, Mix Bilgisayarı'nın ve billboard'un görüşünü KAPATMAYACAK konumda (sinematik kadraj ve doğma noktası görüşü korunur; harita-testci ve motor testi doğrulasın). Katmanlı koniler, tepede dev yıldız. Parça bütçesi ≤ 60.
+- **Topluluk ağacı (sosyal kanca):** Sunucudaki herkesin topladığı kar taneleri ağaca "süs" olarak işler. Aşamalar: çıplak → ışıklar → süsler → girlanda → tepede yıldız. Her aşama açıldığında kısa bir kutlama (ışıklar yanar, tek tonlu setten çıngırak akoru, billboard'da "Ağaç ışıklandı!"). %100 olunca havai fişek ve o sunucudaki herkese küçük bir hediye (coin + XP). Hedef sayı sunucudaki oyuncu sayısına göre ölçeklenir (saf, testli). Sunucu yeniden başlayınca sıfırlanır.
+- Ağacın etrafında oyuncuların koleksiyon yaratıklarını bırakabileceği değil, sadece dekoratif hediye kutuları (sabit).
+
+## G18d – Dev Kar Dede ve günlük hediye
+- Ağacın yanında **dev, sevimli bir kardan adam: "Kar Dede"** (~25 stud; havuç burun, atkı, şapka, el sallama animasyonu). Yanına yaklaşınca ProximityPrompt "Hediyeni al".
+- **Günlük hediye (günlük ödül sistemi, etkinlikten bağımsız kalıcı altyapı):** Art arda giriş günleri 1–7: içerikleri SABİT ve önceden görünür (ör. 1. gün 50 coin, 3. gün 1 Malzeme Paketi eşdeğeri, 7. gün kozmetik). Şans yok. Bir gün kaçırınca seri 1'e döner ama hiçbir şey kaybedilmez. Etkinlik dışındayken hediyeyi meydandaki normal bir hediye kutusu verir (Kar Dede sadece kışta).
+- Hediye kutusu açılışı: kutu sallanır, kapak uçar, ödül ikonu yükselir (yumurta açılışı tarzında, kısa).
+
+## G18e – Kar tanesi, kış tarifleri, kartopu
+- **Kar Tanesi** (etkinlik malzemesi): Her bölgede kar yığınları; dokununca dağılır ve kar tanesi düşer (oyuncu başına bekleme süresi). Dükkânda satılmaz.
+- **4 kış tarifi:** Kitten + Snowflake = SnowKitty (Common), BubbleTea + Snowflake = HotCocoa (Common), Shark + Snowflake = IceShark (Rare), DinoEgg + Snowflake = FrostDragon (Epic). Kilitli bölgelerin malzemeleriyle yapılanlar o bölge açılınca yapılabilir. Yer tutucu görseller Shapes ile; mesh prompt'larını GORSEL.md'ye ekle. Keşif sayıları (30 → 34) her yerde güncellensin, ilerleme eşiklerine etkisini test et.
+- **Kartopu:** Kar yığınından kartopu al, at: çarpınca sadece "puf" ve karlı yüz efekti, hasar yok, oyuncuyu itmez. Ayarlardan "Bana kartopu atılmasın" seçeneği (kapalıysa sana çarpmaz). Hız sınırı (spam yok), sunucu doğrular.
+
+## G18f – Kış ödül yolu ve Kış Seti
+- Ücretsiz ödül çubuğu: 10 / 25 / 50 / 100 kar tanesi → kar izi efekti, Kar Şapkası, "Kış Büyücüsü" unvanı, Kış Pelerini. En iyi ödüller ücretsiz.
+- Butikte satın alınabilir **Kış Seti** (sadece etkinlik süresince satışta, fiyat açık, şans yok): ürünleri `Products.luau`'ya `active` etkinliğe bağlı olarak ekle; Robux ürünlerini Dashboard'da planlayıcı oluşturacak (kullanıcıya liste ver, ID'ler `~/oyunlar/urun-idleri.json`'a eklenecek).
+
+## G18g – Büyüme özellikleri (etkinlikten bağımsız)
+- **Arkadaş daveti:** HUD'da "Davet et" düğmesi (`SocialService:PromptGameInvite`, desteklenmiyorsa gizli). Arkadaşla aynı sunucuda oynayınca ikisine de küçük XP bonusu (saatte bir sınırlı, testli).
+- **Sunucu boyutu:** 14 oyuncu önerisi; değiştirme adımı Dashboard'da yapılır, kullanıcıya G19 özetinde adım olarak yaz.
+- **Özel sunucu:** Fiyatı ve açılması Dashboard'da; G19 özetine adım olarak yaz.
+- **Politika kontrolü:** `PolicyService:GetPolicyInfoForPlayerAsync` ile bölge/yaş kısıtlamalarını oku; kısıtlı oyuncuda ilgili satış düğmeleri ve sosyal bağlantılar gizlensin (pcall, varsayılan güvenli taraf: kısıtlı say).
+
+## G18h – İnceleme
+- kidemli-inceleyici: etkinlik tarih mantığı (saat dilimi, bitişte temizlik), topluluk ağacı sayacının sömürüsü, kartopu spam/taciz önleme, günlük ödül tekrar alma açığı, politika kontrolü. harita-testci: ağaç ve Kar Dede görüşü kapatıyor mu, kar yığınlarına yol var mı. Motor testi 0 hata.
+
+## G19 → DUR
+- ILERLEME.md'ye özet, Studio kontrol listesi (Config.ForceEvent ile kışı aç: kar, ağacın aşamaları, Kar Dede hediyesi, kartopu, kış tarifleri, ödül yolu) ve kullanıcının Dashboard adımları (sunucu boyutu, özel sunucu, Kış Seti ürünleri).
