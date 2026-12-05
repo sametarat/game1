@@ -642,3 +642,41 @@ Bu sayılara malzeme noktaları (oyuncu sayısına göre 10–23 nokta, her biri
 
 - **Hedef:** `tourFirstFrame` ≤ 3 sn. Bu VPS'te Studio olmadığı için ölçemedim; değerleri Studio'da Play ile senin okuman gerekiyor.
 - **Hedef aşılırsa:** Önce `firstState` satırına bak. Tur, oyuncu verisi (ProfileStore) yüklenince başlıyor, çünkü "turu gördü mü" bilgisi kayıtta. Gecikme oradaysa çözüm veri yükleme tarafında aranmalı.
+
+### 4. Studio Play elle kontrol listesi
+Her kontrolü hem ilk giriş hem tekrar giriş durumunda yap. İlk giriş için Play'den önce Studio'da kaydı sıfırla (`introSeen = false`); tekrar giriş için sıfırlama yapma. Her maddeyi ✅ veya ❌ ile işaretleyip bana geri yazman yeterli.
+
+**A. Yükleme ve tur**
+- [ ] 1. Play'e basınca kazanlı, "Mixing…" yazılı yükleme ekranı görünüyor ve en fazla birkaç saniyede kapanıyor.
+- [ ] 2. Çıktıda `[LoadTiming]` satırları var. `tourFirstFrame` en fazla 3 sn (sayıları yaz).
+- [ ] 3. İlk girişte tur hemen başlıyor. Tekrar girişte tur yok ve doğrudan oyun açılıyor.
+- [ ] 4. Turu sonuna kadar izle. Bitince:
+  - avatar görünüyor
+  - kamera karakterin arkasında (yere bakmıyor)
+  - HUD geri gelmiş
+- [ ] 5. Yeni bir Play'de turu "Atla" butonuyla geç; 4. maddedeki üç şeyi tekrar kontrol et.
+- [ ] 6. Yeni bir Play'de turu bir tuşla/tıklamayla geç; 4. maddedeki üç şeyi tekrar kontrol et.
+
+**B. Avatar ve hareket**
+- [ ] 7. Avatar görünüyor (gövde, kafa, aksesuarlar) ve doğru yerde, meydandaki PlayerSpawn'da doğuyor.
+- [ ] 8. WASD/joystick ile yürüyebiliyor, Space ile zıplayabiliyorsun.
+- [ ] 9. Fare/sağ tık ile kamerayı döndürebiliyor, tekerlekle yakınlaşabiliyorsun. Kamera karakteri takip ediyor.
+- [ ] 10. Çıktıda `[IntroTour] restore steps failed` ya da `[LoadingScreen]` uyarısı yok.
+
+**C. Etkileşimler**
+- [ ] 11. Bir malzemeye yaklaş: "Pick up / Al" çıkıyor, **E** ile toplanıyor, çantaya giriyor.
+- [ ] 12. Dükkâna yaklaş: E ile panel açılıyor, uzaklaşınca kapanıyor.
+- [ ] 13. Pazardaki vitrin masasında "Buy / Satın al" çıkıyor.
+- [ ] 14. Mix Bilgisayarı'nda E ile karıştırma paneli açılıyor.
+- [ ] 15. Bir gizli noktada (ışıltı) "Topla" çıkıyor ve E ile toplanıyor.
+
+**D. Yeniden doğma ve pet**
+- [ ] 16. Karakteri öldür/sıfırla (Esc → Reset). Yeniden doğunca:
+  - görünüyorsun
+  - yürüyebiliyorsun
+  - kamera arkanda
+  - kuşanılmış pet yanında
+- [ ] 17. İlk pet kuşanılıyken yürü: pet seni takip ediyor, karakteri itmiyor ya da fırlatmıyor.
+
+**E. Telefon emülatörü**
+- [ ] 18. Telefon görünümünde dokunmatik joystick çalışıyor, Atla butonu ve prompt'lar dokunmayla çalışıyor.
