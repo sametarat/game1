@@ -43,18 +43,12 @@ function PetVisual.contentIds(values: { string }): { string }
 	return out
 end
 
--- The backup look is needed when any of the pet's content failed to load (status is the
--- Enum.AssetFetchStatus name) or nothing of the pet is visible.
-function PetVisual.needsFallback(statuses: { [string]: string }, visibleParts: number): boolean
-	if visibleParts <= 0 then
-		return true
-	end
-	for _, status in statuses do
-		if status ~= "Success" then
-			return true
-		end
-	end
-	return false
+-- The backup look is needed only when nothing of the pet is visible or a MeshPart has no size
+-- (an empty mesh). Preload results are NOT used: ContentProvider:PreloadAsync always answers
+-- "Failure" ("Asset type does not match requested type") for Studio AI-mesh MeshIds even
+-- though they draw fine (2026-12-05, every pet fell back to the placeholder).
+function PetVisual.needsFallback(visibleParts: number, emptyMeshParts: number): boolean
+	return visibleParts <= 0 or emptyMeshParts > 0
 end
 
 return PetVisual

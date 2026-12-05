@@ -5,10 +5,10 @@ local AssetRules = require("../src/shared/AssetRules")
 
 return T.describe("Pet visual checks and backup look", function()
 	T.it("backup look when any mesh failed or nothing is visible", function()
-		T.expectTrue(not PetVisual.needsFallback({ ["rbxassetid://1"] = "Success" }, 3))
-		T.expectTrue(PetVisual.needsFallback({ ["rbxassetid://7430071123"] = "Failure" }, 3))
-		T.expectTrue(PetVisual.needsFallback({}, 0))
-		T.expectTrue(not PetVisual.needsFallback({}, 4)) -- placeholder pets have no meshes
+		T.expectTrue(not PetVisual.needsFallback(3, 0)) -- the Studio model is used as it is
+		T.expectTrue(PetVisual.needsFallback(0, 0)) -- nothing visible
+		T.expectTrue(PetVisual.needsFallback(3, 1)) -- a MeshPart of size 0
+		T.expectTrue(not PetVisual.needsFallback(4, 0)) -- placeholder pets have no meshes
 	end)
 
 	T.it("content ids are unique, sorted and skip empty values", function()

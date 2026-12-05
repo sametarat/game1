@@ -9,7 +9,6 @@
 --   * Mobile: other players' pets past 150 studs are hidden, past 60 updated every 3rd frame.
 --   * Studio: every 2 s "[PetMotion] dist=.. jump=.." for your own pet (jitter as a number).
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -75,20 +74,6 @@ local function setUp(model: Model)
 	end
 end
 
-local function contentOf(model: Model): { string }
-	local values = {}
-	for _, d in model:GetDescendants() do
-		if d:IsA("MeshPart") then
-			table.insert(values, d.MeshId)
-			table.insert(values, d.TextureID)
-		elseif d:IsA("SpecialMesh") then
-			table.insert(values, d.MeshId)
-			table.insert(values, d.TextureId)
-		end
-	end
-	return PetVisual.contentIds(values)
-end
-
 local function visibleParts(model: Model): number
 	local n = 0
 	for _, d in model:GetDescendants() do
@@ -99,39 +84,33 @@ local function visibleParts(model: Model): number
 	return n
 end
 
--- The model for `petId` at `size`: the Studio model if its meshes load, else the placeholder.
--- Yields (mesh preload).
+-- MeshParts with no size (an empty or broken mesh).
+local function emptyMeshParts(model: Model): number
+	local n = 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("MeshPart") and d.Size.Magnitude < 1e-3 then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- The model for `petId` at `size`: the Studio model as it is; the placeholder only when the
+-- model shows nothing or has an empty MeshPart (Shared.PetVisual.needsFallback).
 local function buildModel(petId: string, size: number): Model?
 	local model = Models.spawnAt(petId, CFrame.new(), size, staging)
 	if not model then
 		return nil
 	end
-	local ids = contentOf(model)
-	local statuses: { [string]: string } = {}
-	if #ids > 0 then
-		pcall(function()
-			ContentProvider:PreloadAsync(ids, function(id: string, status: Enum.AssetFetchStatus)
-				statuses[id] = status.Name
-			end)
-		end)
-		for _, id in ids do
-			statuses[id] = statuses[id] or "Failure"
-		end
-	end
-	if PetVisual.needsFallback(statuses, visibleParts(model)) then
-		local failed = {}
-		for id, status in statuses do
-			if status ~= "Success" then
-				table.insert(failed, id .. "=" .. status)
-			end
-		end
+	local empty = emptyMeshParts(model)
+	if PetVisual.needsFallback(visibleParts(model), empty) then
 		if RunService:IsStudio() and not warned[petId] then
 			warned[petId] = true
 			warn(
 				string.format(
-					"[PetEquip] Assets.Models.%s could not load its meshes (%s): showing the placeholder. See docs/ASSETS.md.",
+					"[PetEquip] Assets.Models.%s %s: showing the placeholder. See docs/ASSETS.md.",
 					petId,
-					if #failed == 0 then "nothing visible" else table.concat(failed, ", ")
+					if empty > 0 then "has " .. empty .. " MeshPart(s) of size 0" else "shows nothing"
 				)
 			)
 		end
