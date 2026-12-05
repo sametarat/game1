@@ -854,3 +854,135 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 - Meydanda hediye kutusu duruyor. Kışta yerini Kar Dede alıyor (25 stud, el sallıyor, "Hediyeni al").
 - Motor testinde hediye kutusuna ve Kar Dede'ye yol var. Kar Dede 16 parça. 0 hata.
 
+
+### G18e – Kar yığınları ve kartopu
+- Her bölgede 3 kar yığını var. Bir yığından kar tanesi (ağaca katkı) ve kartopu alınıyor; çantada en fazla 5 kartopu taşınabiliyor.
+- Kartopu düğmesi atma düğmesinin yanında. Vurulan oyuncunun yüzü karlanıyor.
+- Ayarlarda "Bana kartopu atılmasın" anahtarı var; açıkken top içinden geçiyor.
+- Kış tarifleri bonus: SnowKitty, HotCocoa, IceShark ve FrostDragon. Kitabın "hepsini bul" hedefleri sadece kalıcı 40 tarifi sayıyor.
+
+### G18f – Kış ödül yolu ve Frost seti
+- Bedava ödül yolu: 10 kar tanesi Kar İzi, 25 kar tanesi Kar Beresi, 50 kar tanesi "Kış Büyücüsü" unvanı, 100 kar tanesi Kış Pelerini.
+- Frost seti (Robux, kozmetik) sadece etkinlik sırasında satışta. Alan oyuncular etkinlikten sonra da giymeye devam ediyor.
+
+### G18g – Arkadaşla oyna
+- Arkadaşınla 5 dakika aynı sunucuda kalırsan +25 XP alırsın; bonus saatte bir veriliyor.
+- "Davet et" düğmesi sadece politika izin veriyorsa görünüyor.
+
+### G18i – Kar Dede'ye hediye
+- Çantandaki ya da sonuç listendeki bir şeyi Kar Dede'ye verebilirsin; günde en fazla 15 hediye.
+- Karşılığında kar tanesi, XP ve ağaca katkı geliyor. Verdiğin yaratık ağaca süs olarak asılıyor.
+- Epic hediye billboard'a çıkıyor ve sunucudaki herkese bir kar tanesi veriyor.
+
+### G18j – Kartopu yuvarlama, gizli Havuç/Kömür, Kardan Kanka, büyüyen Kar Dede
+- Kartopunu yürüyerek yuvarladıkça büyüyor: küçük 1 puan, orta 2 puan, dev 4 puan. Dev topla oyuncu yavaşlıyor.
+- Her bölgede bir gizli Havuç ve bir gizli Kömür var. İkisini birleştirince gizli tarif Kardan Kanka (Epic pet) çıkıyor.
+- Kardan Kanka'ya kartopu verince büyüyor; 5 seviyesi var: atkı, eldiven, silindir şapka, süpürge ve dans.
+- Kar Dede küçük başlıyor (~12 stud) ve herkesin kartoplarıyla 5 boyda büyüyor.
+  - Her boyda o an sunucuda olan herkes sabit, önceden görünen bir hediye alıyor: coin; kar tanesi ve XP; malzeme paketi; son boyda bedava "Kar Dede'nin Atkısı".
+  - Her boyun hediyesi oyuncu başına bir kez veriliyor.
+
+### G18k – Geyikler, uçan kızak ve çıngırak
+- Ağacın yanında 3 tıknaz geyik var: kafa sallıyor, kulak oynatıyor, oyuncuya bakıyor, dokununca zıplıyor.
+- Uçan kızağın sabit bir döngüsü var:
+  - 70 sn adanın üstünde tur.
+  - 20 sn Kızak Durağı'nda (−30, 22,5) bekleme.
+  - 4 kişiyle 40 sn'lik manzaralı tur (bütün bölgeler, kilitliler de).
+- "İn" düğmesi her an çalışıyor. Tur bitince herkes durakta iniyor.
+- Kar Dede 12–20 sn'de bir 3B çıngırak çalıyor; senin mix gösterin sırasında susuyor.
+- **Motor testi:** 0 hata. Geyikler yerde, kızak 27 parça, durağa yol var, toplam parça 728/800.
+
+### G18l – Gerçek kış sesleri
+- `Winter` ses grubu: Efektler kaydırıcısına bağlı, yapıştırıcı (reverb ve EQ) ve alçak kesme filtresi var.
+- Sesi olan anlar:
+  - Kartopu düşmesi, kartopu çarpması ve dev topun yere düşmesi.
+  - Yuvarlama döngüsü; perdesi topun boyuna, ses düzeyi yürüme hızına bağlı.
+  - Karda adım.
+  - Kızak çanları.
+  - Kar Dede'nin büyümesi.
+  - Hediye kutusunun açılması.
+- Kar Dede'nin kendi sesleri (kahkaha, hapşırık, titreme) boş; senin kaydın gelene kadar sessiz kalıyor.
+
+### G18h – İnceleme
+- **kidemli-inceleyici** (1 KRİTİK, 6 ÖNEMLİ, 11 küçük bulgu):
+  - **KRİTİK, düzeltildi:** Kar Dede'nin boy hediyeleri ve ağaç yıldızı hediyesi sunucu başınaydı. Sunucu atlayarak tekrar tekrar coin, XP ve bedava malzeme paketi alınabiliyordu. Artık her biri oyuncu başına UTC gününde bir kez veriliyor ve profilde tutuluyor (`Shared.EventGifts`, testli).
+  - **ÖNEMLİ, düzeltildi:**
+    - Bedava paketler stash'i en fazla 30'a doldurabiliyor; yüklemede kesin tavan 300.
+    - Kar Dede şov efektleri üst üste binince model bozulmuyor.
+    - Kar yığını ve gizli Havuç/Kömür'de ışınlanma kontrolü var.
+    - Kızaktan inince karakterin ağ sahipliği oyuncuya dönüyor; Studio'da 2 oyuncuyla doğrula.
+    - Başarısız oturmada koltuk boşalıyor.
+    - Geri sayım dokümanı gerçeğe göre düzeltildi.
+  - **Küçük, düzeltildi:**
+    - Dev Kar Dede kartopunu almıyor.
+    - Saat geri giderse günlük hediye ikinci kez alınamıyor.
+    - Politika artık sadece açık izni kabul ediyor.
+    - Yanlış yerdeki yorumlar düzeltildi.
+  - **Küçük, bilinçli bırakıldı:**
+    - Çanta doluyken bile kar tanesi ağaca katkı sayılıyor.
+    - Frost makbuzu etkinlik bittikten sonra gelse de veriliyor (para kaybolmasın).
+    - Studio'da etkinlik kapatılıp açılınca Kar Dede eski boyda kuruluyor.
+    - Ölü kod silinmedi.
+- **harita-testci** (rapor `docs/HARITA_RAPORU.md`, Tur 3):
+  - **Düzeltildi:**
+    - Kızak Durağı fenerden uzaklaştırıldı (−30, 22,5).
+    - İniş Slime Lab duvarının, kalkış Oyuncak Pazarı kenarının üstünden geçiyor (testli).
+    - Durak etiketi ve Kar Dede'nin konuşma balonu doğma noktasından Slime Lab tabelasını ve billboard'u kapatmıyor.
+    - Oyuncak Pazarı'ndaki gizli Havuç doğma noktasından uzağa taşındı.
+    - Kar Dede saf beyaz değil, kar renginde.
+    - İnen biniciler yan yana konuyor.
+    - Gizli nokta parıltısının LightEmission değeri 0,8'den 0,5'e indi.
+  - **Senin kararın:** Kar Dede (21, −11) iki şeyi kapatıyor:
+    - Billboard izleyicilerinin bulunduğu yerden Ocean kapısını.
+    - Kazandan ağacın alt katlarını (dev boyda %51).
+    - Seçenek **A:** Kar Dede'yi (34, −38) noktasına taşı, geyikleri yeniden yerleştir. Görüş tamamen açılır ama Kar Dede meydana ~29 stud uzak kalır.
+    - Seçenek **B:** Olduğu gibi kalsın.
+- **Motor testi:** 0 hata. 728 parça, Neon 20/20. Durağa yol var, geyikler yerde.
+- **Testler:** 406 geçti, 0 hata. Analiz temiz.
+
+## G19 – Altıncı tur özeti (2026-12-05) – DURDUM
+
+**Studio kontrol listesi** (`rojo serve`, ardından workspace'e `ForceEvent = "WinterMix"` niteliği ya da `Config.ForceEvent = "WinterMix"`):
+1. **Kar:** Karlı zemin, kardan adamlar, ışık zincirleri, kar yağışı ve kutup ışığı görünüyor mu? Telefon görünümünde (844×390) kar göz yoruyor mu?
+2. **Ağaç:** Kar yığınından kar tanesi al ve ağaca katkının sayaca gittiğini gör. Aşamaları hızlı görmek için Command Bar'dan `TreeService.contribute` kullan. Her aşamada kutlama ve herkese hediye geliyor mu?
+3. **Kar Dede:**
+   - Günlük hediyeyi al.
+   - Hediye şeridinden bir malzeme ver, sonra bir Epic ver (billboard'a çıkıyor mu, herkese kar tanesi geliyor mu?).
+   - "⛄ Büyüt onu!" ile kartopu ver ve HUD kartında "Kar Dede: n/5" değerinin arttığını gör.
+   - Büyüme anında kutuların yağdığını ve ses çaldığını kontrol et.
+4. **Kartopu:**
+   - 2 oyunculu testte (Test → Clients and Servers) atış ve vurulan oyuncunun karlı yüzü çalışıyor mu?
+   - "Bana kartopu atılmasın" anahtarı çalışıyor mu?
+   - Yürüyerek yuvarla: top büyüyor ve sesi kalınlaşıyor mu?
+5. **Kış tarifleri:** SnowKitty, HotCocoa, IceShark ve FrostDragon. Gizli Havuç ve Kömür'ü bulup Kardan Kanka'yı yap, kartopuyla 5. seviyeye kadar büyüt.
+6. **Ödül yolu:** Ağaç kartındaki yol paneli; 10/25/50/100 kar tanesi ödülleri ve "Kış Büyücüsü" unvanı.
+7. **Geyikler ve kızak:**
+   - Geyiğe dokununca zıplıyor mu?
+   - Kızak durağa inince "Kızağa bin" çıkıyor mu?
+   - Turda kamera rahat mı?
+   - Havada "İn" deyince durağa iniyor musun?
+   - Tur bitince herkes iniyor mu?
+8. **Sesler:** Kar Dede çıngırağı uzaklaştıkça kısılıyor mu? Kızak çanları ve kış sesleri ton setiyle uyumlu mu? Gerekirse seviyeleri `docs/SES_SEVIYELERI.md`'ye yaz.
+
+**Dashboard adımları (senin yapman gerekenler):**
+- Sunucu boyutu: 14.
+- Özel sunucu: aç (ücretsiz ya da düşük fiyat; çocuklar arkadaşlarıyla oynasın).
+- Frost seti Developer Product'ları:
+  - FrostHat 29
+  - FrostTrail 39
+  - FrostCape 49
+  - FrostAura 69
+  - FrostMix 79
+  - FrostSet 179 R$
+  - Metinler `docs/URUNLER.md`'de. ID'leri `Config` içindeki Frost* alanlarına yaz; şu an 0 ve ürünler "yakında" görünüyor.
+
+**Açık kalanlar:**
+- Kar Dede'nin yeri (yukarıda A/B kararı).
+- Yeni oyuncunun ekranındaki gerçek parça sayısı (kilit çitleri, isimli süsler ve malzeme modelleriyle birlikte) 800'ü aşabilir; G18r modelleri bağlanınca ölç.
+- Ağacın yıldızı meydandan varsayılan kamerayla görünmüyor.
+- Meydandan ağaca kar yolu yok.
+- Kar binaların içine de yağıyor.
+- Neon bütçesi dolu (20/20).
+- Kar Dede'nin sesleri senin kaydını bekliyor.
+- `kis.step` adayları Studio'da dinlenip onaylanmalı.
+- Kuyrukta bekleyen işler: G18m, G18n, G18o, G18q, G18r (senin eklediğin).
