@@ -772,7 +772,7 @@ function BoutiqueView.create(deps: Deps)
 
 	local function promptRobux(key: string)
 		local id = Config.ProductIds[key] or 0
-		if id == 0 or purchasing then
+		if id == 0 or purchasing or not Products.isActive(key) then
 			return
 		end
 		purchasing = true
@@ -988,8 +988,8 @@ function BoutiqueView.create(deps: Deps)
 				end
 			end)
 		end
-		-- Whole sets: the real sum of the pieces, only when none is owned.
-		for _, set in Products.SETS do
+		-- Whole sets on sale: the real sum of the pieces, only when none is owned.
+		for _, set in BoutiqueCards.activeSets() do
 			local offer = BoutiqueCards.setOffer(set, s.owned, Config.ProductIds)
 			local first = Products.setItems(set)[1]
 			local f = wide(Ui.rgb(first.look.colors[1]))

@@ -17,6 +17,9 @@ export type Item = {
 	priceType: PriceType,
 	price: number, -- Robux or coins; 0 for achievements
 	achievement: string?, -- Products.ACHIEVEMENTS key for achievement items
+	-- Shown and sold now (G12e). Inactive items are hidden everywhere and never sold; a player
+	-- who already owns one keeps wearing it; a paid receipt is always granted.
+	active: boolean,
 	look: Look,
 }
 
@@ -24,6 +27,9 @@ export type Item = {
 Products.PIECE_PRICES = { Hat = 29, Trail = 39, Back = 49, Aura = 69, MixEffect = 79 } :: { [string]: number }
 Products.SET_PRICE = 179
 Products.SETS = { "Galaxy", "Rainbow", "Slime" }
+-- First launch (G12e): only the Galaxy set is on sale; new sets open in updates, guided by
+-- player data. Coin items and achievement rewards are always active (free players).
+Products.ACTIVE_SETS = { Galaxy = true } :: { [string]: boolean }
 Products.SET_PIECES = { "Hat", "Back", "Aura", "Trail", "MixEffect" }
 
 local SET_COLORS = {
@@ -65,6 +71,7 @@ for _, set in Products.SETS do
 			set = set,
 			priceType = "robux",
 			price = Products.PIECE_PRICES[slot],
+			active = Products.ACTIVE_SETS[set] == true,
 			look = { colors = SET_COLORS[set], style = SET_STYLES[set][slot] },
 		})
 	end
@@ -72,7 +79,14 @@ end
 
 -- Plain versions for coins: one colour, no effects (sparkle-free), every slot covered.
 local function coin(id: string, slot: string, price: number, color: { number }, style: string)
-	add({ id = id, slot = slot, priceType = "coin", price = price, look = { colors = { color }, style = style } })
+	add({
+		id = id,
+		slot = slot,
+		priceType = "coin",
+		price = price,
+		active = true,
+		look = { colors = { color }, style = style },
+	})
 end
 coin("PlainCap", "Hat", 500, { 220, 70, 70 }, "cap")
 coin("StrawHat", "Hat", 800, { 230, 200, 120 }, "wide")
@@ -91,6 +105,7 @@ local function earned(id: string, slot: string, achievement: string, colors: { {
 		priceType = "achievement",
 		price = 0,
 		achievement = achievement,
+		active = true,
 		look = { colors = colors, style = style },
 	})
 end
@@ -133,6 +148,35 @@ function Products.setProductKey(set: string): string
 end
 
 -- Every Robux Developer Product key (pieces, sets and the ingredient pack): what URUNLER.md lists.
+-- Is a Products item id, set product key ("GalaxySet"), pass or pack on sale now?
+function Products.isActive(key: unknown): boolean
+	if type(key) ~= "string" then
+		return false
+	end
+	if key == Products.QUICK_BREW.id or key == Products.INGREDIENT_PACK.id then
+		return true
+	end
+	local set = string.match(key, "^(%a+)Set$")
+	if set and table.find(Products.SETS, set) then
+		return Products.ACTIVE_SETS[set] == true
+	end
+	local item = byId[key]
+	return item ~= nil and item.active
+end
+
+-- The Robux products to create for this launch (docs/URUNLER.md top table): Developer
+-- Products and the Game Pass that are active.
+function Products.activeRobuxKeys(): { string }
+	local keys = {}
+	for _, key in Products.robuxProductKeys() do
+		if Products.isActive(key) then
+			table.insert(keys, key)
+		end
+	end
+	table.insert(keys, Products.QUICK_BREW.id)
+	return keys
+end
+
 function Products.robuxProductKeys(): { string }
 	local keys = {}
 	for _, item in items do

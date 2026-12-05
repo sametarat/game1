@@ -45,7 +45,7 @@ return T.describe("Boutique cards (G12)", function()
 		T.expectEqual(BoutiqueCards.setOffer("Slime", {}, ids).status, "soon")
 	end)
 
-	T.it("tabs cover every sold slot; mix-only slots are never sold", function()
+	T.it("tabs cover every active item; mix-only slots are never sold", function()
 		local seen = {}
 		for _, tab in BoutiqueCards.TABS do
 			for _, item in BoutiqueCards.itemsFor(tab) do
@@ -53,7 +53,7 @@ return T.describe("Boutique cards (G12)", function()
 			end
 		end
 		for _, item in Products.Items do
-			T.expectTrue(seen[item.id], item.id)
+			T.expectEqual(seen[item.id] == true, item.active, item.id)
 		end
 		T.expectEqual(#BoutiqueCards.itemsFor("Follower"), 0)
 		T.expectEqual(#BoutiqueCards.itemsFor("Hand"), 0)

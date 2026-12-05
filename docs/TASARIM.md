@@ -286,6 +286,14 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
 - Developer Product: "Ingredient Pack" (içeriği sabit ve önceden belli, şansa dayalı değil). Artık "Malzeme Paketi".
 - Ücretsiz oyuncu her tarifi keşfedebilir; para sadece hızlandırır.
 
+## İlk yayın vitrini (G12e)
+- Robux ile sadece 8 ürün satılıyor: Galaxy'nin 5 parçası, Galaxy tam seti, Hızlı Kazan (Game Pass) ve Malzeme Paketi.
+- Her ürünün `active` alanı var. Rainbow ve Slime setleri `active = false`: butikte, mankenlerde ve karakter ekranında hiç görünmüyorlar ("yakında" yazısı da yok).
+- Coin ürünleri ve başarı ödülleri her zaman aktif.
+- Sunucu, aktif olmayan ürünün coin ile alınmasını reddediyor. Önceden sahip olan yine giyebiliyor. `ProcessReceipt` aktif olmayan ürünü de veriyor (ödeme yapılmışsa).
+- Butikte 3 manken var: ortada Galaxy seti, iki yanda coin kombinleri (`MapLayout.BOUTIQUE_OUTFITS`). Coin mankeninde "Coin kombini" ve en ucuz parçanın fiyatı yazıyor; dokununca butik Şapka sekmesinde açılıyor.
+- **Yeni setler oyuncu verisine göre güncelleme olarak açılır.** Açmak için `Products.ACTIVE_SETS`'e eklemek yeterli.
+
 ## Pet belirginliği (G12d)
 - **Boyut:** 3,2 stud. Epic pet `visual.scale` ile en fazla 4 stud.
 - **Konum:** Karakterin sağ-önünde, 3,2 stud yanda, omzun biraz altında. Kameranın arkada durduğu normal bakışta gövdenin arkasında kalmıyor.

@@ -524,7 +524,7 @@ function PlayerData.buyWithCoins(data: Data, itemId: unknown): (boolean, string?
 	if not item then
 		return false, "InvalidResult"
 	end
-	if item.priceType ~= "coin" then
+	if item.priceType ~= "coin" or not item.active then
 		return false, "NotForSale"
 	end
 	if data.owned[item.id] then

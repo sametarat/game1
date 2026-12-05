@@ -86,6 +86,13 @@ MapLayout.BOUTIQUE_ANGLE = 26 -- degrees from the market direction
 MapLayout.BOUTIQUE_DISTANCE = 55
 MapLayout.BOUTIQUE_SIZE = { 14, 10 } -- width, depth (the try-on mirror stands at the front corner)
 MapLayout.BOUTIQUE_MAX_PARTS = 150
+-- Coin outfits on the side mannequins (Shared.Products coin items); the third is used only if
+-- no Robux set is on sale.
+MapLayout.BOUTIQUE_OUTFITS = {
+	{ "PlainCap", "RedCape", "SoftAura" },
+	{ "StrawHat", "SkyCape", "SoftAura" },
+	{ "StarHat", "RedCape" },
+}
 
 function MapLayout.getZoneCenter(zoneIndex: number): (number, number)
 	local zone = MapLayout.Zones[zoneIndex]

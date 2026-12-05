@@ -18,6 +18,7 @@ type Item = {
 	priceType: string,
 	price: number,
 	achievement: string?,
+	active: boolean,
 	look: { colors: { { number } }, style: string },
 }
 
@@ -43,7 +44,8 @@ type StateLike = {
 function BoutiqueCards.itemsFor(tab: string): { Item }
 	local list: { Item } = {}
 	for _, item in Products.Items do
-		if item.slot == tab then
+		-- Inactive items are not shown at all (no "coming soon" either; G12e).
+		if item.slot == tab and item.active then
 			table.insert(list, item :: any)
 		end
 	end
@@ -105,6 +107,17 @@ function BoutiqueCards.setOffer(set: string, owned: { [string]: boolean }, produ
 		status = "deal"
 	end
 	return { set = set, status = status, price = Products.SET_PRICE, sum = Products.setSum(set) }
+end
+
+-- Sets on sale now (Extras tab, mannequins).
+function BoutiqueCards.activeSets(): { string }
+	local list = {}
+	for _, set in Products.SETS do
+		if Products.ACTIVE_SETS[set] then
+			table.insert(list, set)
+		end
+	end
+	return list
 end
 
 -- Everything the player can put on, for the character screen's strip: boutique items they own,

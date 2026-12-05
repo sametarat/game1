@@ -993,9 +993,11 @@ local function dress(parent: Instance, anchor: BasePart, itemId: string, onTop: 
 	end
 end
 
-local function mannequin(parent: Instance, base: CFrame, set: string)
+-- A mannequin wears either a Robux set on sale (`set`) or a coin outfit (`outfit`, item ids):
+-- free players see a goal on the stand too (G12e).
+local function mannequin(parent: Instance, base: CFrame, set: string?, outfit: { string }?, index: number)
 	local model = Instance.new("Model")
-	model.Name = "Mannequin_" .. set
+	model.Name = "Mannequin_" .. (set or ("Coin" .. index))
 	model.Parent = parent
 	disc(model, "Stand", base.X, base.Z, 1.1, 0.3, 0.7, BOUTIQUE_TRIM, Enum.Material.SmoothPlastic)
 	for _, side in { -0.5, 0.5 } do
@@ -1018,7 +1020,7 @@ local function mannequin(parent: Instance, base: CFrame, set: string)
 		CFrame = base * CFrame.new(0, 3.7, 0),
 		Color = MANNEQUIN,
 	})
-	torso:SetAttribute("MannequinSet", set) -- the client "Boutique" prompt
+	torso:SetAttribute("MannequinSet", set or "Coin") -- the client "Boutique" prompt
 	local head = part(model, {
 		Name = "Head",
 		Shape = Enum.PartType.Ball,
@@ -1026,13 +1028,31 @@ local function mannequin(parent: Instance, base: CFrame, set: string)
 		CFrame = base * CFrame.new(0, 5.35, 0),
 		Color = MANNEQUIN,
 	})
-	local pieces = Products.setItems(set)
-	for _, item in pieces do
-		if item.slot == "Hat" then
-			dress(model, head, item.id, true)
-		elseif item.slot == "Back" or item.slot == "Aura" then
-			dress(model, torso, item.id, false)
+	local ids: { string } = {}
+	if set then
+		for _, item in Products.setItems(set) do
+			table.insert(ids, item.id)
 		end
+	else
+		ids = outfit or {}
+	end
+	local cheapest = math.huge
+	for _, id in ids do
+		local item = Products.get(id)
+		if item then
+			cheapest = math.min(cheapest, item.price)
+			if item.slot == "Hat" then
+				dress(model, head, item.id, true)
+			elseif item.slot == "Back" or item.slot == "Aura" then
+				dress(model, torso, item.id, false)
+			end
+		end
+	end
+	if not set then
+		-- Coin outfit: each piece is bought on its own with coins; the tag says the cheapest.
+		billboard(head, "boutique.coinOutfit", UDim2.fromScale(4, 0.9), 2.4, 45)
+		priceTag(torso, "boutique.coinsFrom", { price = cheapest }, COIN_TAG, 1.4)
+		return
 	end
 	billboard(head, "set." .. set, UDim2.fromScale(4, 0.9), 2.4, 45)
 	-- Over the chest, under the name. A set that is not on sale yet says "coming soon"; each
@@ -1150,9 +1170,17 @@ local function buildBoutique(root: Instance)
 	})
 	billboard(sign, "world.boutique", UDim2.fromScale(9, 2), 1.2, 140)
 
-	for i, set in Products.SETS do
-		mannequin(folder, base * CFrame.new((i - 2) * 4.5, 0, back - 2), set)
+	-- Middle: the Robux set on sale; the sides: two coin outfits (MapLayout.BOUTIQUE_OUTFITS).
+	local onSale = {}
+	for _, set in Products.SETS do
+		if Products.ACTIVE_SETS[set] then
+			table.insert(onSale, set)
+		end
 	end
+	local stands = { -4.5, 0, 4.5 }
+	mannequin(folder, base * CFrame.new(stands[2], 0, back - 2), onSale[1], MapLayout.BOUTIQUE_OUTFITS[3], 2)
+	mannequin(folder, base * CFrame.new(stands[1], 0, back - 2), nil, MapLayout.BOUTIQUE_OUTFITS[1], 1)
+	mannequin(folder, base * CFrame.new(stands[3], 0, back - 2), nil, MapLayout.BOUTIQUE_OUTFITS[2], 3)
 	rack(folder, base * CFrame.new(-(w / 2 - 1.8), 0, -1), { "PlainCap", "RedCape", "WhiteTrail" })
 	rack(folder, base * CFrame.new(w / 2 - 1.8, 0, -1), { "StrawHat", "SkyCape", "PinkTrail" })
 

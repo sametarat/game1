@@ -106,4 +106,49 @@ return T.describe("Boutique products and slots (G12)", function()
 			T.expectTrue(Strings.Tables.tr["set." .. set] ~= nil, set)
 		end
 	end)
+
+	T.it("first launch sells exactly 8 Robux products: the Galaxy set, Quick Cauldron, the pack (G12e)", function()
+		local keys = Products.activeRobuxKeys()
+		table.sort(keys)
+		T.expectEqual(
+			table.concat(keys, ","),
+			"GalaxyAura,GalaxyCape,GalaxyHat,GalaxyMix,GalaxySet,GalaxyTrail,IngredientPack,QuickBrew"
+		)
+		T.expectTrue(not Products.isActive("RainbowHat"))
+		T.expectTrue(not Products.isActive("SlimeSet"))
+		T.expectTrue(Products.isActive("PlainCap"))
+		T.expectTrue(Products.isActive("ExplorerCrown"))
+		T.expectTrue(not Products.isActive("Nope"))
+	end)
+
+	T.it("inactive items never show in the boutique; coin items and rewards always do", function()
+		local BoutiqueCards = require("../src/shared/BoutiqueCards")
+		for _, tab in BoutiqueCards.TABS do
+			for _, item in BoutiqueCards.itemsFor(tab) do
+				T.expectTrue(item.active, item.id)
+				T.expectTrue(item.set == nil or item.set == "Galaxy", item.id)
+			end
+		end
+		T.expectEqual(table.concat(BoutiqueCards.activeSets(), ","), "Galaxy")
+		for _, item in Products.Items do
+			if item.priceType ~= "robux" then
+				T.expectTrue(item.active, item.id)
+			end
+		end
+	end)
+
+	T.it("an inactive item already owned is still worn; a paid receipt for it is still granted", function()
+		local PlayerData = require("../src/server/PlayerData")
+		local Receipts = require("../src/server/Receipts")
+		local d = PlayerData.newTemplate()
+		PlayerData.sanitize(d)
+		T.expectEqual(select(2, PlayerData.wear(d, "Hat", "RainbowHat")), "NotOwned")
+		T.expectTrue((Receipts.apply(d, "RainbowHat", "R-1")))
+		T.expectTrue(d.owned.RainbowHat)
+		T.expectTrue((PlayerData.wear(d, "Hat", "RainbowHat")))
+		T.expectTrue((Receipts.apply(d, "SlimeSet", "R-2")))
+		T.expectTrue(d.owned.SlimeMix)
+		PlayerData.sanitize(d)
+		T.expectEqual(d.wearing.Hat, "RainbowHat")
+	end)
 end)

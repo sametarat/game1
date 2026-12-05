@@ -119,7 +119,7 @@ function Prompts.start(callbacks: Callbacks)
 				local prompt = makePrompt(inst, L.t("prompt.open"), L.t("prompt.boutique"))
 				prompt.MaxActivationDistance = 8
 				prompt.Triggered:Connect(function()
-					callbacks.onBoutiqueOpen("Extras")
+					callbacks.onBoutiqueOpen(if inst:GetAttribute("MannequinSet") == "Coin" then "Hat" else "Extras")
 				end)
 			end
 		end
