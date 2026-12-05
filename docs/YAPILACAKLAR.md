@@ -689,6 +689,22 @@ Paneller 2D kalır; "pahalı" his dört katmandan gelir. Hepsi `UiKit`'e yerleş
 - Bütün ekranların önce/sonra görüntüleri 3 boyutta (844×390, 1180×820, 1920×1080): `docs/ekran/v2/`.
 - kidemli-inceleyici performans ve "Efektleri azalt" uyumunu kontrol etsin.
 
+## G18p – Dükkân sahibi ve şarkı söyleyen iki çocuk (kullanıcı isteği)
+Malzeme dükkânına (Oyuncak Pazarı / büyücü pazarı) canlılık: bir **dükkân sahibi** ve tezgâhın yanında **şarkı söyler gibi** iki çocuk NPC.
+- **Karakterler:** `Players:CreateHumanoidModelFromDescription` ile R15 NPC'ler; hepsi özgün, marka ya da tanınan karakter yok.
+  - Dükkân sahibi: tıknaz, güler yüzlü; mor önlük, küçük sivri şapka ve gözlük. Tezgâhın arkasında durur.
+  - Çocuk 1 ve 2: farklı ten ve saç renkleri, renkli kıyafetler (biri sarı, biri yeşil ağırlıklı). Tezgâhın önünde, birbirine dönük yarım daire duruşta; dükkâna gelen oyuncuya bakar gibi.
+  - İsim etiketi yok; dükkân sahibine yaklaşınca küçük bir konuşma balonu: "Hoş geldin! Bugün ne karıştırıyoruz?" (Strings, TR/EN), 20 sn'de bir değişen 4 cümle.
+- **"Şarkı söylüyor gibi":**
+  - Bölge müziğinin temposuna bağlı (müzik bilgisi `SoundCatalog`'dan BPM; bilinmiyorsa 112). Her vuruşta baş hafifçe sallanır, ölçü başında gövde iki yana salınır; çocuklar sırayla kollarını kaldırıp indirir (Motor6D'ye istemcide tween, fizik yok).
+  - Ağız: yüze bir "ağız" Decal'ı; vuruşla açık/kapalı iki doku arasında geçiş (ya da Face Animation varsa onu kullan). Açık ağız kare sayısı müzik çalarken.
+  - Başlarının üstünden 1–2 sn'de bir renkli **nota parçacıkları** (♪ ♫) çıkıp yukarı süzülür.
+  - Dükkân sahibi şarkıya katılmaz; ritimle hafifçe başını sallar ve arada çocuklara bakıp gülümser.
+  - Oyuncu 40 stud'dan uzaktaysa animasyon durur (performans). Müzik kapalıysa (Ayarlar'da 0) sallanma devam eder ama notalar çıkmaz.
+- **Ses:** Çocuklar gerçekten şarkı sözü söylemez (ses kaydı yok); "söylüyor gibi" görsel. Müzik zaten bölge müziği. İleride kullanıcı isterse sözsüz "la-la" vokal kaydı eklenebilir.
+- **Etkileşim:** Çocuklara dokununca kısa bir dans hareketi ve bir nota patlaması; 10 sn bekleme.
+- Parça bütçesi: NPC başına R15 standart; notalar parçacık, ekstra parça yok. harita-testci: NPC'ler yolu ve tezgâhı kapatmıyor, mobil kadrajda tezgâh görünüyor.
+
 ## G18h – İnceleme
 - kidemli-inceleyici: etkinlik tarih mantığı (saat dilimi, bitişte temizlik), topluluk ağacı sayacının sömürüsü, kartopu spam/taciz önleme, günlük ödül tekrar alma açığı, politika kontrolü. harita-testci: ağaç ve Kar Dede görüşü kapatıyor mu, kar yığınlarına yol var mı. Motor testi 0 hata.
 
