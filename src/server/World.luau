@@ -158,7 +158,7 @@ local function updateSpawnCount()
 end
 
 -- The map's root folder (workspace.MixWorld).
-function World.getRoot(): Folder
+function World.getRoot(): Instance
 	return map.root
 end
 

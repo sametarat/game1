@@ -508,3 +508,23 @@ Bu sayılara malzeme noktaları (oyuncu sayısına göre 10–23 nokta, her biri
   | Slime Lab | Slate |
 
 - **Test:** `tests/lighting.spec.luau`, `default.project.json` dosyasını ve meydan temasını birlikte kontrol ediyor.
+
+### 7a. Yükleme ekranı
+- **Ne var:** `src/first` klasörü ReplicatedFirst/Loading'e bağlı. `LoadingScreen.client.luau` en başta çalışıyor ve Roblox'un varsayılan yükleme ekranını kaldırıyor.
+  - Mor arka planda koyu bir kazan, yeşil sıvı ve yukarı süzülen üç kabarcık (tween) var.
+  - Altında "Karıştırılıyor… / Mixing…" yazısı (oyuncunun diline göre) ve altın renkli bir ilerleme çubuğu var.
+  - Ekran her boyutta aynı oranda ölçekleniyor.
+- **Ne kadar kalıyor:** Üç aşama bitene kadar:
+  1. Oyun yüklenmesi (%20).
+  2. Haritanın kurulması (%30). Sunucu, harita ve gizli noktalar kurulunca `MixWorld`'e `Ready` işareti koyuyor.
+  3. `ContentProvider:PreloadAsync` (%50). Haritanın tamamı (kazan, pano, bölge parçaları), varsa Studio modelleri ve bölge ortam sesleri önceden yükleniyor. Çubuk her yüklenen varlıkta ilerliyor.
+- **Bitince:** Ekran 0,6 sn'de kayboluyor. En fazla 12 sn bekliyor; aşarsa yine açılıyor.
+- **İkonlar:** Emoji oldukları için yüklenecek dosyaları yok.
+- **Kurallar:** `LoadingRules` saf ve testli.
+
+### 7b. Tur yüklemeden sonra başlıyor; Persistent harita
+- **Tur:** Yükleme ekranı kalkınca başlıyor (oyuncuda `LoadingDone` işareti). En geç 15 sn sonra yine de başlıyor.
+- **StreamingEnabled açılırsa:** Tur başlarken her durağın baktığı nokta ve kamera noktası için `RequestStreamAroundAsync` çağrılıyor. İlk durak için en fazla 1 sn bekleniyor; kalanlar tur sürerken yükleniyor. Şu an StreamingEnabled kapalı, yani bu kısım devrede değil ama hazır.
+- **Persistent:** `MixWorld` artık Folder değil, `ModelStreamingMode = Persistent` olan bir Model. Kazan, pano, bölge tabelaları ve geri kalan bütün harita tur sırasında hiç boş ya da parça parça görünmüyor. Harita küçük (~384 parça) olduğu için tamamının kalıcı olması sorun değil.
+- **Testler:** `tests/loading.spec.luau`, 5 test.
+- **Studio'da bakılmalı:** Yükleme ekranının telefonda nasıl göründüğü ve ilk görüntüye kadar geçen süre.

@@ -44,14 +44,41 @@ function IntroTourView.play(options: Options)
 		return
 	end
 	local player = Players.LocalPlayer
+	playing = true
+	-- 7b: first the loading screen must be gone (ReplicatedFirst sets "LoadingDone").
+	local waitUntil = os.clock() + IntroTour.WAIT_FOR_LOADING_SECONDS
+	while not player:GetAttribute("LoadingDone") and os.clock() < waitUntil do
+		task.wait(0.1)
+	end
+	-- With StreamingEnabled, ask for every stop's surroundings before the camera gets there.
+	local streamed: { [number]: boolean } = {}
+	if workspace.StreamingEnabled then
+		task.spawn(function()
+			for i, p in IntroTour.streamPoints() do
+				pcall(function()
+					player:RequestStreamAroundAsync(vec(p), 2)
+				end)
+				streamed[i] = true
+			end
+		end)
+	else
+		for i in IntroTour.streamPoints() do
+			streamed[i] = true
+		end
+	end
 	local character = player.Character or player.CharacterAdded:Wait()
 	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 	local camera = workspace.CurrentCamera
 	if not root or not camera then
+		playing = false
 		options.onDone()
 		return
 	end
-	playing = true
+	-- Up to a second for the first stops to stream in (the rest keep loading during the tour).
+	local streamWait = os.clock() + 1
+	while not streamed[1] and os.clock() < streamWait do
+		task.wait()
+	end
 
 	local gui = Ui.make("ScreenGui", {
 		Name = "IntroTour",

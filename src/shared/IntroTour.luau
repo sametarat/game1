@@ -93,6 +93,25 @@ function IntroTour.arcPoint(from: { number }, to: { number }, t: number): { numb
 	}
 end
 
+-- With StreamingEnabled the client asks the server to stream these points in before the camera
+-- gets there (the map itself is a Persistent model; this covers everything else). The point
+-- the camera looks at matters more than where it stands, so both are listed, lookAt first.
+function IntroTour.streamPoints(stops: { Stop }?): { { number } }
+	local points = {}
+	for _, stop in stops or IntroTour.STOPS do
+		if stop.lookAt then
+			table.insert(points, stop.lookAt)
+		end
+		if stop.position then
+			table.insert(points, stop.position)
+		end
+	end
+	return points
+end
+
+-- The tour starts only after the loading screen is gone, never later than this after joining.
+IntroTour.WAIT_FOR_LOADING_SECONDS = 15
+
 -- Plays only on a player's very first visit: never seen it and never mixed (players from before
 -- the tour existed have mixed already, so they are not sent through it).
 function IntroTour.shouldPlay(introSeen: boolean?, totalMixes: number?): boolean

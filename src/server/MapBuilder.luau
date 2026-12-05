@@ -17,7 +17,7 @@ local PartRules = require(ReplicatedStorage.Shared.PartRules)
 local MapBuilder = {}
 
 export type BuiltMap = {
-	root: Folder,
+	root: Instance,
 	cauldronBody: Part,
 	cauldronPosition: Vector3,
 	shopPosition: Vector3,
@@ -285,7 +285,7 @@ local function zoneCentre(parent: Instance, zoneId: string, x: number, z: number
 end
 
 -- Places every decoration from MapLayout.getDecor() (torches belong to the plaza).
-local function buildDecor(root: Folder)
+local function buildDecor(root: Instance)
 	local zoneIds = {}
 	for _, zone in MapLayout.Zones do
 		zoneIds[zone.id .. "Centre"] = zone.id
@@ -310,7 +310,7 @@ local function buildDecor(root: Folder)
 end
 
 -- Low railing along the island edge so nobody walks off by accident.
-local function buildFence(root: Folder)
+local function buildFence(root: Instance)
 	local segments = 40
 	local r = MapLayout.FENCE_RADIUS
 	local length = 2 * math.pi * r / segments
@@ -343,7 +343,7 @@ local function buildFence(root: Folder)
 	end
 end
 
-local function buildIsland(root: Folder)
+local function buildIsland(root: Instance)
 	local grass = Color3.fromRGB(123, 214, 107)
 	disc(root, "IslandTop", 0, 0, MapLayout.ISLAND_RADIUS, 10, 0, grass, Enum.Material.Grass)
 	placeOr("FloatingIslandRock", root, CFrame.new(0, -70, 0), 220, false, function()
@@ -418,7 +418,7 @@ local function buildIsland(root: Folder)
 	buildFence(root)
 end
 
-local function buildPlaza(root: Folder): (Part, Vector3)
+local function buildPlaza(root: Instance): (Part, Vector3)
 	local stone = Color3.fromRGB(205, 190, 165)
 	local top = MapLayout.PLAZA_HEIGHT
 	disc(root, "Plaza", 0, 0, MapLayout.PLAZA_RADIUS, top + 1, top, stone, Enum.Material.Slate)
@@ -506,7 +506,7 @@ local function buildPlaza(root: Folder): (Part, Vector3)
 	return body, position
 end
 
-local function buildZonesAndPaths(root: Folder)
+local function buildZonesAndPaths(root: Instance)
 	for zoneIndex, zone in MapLayout.Zones do
 		local cx, cz = MapLayout.getZoneCenter(zoneIndex)
 		disc(
@@ -553,7 +553,7 @@ local SHOP_STONE = Color3.fromRGB(205, 190, 170)
 local SHOP_WOOD = Color3.fromRGB(150, 105, 75)
 local SHOP_ROOF = Color3.fromRGB(140, 85, 225)
 
-local function buildShopBuilding(root: Folder, base: CFrame)
+local function buildShopBuilding(root: Instance, base: CFrame)
 	local w, d = MapLayout.SHOP_SIZE[1], MapLayout.SHOP_SIZE[2]
 	local wallH = 8
 	local door = 5
@@ -728,7 +728,7 @@ local function buildShopBuilding(root: Folder, base: CFrame)
 end
 
 -- Shopkeeper: a simple R15 rig in a wizard hat behind the counter, waving now and then.
-local function buildShopkeeper(root: Folder, cframe: CFrame)
+local function buildShopkeeper(root: Instance, cframe: CFrame)
 	local ok, rig = pcall(function()
 		local description = Instance.new("HumanoidDescription")
 		description.HeadColor = Color3.fromRGB(240, 200, 170)
@@ -805,7 +805,7 @@ local function buildShopkeeper(root: Folder, cframe: CFrame)
 end
 
 -- Display tables left and right of the door; every ingredient stands on one with a price tag.
-local function buildShopDisplays(root: Folder, facing: CFrame)
+local function buildShopDisplays(root: Instance, facing: CFrame)
 	local displays = Instance.new("Folder")
 	displays.Name = "ShopDisplays"
 	displays.Parent = root
@@ -865,7 +865,7 @@ local function buildShopDisplays(root: Folder, facing: CFrame)
 	end
 end
 
-local function buildShop(root: Folder): Vector3
+local function buildShop(root: Instance): Vector3
 	local x, z = MapLayout.getShop()
 	-- The door (local -Z) faces the plaza.
 	local facing = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.new(0, 0, 0))
@@ -890,7 +890,7 @@ end
 -- Mix Computer (G10f): a cute wizard-science console in front of the cauldron, facing the
 -- spawn, wired to the cauldron with two pipes. The "MixComputer" part is what the client prompt
 -- and the server distance check use. A "MixComputer" Studio model replaces the look.
-local function buildComputer(root: Folder): Part
+local function buildComputer(root: Instance): Part
 	local top = MapLayout.PLAZA_HEIGHT
 	local cx, cz = MapLayout.COMPUTER[1], MapLayout.COMPUTER[2]
 	-- Faces +Z (towards the spawn); local -Z points back at the cauldron.
@@ -1000,7 +1000,7 @@ local function skyPart(parent: Instance, props: { [string]: any }): Part
 	return part(parent, props)
 end
 
-local function buildSkyLandmarks(root: Folder)
+local function buildSkyLandmarks(root: Instance)
 	local sky = Instance.new("Folder")
 	sky.Name = "SkyLandmarks"
 	sky.Parent = root
@@ -1161,7 +1161,7 @@ end
 -- Giant discovery billboard: a screen on two legs over the north path, facing the spawn and the
 -- cauldron. Only the physical parts are built here; each client draws the screen contents
 -- (Client.BillboardView) from the "Feed" attribute the server keeps up to date.
-local function buildBillboard(root: Folder): Part
+local function buildBillboard(root: Instance): Part
 	local bx, bz = MapLayout.BILLBOARD[1], MapLayout.BILLBOARD[2]
 	local width, height = MapLayout.BILLBOARD_SIZE[1], MapLayout.BILLBOARD_SIZE[2]
 	local bottom = MapLayout.BILLBOARD_BOTTOM
@@ -1198,7 +1198,7 @@ local function buildBillboard(root: Folder): Part
 	return screen
 end
 
-local function buildPlayerSpawn(root: Folder, cauldronPosition: Vector3)
+local function buildPlayerSpawn(root: Instance, cauldronPosition: Vector3)
 	local x, z = MapLayout.PLAYER_SPAWN[1], MapLayout.PLAYER_SPAWN[2]
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "PlayerSpawn"
@@ -1217,7 +1217,7 @@ end
 
 -- Cloud Steps behind the market: soft white floating platforms (MapLayout.CLOUD_STEPS) where the
 -- Cloud Puff hides. Each is one slab plus one puffy ball on top, so the part count stays low.
-local function buildCloudSteps(root: Folder)
+local function buildCloudSteps(root: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "CloudSteps"
 	folder.Parent = root
@@ -1252,8 +1252,11 @@ function MapBuilder.build(): BuiltMap
 		baseplate:Destroy()
 	end
 
-	local root = Instance.new("Folder")
+	-- A Model (not a Folder) so it can be Persistent: if StreamingEnabled is ever turned on, the
+	-- whole small map (cauldron, billboard, zone signs, ...) is always there, also during the tour.
+	local root = Instance.new("Model")
 	root.Name = "MixWorld"
+	root.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
 	buildIsland(root)
 	local cauldronBody, cauldronPosition = buildPlaza(root)

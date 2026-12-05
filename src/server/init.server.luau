@@ -14,6 +14,8 @@ AssetAudit.run()
 World.start()
 SpawnAudit.run() -- only MixWorld.PlayerSpawn may spawn players
 SecretService.start(World.getRoot())
+-- The loading screen (ReplicatedFirst) waits for this before preloading the map.
+World.getRoot():SetAttribute("Ready", true)
 SpawnService.start()
 GameService.start()
 DataService.start()
