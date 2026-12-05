@@ -12,7 +12,7 @@ local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
 
 local KarDede = {}
 
-local SNOW = Color3.fromRGB(246, 249, 255)
+local SNOW = Color3.fromRGB(WinterLook.SNOW[1], WinterLook.SNOW[2], WinterLook.SNOW[3]) -- not pure white (glare)
 local COAL = Color3.fromRGB(20, 11, 51)
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 

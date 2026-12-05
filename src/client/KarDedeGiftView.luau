@@ -549,8 +549,8 @@ function KarDedeGiftView.create(options: Options): View
 			Name = "GiftBubble",
 			Size = UDim2.fromOffset(220, 56),
 			StudsOffsetWorldSpace = headOf(model) - anchor.Position + Vector3.new(0, 6, 0),
-			MaxDistance = 120,
-			AlwaysOnTop = true,
+			MaxDistance = 50, -- not over the billboard from the spawn (map review G18h)
+			AlwaysOnTop = false,
 			Adornee = anchor,
 			Parent = model,
 		})

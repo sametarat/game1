@@ -94,7 +94,7 @@ end
 WinterLook.WINTER_SECRETS = {
 	Volcano = { { -7, -13, "Carrot" }, { 5, 12, "Coal" } },
 	Ocean = { { -8, -14, "Coal" }, { -6, 12, "Carrot" } },
-	ToyMarket = { { -10, -16, "Carrot" }, { 16, 9, "Coal" } },
+	ToyMarket = { { -16, 9, "Carrot" }, { 16, 9, "Coal" } }, -- not right by the spawn (G18h)
 	SlimeLab = { { -15, 11, "Coal" }, { 15, 11, "Carrot" } },
 } :: { [string]: { { any } } }
 WinterLook.SECRET_COOLDOWN = 600 -- seconds before the same spot gives you another one

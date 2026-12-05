@@ -289,3 +289,181 @@ G10 kuralına göre en fazla 2 tur yapılacaktı; bu son tur. Bütün SORUN'lar 
 8. **Yumurta konfetisi:** Konfeti artık yumurtanın yerinde patlıyor.
 
 Ek düzeltme: Çitin üstüne görünmez `FenceGuard` eklendi (40 parça, 2,5–14,5 stud). Bu, Tur 1'deki "çit zıplayarak aşılabiliyor" bulgusunu kapatıyor; motor testi de bunu kontrol ediyor.
+
+## Tur 3 – G18 Winter Mix (G18a–G18l, kış haritası)
+
+**Tarih:** 2026-12-05
+**İncelenen:** `git log 8232f01^..HEAD` (G18a–G18l). Dosyalar: `Shared.WinterLook`, `Shared.CommunityTree`, `Shared.KarDedeGrowth`, `Shared.Sleigh`, `Server.WinterTree`, `Server.KarDede`, `Server.WinterDecor`, `Server.SnowService`, `Server.SleighService`, `Client.SleighView`, `Client.SnowView`, `Client.KarDedeGiftView`, `Shared.ZoneSky` (WinterPlaza), `Shared.ZoneGates`, `Shared.IntroTour`, `tests/engine/map_test.luau`.
+**Testler:** `lune run tests/run` → **402 geçti, 0 kaldı.** Motor testi yeniden çalıştırılmadı. `docs/MOTOR_TEST_RAPORU.md` (place v25): 0 hata, 728 parça, 20 Neon, yol bulma 71 hedef. Hedefler arasında 12 kar yığını, 8 gizli nokta ve `Sleigh.EXIT` var.
+**Yöntem:** Lune ile ek ölçüm betikleri yazıldı (repoya eklenmedi). Hesaplananlar:
+- 3B görüş çizgileri: Kar Dede 0,5 / 0,75 / 1 ölçekte top+kol küreleri, ağaç katları, geyikler, park hâlindeki kızak.
+- 844×390, 1334×750 ve 1920×1080 ekranlarda piksel izdüşümü.
+- Kızak rotalarının 3B örneklemesi (2000–4000 nokta).
+- Önerilen değerler projenin bir kopyasında denendi; `sleigh`, `winterlook` ve `communitytree` testleri bu değerlerle de geçti.
+
+### Özet
+
+| # | Kontrol | Sonuç |
+|---|---|---|
+| 1 | Doğma noktasından ilk bakış: kazan, billboard (ağaç, Kar Dede, kızak dahil) | GEÇTİ |
+| 2 | Sinematik kadraj: sonuç + billboard, Kar Dede/ağaç/kızak önlerinde değil | GEÇTİ (dar) |
+| 3 | Meydandan bölge kapıları ve yollar (Kar Dede, ağaç, geyikler) | **SORUN** |
+| 4 | Kar Dede meydandan ağacı (topluluk hedefi) kapatıyor mu | **SORUN** |
+| 5 | Kızak Durağı tabelası ve etiketi başka bir tabelayı kapatıyor mu | **SORUN** |
+| 6 | Kızak rotası: kilitli bölge duvarı, dekor, butik | **SORUN** |
+| 7 | Kar yığınları, gizli noktalar, `Sleigh.EXIT`: yol, ada içi, objeye gömülme | GEÇTİ (motor testi) |
+| 8 | Gizli Havuç/Kömür gerçekten gizli mi | **SORUN** (düşük) |
+| 9 | Kızak billboard/sinematik kadrajı kapatıyor mu | GEÇTİ |
+| 10 | Geyikler/durak tabelası yolu kapatıyor mu | GEÇTİ |
+| 11 | Parlaklık: Neon, LightEmission, PointLight, büyük beyaz yüzey | GEÇTİ (Kar Dede rengi düşük öncelikli SORUN) |
+| 12 | Performans (parça bütçesi) | GEÇTİ (pay az) |
+| 13 | Kış gökyüzü (ZoneSky.WinterPlaza) okunabilirlik | GEÇTİ |
+
+### Ölçümler
+
+**Konumlar (dünya x, z):**
+- Ağaç (35, −19), 62 stud yüksek, en alt kat r = 9, y = 8'den başlıyor.
+- Kar Dede (21, −11), ölçek 1'de 23,6 stud (şapka tepesi). Kollar ±8,3 stud yana açılıyor; sallanan kol ucu 17,4 stud yükseğe çıkıyor.
+- Geyikler: (21, −30), (16, −19), (34, −37).
+- Kızak Durağı (−32, 24). FORWARD (0,6, 0,8). EXIT (−28, 21). Tabela (−31,2, 18,4).
+
+1. **Doğma noktası (kamera ≈ (0, 8, 66), FOV 70, 844×390):**
+   - Billboard x 385–459 px.
+   - Kar Dede (×1) x 481–523 px; 22 px boşluk var.
+   - Ağaç x 506–565 px.
+   - Ağaç ve Kar Dede'nin derinliği 69–83, Ocean yolunun başı ise 66. Yani yol önde kalıyor, kapanmıyor.
+   - Kazan/sonuç çizgisi açık.
+   - Kar Dede'nin üst çizgilerden en yakın uzaklığı 6,1 stud.
+2. **Sinematik kamera (10, 24, 26) → (0, 13, −14), FOV 60:**
+
+   | Nesne | 844×390 (NDC) | 4:3 (NDC) |
+   |---|---|---|
+   | Billboard | x −0,12…0,27 | sağ kenar 0,44 |
+   | Kar Dede ×1 | x 0,33…0,66 (boşluk 0,06 ≈ 25 px) | 0,53 (boşluk 0,09) |
+   | Ağaç | x ≥ 0,52 | – |
+   | Park hâlindeki kızak | kadraj dışında (x < −1,5) | – |
+
+   - Kızak rotası ekranda billboard'a en fazla 73 px yaklaşıyor; önünden hiç geçmiyor.
+   - Kar Dede büyüdükçe kadrajda billboard'a yaklaşıyor ama binmiyor.
+3. **Kızak rotası:**
+   - Ada içinde kalıyor (en geniş yarıçap 106).
+   - Bulut basamaklarının en az 41,8 stud üstünden geçiyor.
+   - Doğma noktasının üstünden ≥ 20 stud yüksekte geçiyor.
+   - Ağaçtan ve Kar Dede'den uzak (test).
+   - Kalkış ve iniş alçak koridorunda sorunlar var: madde 3 ve 4.
+4. **Yürüme (motor testi):**
+   - En uzak hedef: Volcano yumurtası #3, 10,1 sn.
+   - Doğma noktası → EXIT ≈ 44 stud, yaklaşık 2,8 sn.
+   - Kilitli bölgelerdeki 9 yığın ve 6 gizli nokta, bölge açılınca ulaşılabilir.
+   - Başlangıç bölgesinde (ToyMarket) bir Havuç ve bir Kömür var, yani Kardan Kanka yeni oyuncu için de mümkün.
+5. **Parlaklık:**
+   - Neon 20/20 dolu. Kıştan gelen tek Neon parça ağaç yıldızının çekirdeği.
+   - Ağaç ışıkları ve ışık zincirleri Beam, LightEmission 0,5.
+   - Kızak izi 0,4, kar 0,3.
+   - Yıldız PointLight 2 / Range 22; sınırda ama sınırın içinde.
+   - WinterPlaza teması ZoneSky sınır testinden geçiyor (ClockTime 17,2, haze 1,6).
+6. **Parça sayısı:**
+   - G18k toplamda 98 parça ekledi: 3 geyik × 23 = 69, kızak 27 (4 koltuk), durak 2.
+   - Motor testi toplamı 728 < 800. Pay sadece 72 parça.
+   - Bu sayıya dahil değil:
+     - istemcide kilitli bölge çitleri (yeni oyuncuda 108),
+     - en fazla 40 isimli ağaç süsü,
+     - oyuncu başına yuvarlanan kartopu,
+     - Kar Dede hediye kutuları,
+     - malzeme modelleri.
+   - Yeni bir oyuncunun istemcisinde gerçek sayı 800'ü geçebilir.
+
+### Bulunan sorunlar (önem sırasına göre)
+
+1. **[Yüksek] Kızak Durağı etiketi, doğma noktasından Slime Lab kilit tabelasını tamamen kapatıyor.**
+   - `Client.SleighView` `StopLabel`: 190×60 px sabit boyutlu ve `MaxDistance = 90`.
+   - Doğma kamerasında (844×390) etiket x 145–335, y 168–228 px aralığında, derinlik 48.
+   - Slime Lab kapı tabelası ("🔒 2 keşif") x 198–250, y 162–182 px aralığında, derinlik 66. Etiket öne geçiyor.
+   - Zoom 20'de de aynı sonuç çıkıyor.
+   - Slime Lab ilk kilit (`Progression.FIRST_LOCK`). Yani yeni oyuncunun ilk hedef tabelası, ilk bakışta "🛷 Sleigh Stop / Next sleigh in 45 s" yazısının arkasında kalıyor.
+2. **[Orta] Kızak her inişte Slime Lab kilit duvarının içinden geçiyor.**
+   - İniş kolu `at(-30, 22)`, `at(-15, 8)`. Halka (r = 31) (−47, ~2) noktasında kesiliyor; burası kapı ve tabelanın tam üstü.
+   - Kızağın tabanı orada y = 19,5 (FLY) / 18,9 (TOUR). Duvar yüksekliği `ZoneGates.WALL_HEIGHT = 22`.
+   - Sonuç: geyikler, kızak ve binen oyuncular parıldayan ForceField duvarın üst 3 stud'unun içinden geçiyor. Her 130 sn'de bir oluyor, Slime Lab'ı kilitli olan herkes görüyor.
+   - Test bunu yakalamıyor: `sleigh.spec` yalnız bölge merkezine 26 stud içinde y ≥ 20 istiyor, duvar halkasına bakmıyor.
+3. **[Orta] Kalkışta kızak, ToyMarket–SlimeLab korusundaki fenerin içinden geçiyor.**
+   - Fener (−27,9, 34,1); kalkış ekseninden yalnız 2,7 stud yanda, 10,5 stud ilerde.
+   - Kızak ±2,25 genişliğinde, fener başı r = 0,8 ve y 5,8–7,4 aralığında. Yatay boşluk −0,35, yani fener başı kızağın arka kenarına ve sol koltuktaki oyuncunun başına giriyor. Direk boşluğu 0,2 stud.
+   - Kızak bu sırada y ≈ 2–3'te.
+   - Parçalar çarpışmasız olduğu için kimse takılmıyor ama görsel olarak içinden geçiyor.
+   - Aynı kalkış butiğin güneydoğu çatı köşesinin (y 9,9) yaklaşık 2 stud üstünden geçiyor. Bu kabul edilebilir.
+4. **[Orta] Kar Dede meydanın kuzey/kuzeydoğusundan Ocean kapısını kapatıyor.**
+   - (0, 6, −15) noktasından Ocean kapısına (47, 0) bakınca Kar Dede tam önde kalıyor:
+     - ×1'de 2,2 stud içeride,
+     - ×0,75'te 0,5 stud içeride,
+     - ×0,5'te sınırda.
+   - (10,6, 6, −10,6) noktasından bakınca ×1'de 1,3 stud içeride.
+   - Ocean bölge merkezi bu noktalardan her boyda kapanıyor.
+   - Burası billboard'u izleyen ve hediye kutusuna (7,8, −7,8) giden oyuncuların durduğu yer. Doğma noktası ve meydanın güney yarısı açık.
+   - Testlerdeki 6 görüş çizgisinde "meydan → kapı" çizgisi yok.
+5. **[Orta] Kar Dede kazandan ağacın alt yarısını kapatıyor (topluluk hedefinin görünürlüğü).**
+   - Kar Dede, kazan → ağaç çizgisinin 1,6 stud yanında (r = 4,5).
+   - Ağaçtan görünen yüzeyin ne kadarının Kar Dede'nin arkasında kaldığı:
+
+   | Bakış noktası | ×0,5 | ×0,75 | ×1 |
+   |---|---|---|---|
+   | Kazan önü (0, 6, 6), tüm ağaç | – | – | %29 |
+   | Kazan önü (0, 6, 6), alt 25 stud | %8 | %37 | %51 |
+   | Mix Bilgisayarı, tüm ağaç | – | – | %20 |
+   | Mix Bilgisayarı, alt 25 stud | – | – | %43 |
+
+   - Ağacın ışık, süs ve garland aşamaları en çok alt üç katta görünüyor. Kar Dede büyüdükçe (topluluk başarısı) öteki topluluk hedefi gizleniyor.
+   - Doğma noktası ve sinematik kamerada etkisi yok (≤ %3).
+6. **[Orta] Kar Dede hediye balonu, doğma noktasından billboard'u kapatıyor.**
+   - `KarDedeGiftView` `GiftBubble`: 220×56 px, `AlwaysOnTop = true`, `MaxDistance = 120`.
+   - Telefonda (844×390) billboard'un kapanan kısmı:
+
+   | Kar Dede ölçeği | 0,5 | 0,62 | 0,75 | 0,88 | 1 |
+   |---|---|---|---|---|---|
+   | Billboard'un kapanan kısmı | %95 | %95 | %79 | %52 | %28 |
+
+   - Billboard doğma noktasında yalnız 74×40 px görünüyor.
+   - Sunucudaki her hediyede tekrarlıyor.
+   - Sinematik kadrajda en fazla %4 kapatıyor.
+7. **[Düşük] Başlangıç bölgesindeki "gizli" Havuç doğma noktasının dibinde.**
+   - ToyMarket yerel (−10, −16) → dünya (10, 62), doğma noktasına 12,2 stud.
+   - `SECRET_GLOW = 14` olduğu için yeni gelenlerin çoğu parıltıyı hemen görüyor. `SECRET_HINT = 26` olduğu için "sıcak" sesi her doğuşta çalıyor.
+   - Tasarımdaki "kovuk, çatı, şelale arkası" fikrine uymuyor.
+8. **[Düşük] Kar Dede neredeyse saf beyaz.**
+   - `KarDede.luau` `SNOW = (246, 249, 255)`, Snow materyali.
+   - 9 + 7 + 5,4 stud'luk üç top haritadaki en büyük beyaz yüzey. WinterLook'un kendi kuralına (büyük beyaz yüzeyler bir ton koyu) uymuyor.
+9. **[Düşük] Park hâlindeki kızak, doğma noktasından Slime Lab kapısının alt kısmını kapatıyor.**
+   - Görüş boşluğu 0,8–1,1 stud; döngünün %15'inde (20/130 sn).
+   - Tabela (y 9–14) açık kalıyor.
+10. **[Düşük] Tur bitince 4 binici aynı noktaya ışınlanıyor.**
+    - `getOff` hepsini aynı `exitCFrame()`'e koyuyor; karakterler üst üste doğup birbirini itebilir.
+11. **[Bilgi]**
+    - Motor testi Kar Dede'yi `PLAZA_HEIGHT` (1,5) üstüne kuruyor. Oyunda `groundY` merkezde (meydan dışında, r = 23,7) 0 döndürüyor. Fark görsel açıdan zararsız.
+    - G18r'de `Assets.Models.WinterTree/KarDede/Reindeer/Sleigh` hazır ama kod hâlâ parça ile kuruyor. Modeller bağlanınca ölçüler değişeceği için bu turun görüş ölçümleri tekrarlanmalı.
+    - Neon bütçesi dolu. G18q mikser düğmeleri Neon olursa denetim kırılır.
+12. **[Kapsam dışı, G18 değil] `Server.SecretService` Glint parçacığı `LightEmission = 0.8`, G8 sınırı 0,5.** Motor testi bunu yakalamıyor, çünkü noktalar çalışma anında oluşuyor.
+
+### Önerilen düzeltmeler
+
+| # | Dosya | Değişiklik |
+|---|---|---|
+| 1 | `src/client/SleighView.luau`, `watchStop` | `MaxDistance = 90` → `45`. Doğma kamerası tabelaya 57, karakter 48 stud uzakta, bu yüzden etiket gizlenir. Meydanın batı yarısından (≤ 40) görünmeye devam eder. Alternatif: boyutu stud cinsinden vermek (`UDim2.fromScale(7, 2.2)`) ki uzakta küçülsün. |
+| 2 + 3 | `src/shared/Sleigh.luau` | Durağı 2,5 stud meydan tarafına kaydır ve inişi yükselt: `STOP = { -30, 22.5 }`, `EXIT = { -26, 19.5 }`, `SIGN = { -29.2, 16.9 }`, `landing = { at(-30, 30), at(-15, 12), at(-6, 1.5), at(0, 0) }`. Kopyada sonuç: fener yatay boşluğu 2,15 stud, Slime Lab duvarının geçiş tabanı y 29,3 (duvarın 7 stud üstü), mantar lambaya 4,1 stud. `sleigh.spec` geçiyor. Durak değişince motor testi yeniden çalıştırılmalı (EXIT'e yol). |
+| 2 + 3 (test) | `tests/sleigh.spec.luau` | İki yeni test önerisi: (a) rota, kilitli bölge halkasını (`ZoneGates.RADIUS`) `WALL_HEIGHT + 3` altında geçmesin; (b) kalkış ve inişte y < 10 iken kızak gövdesinin (±2,5 genişlik, −3,5…+7,6 uzunluk) `getObstacles()` ile arasında ≥ 1,5 stud boşluk olsun. |
+| 4 + 5 | `src/shared/WinterLook.luau`, `src/shared/Sleigh.luau` | Tasarım kararı gerekiyor, iki seçenek var. **A) Kar Dede'yi 3. geyiğin yerine al:** `KAR_DEDE = { 34, -38 }`, `REINDEER[1] = { x = 22, z = -12 }`, `REINDEER[3] = { x = 21, z = -30 }`. Kopyada sonuç: ağaç ve kapı kapanması %0, bütün kış testleri geçiyor, sinematik boşluğu 0,19. Bedeli: Kar Dede meydan kenarından ~29 stud uzakta kalır. **B) Kar Dede yerinde kalır:** ağacın aşama göstergeleri üst katlara taşınır, kabul edilir ve TASARIM.md'ye not düşülür. (21, −30) da denendi; sorunları çözüyor ama Kar Dede'yi billboard'a yapıştırıyor (sinematik ve doğma noktasında 0,02 NDC). Önerilmez. |
+| 4 + 5 (test) | `tests/winterlook.spec.luau`, `tests/communitytree.spec.luau` | Görüş çizgilerine ekle: (0, −15) → Ocean kapısı, (10,6, −10,6) → Ocean kapısı, (0, 6) → ağaç merkezi. |
+| 6 | `src/client/KarDedeGiftView.luau`, `bubble` | `AlwaysOnTop = true` → `false` ve `MaxDistance = 120` → `50`. Doğma kamerası Kar Dede'ye ~79 stud uzakta; meydandaki herkes balonu yine görür. |
+| 7 | `src/shared/WinterLook.luau`, `WINTER_SECRETS.ToyMarket` | Havuç `{ -10, -16, "Carrot" }` → `{ -16, 9, "Carrot" }`. Dünyada (16, 87) olur, bulut basamaklarının dibinde, doğma noktasına 35,8 stud. Kömür'ün aynası olur. Kopyada `winterlook.spec` geçiyor. |
+| 8 | `src/server/KarDede.luau` satır 15 | `SNOW = Color3.fromRGB(246, 249, 255)` → `WinterLook.SNOW` (218, 228, 242). Kardan adamlarla aynı ton istenirse `SNOW_SHADE` (196, 210, 238). |
+| 10 | `src/server/SleighService.luau`, `exitCFrame` | Koltuk sırasına göre küçük bir kaydırma: `EXIT + side * (i - 2.5) * 2.5` (koltuk indeksi). |
+| 12 | `src/server/SecretService.luau` satır 48 | `sparkle.LightEmission = 0.8` → `0.5`. |
+| Perf | `tests/engine/map_test.luau` | Parça denetimine yeni oyuncu senaryosunu ekle: 3 kilitli bölge çiti + 40 süs + 23 malzeme modeli. Toplam 800'ü aşarsa ya geyiklerin `detail` parçaları telefonda gizlenmeli (geyik başına 3) ya da ağaçtaki isimli süs sınırı 40 → 24'e inmeli. |
+
+### Geçenler (TAMAM)
+- Spawn → kazan ve spawn → billboard açık. Ağaç, Kar Dede (her boyda), geyikler ve kızak hiçbir ekranda billboard'a binmiyor (sadece #6'daki balon biniyor).
+- Sinematik kadrajda sonuç ve billboard aynı karede. Önlerinde kış objesi yok (Kar Dede ×1 ile arada 25 px var).
+- Kızak rotası hiçbir ekranda billboard'un önünden geçmiyor (en yakın 20–73 px). Bölge merkezlerinin üstünde y ≥ 40. Ağaca > 20, Kar Dede'ye > 15 stud.
+- Geyikler ve durak tabelası yolda değil, objelerin içinde değil. En dar geçiş Kar Dede ile 2. geyik arası: 3,6 stud (çarpışan parçalar arası).
+- 12 kar yığını, 8 gizli nokta ve `Sleigh.EXIT` yürüyerek ulaşılabilir (motor testi), zeminde ve sıkışmasız.
+- Parlaklık sınırları (Bloom 0,3/2, ışık ≤ 2, LightEmission ≤ 0,5 kış kodunda) ve WinterPlaza gökyüzü uygun. Kar yere değil kameraya yağıyor; mobilde 40/sn, azaltılmışta 12/sn.
+- Parça bütçeleri: ağaç 42/60, Kar Dede 16/20, kar dekoru 44/45, yığınlar 24/30, geyik 23/25, kızak 27/30.

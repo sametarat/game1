@@ -22,10 +22,10 @@ Sleigh.FAR_DETAIL = 150 -- phones hide the small parts beyond this camera distan
 
 -- The Sleigh Stop: on the grass between Slime Lab and the Toy Market, outside the plaza. The
 -- sleigh stands along the plaza's curve (FORWARD), so it lands and takes off over open grass.
-Sleigh.STOP = { -32, 24 }
+Sleigh.STOP = { -30, 22.5 }
 Sleigh.FORWARD = { 0.6, 0.8 }
-Sleigh.EXIT = { -28, 21 } -- where riders are put when they get off (plaza side)
-Sleigh.SIGN = { -31.2, 18.4 }
+Sleigh.EXIT = { -26, 19.5 } -- where riders are put when they get off (plaza side)
+Sleigh.SIGN = { -29.2, 16.9 }
 
 -- Three chubby reindeer by the Christmas tree, facing the plaza.
 Sleigh.REINDEER = {
@@ -54,8 +54,9 @@ local function circle(angleDeg: number, radius: number, y: number): Point
 	return p(radius * math.cos(a), y, radius * math.sin(a))
 end
 
-local takeoff = { at(0, 0), at(8, 1.5), at(18, 7), at(30, 18) }
-local landing = { at(-30, 22), at(-15, 8), at(-6, 1.5), at(0, 0) }
+local takeoff = { at(0, 0), at(8, 1.5), at(18, 8), at(30, 26) } -- over the Toy Market edge
+-- High over the Slime Lab wall (22 studs) on the way in (map review G18h).
+local landing = { at(-30, 30), at(-15, 12), at(-6, 1.5), at(0, 0) }
 
 local function route(middle: { Point }): { Point }
 	local list = table.clone(takeoff)

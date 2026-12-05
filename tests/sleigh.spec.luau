@@ -97,6 +97,25 @@ return T.describe("Reindeer and the flying sleigh (G18k)", function()
 		end
 	end)
 
+	T.it("clears the zone walls and the decor by the stop (map review G18h)", function()
+		local wallTop = 22 -- lock walls and zone edges
+		for _, q in samples() do
+			for i in MapLayout.Zones do
+				local cx, cz = MapLayout.getZoneCenter(i)
+				local d = math.sqrt((q.x - cx) ^ 2 + (q.z - cz) ^ 2)
+				if math.abs(d - MapLayout.ZONE_RADIUS) < 3 then
+					T.expectTrue(q.y >= wallTop + 4, string.format("through a zone wall at y %.1f", q.y))
+				end
+			end
+			if q.y < 8 then
+				for _, o in MapLayout.getObstacles() do
+					local gap = math.sqrt((o.x - q.x) ^ 2 + (o.z - q.z) ^ 2) - o.radius
+					T.expectTrue(gap > 2, "low past " .. o.name .. string.format(" (%.1f)", gap))
+				end
+			end
+		end
+	end)
+
 	T.it("never covers the billboard or the cinematic camera's view", function()
 		local cam = MapLayout.CINEMATIC_CAMERA
 		local camPos, lookAt = v(cam.position), v(cam.lookAt)

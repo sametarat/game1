@@ -208,7 +208,7 @@ local function watchStop(stop: Model, folder: Instance)
 		Name = "StopLabel",
 		Size = UDim2.fromOffset(190, 60),
 		StudsOffset = Vector3.new(0, 1.6, 0),
-		MaxDistance = 90,
+		MaxDistance = 45, -- from the spawn it would cover the Slime Lab lock sign
 		LightInfluence = 0,
 		Parent = sign,
 	})

@@ -1,7 +1,7 @@
 # Motor içi harita testi raporu (G10l)
 
-- **Tarih:** 2026-12-05 21:19
-- **Test place sürümü:** 25
+- **Tarih:** 2026-12-05 21:38
+- **Test place sürümü:** 26
 - **Görev durumu:** COMPLETE
 - **Sonuç:** BAŞARILI
 

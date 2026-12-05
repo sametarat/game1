@@ -212,8 +212,11 @@ local function riderCount(): number
 	return count
 end
 
-local function exitCFrame(): CFrame
-	return CFrame.new(Sleigh.EXIT[1], groundY + 3.5, Sleigh.EXIT[2])
+-- Where a rider is put down: the exit, spread a little by seat so four riders do not stack.
+local function exitCFrame(seat: Seat?): CFrame
+	local index = if seat then table.find(seats, seat) or 1 else 1
+	local side = Vector3.new(Sleigh.FORWARD[1], 0, Sleigh.FORWARD[2]) * ((index - 2.5) * 2.2)
+	return CFrame.new(Vector3.new(Sleigh.EXIT[1], groundY + 3.5, Sleigh.EXIT[2]) + side)
 end
 
 -- Takes `player` off the sleigh; `putDown` puts them at the stop (mid-air, or at the tour's end).
@@ -248,7 +251,7 @@ local function getOff(player: Player, putDown: boolean)
 	if putDown and character and player.Parent then
 		task.defer(function()
 			if character.Parent then
-				character:PivotTo(exitCFrame())
+				character:PivotTo(exitCFrame(ride.seat))
 			end
 		end)
 	end

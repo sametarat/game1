@@ -691,7 +691,7 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
       - İstemcide CFrame/Weld tween'iyle canlanıyorlar, fizik yok: kafa sallama, kulak oynatma, ara sıra zıplama. 18 stud yakındaki oyuncuya dönüp bakıyorlar.
       - Sen 80 stud'dan uzaktayken animasyon durur. Dokununca sevinç zıplaması + `kis.bellShake`.
     - **Kızak:** Kırmızı-altın kızak, küçük kardan adam sürücü, önde iki sade geyik. 27 parça, 4 koltuk.
-      - **Kızak Durağı** meydanın dışında, Slime Lab ile Oyuncak Pazarı arasındaki çimende (−32, 24). Meydandan bakan tabela: "🛷 Kızak Durağı", gerçek kalkış ve sonraki kızak süresi.
+      - **Kızak Durağı** meydanın dışında, Slime Lab ile Oyuncak Pazarı arasındaki çimende (−30, 22,5; harita incelemesinde fenerden uzaklaştırıldı, iniş Slime Lab duvarının üstünden, kalkış Oyuncak Pazarı kenarının üstünden geçiyor). Meydandan bakan tabela: "🛷 Kızak Durağı", gerçek kalkış ve sonraki kızak süresi.
       - Sabit döngü: 70 sn ada üstünde tur (boş), 20 sn durakta bekleme, 40 sn manzaralı tur (4 bölgenin üstünden, kilitliler dahil), sonra durağa dönüş.
       - Sunucu kızağı AlignPosition/AlignOrientation ile uçuruyor; ağ sahibi sunucu, oyuncular koltuğa kaynaklanıyor. Arkada kar parıltısı izi (Trail, LightEmission 0,4).
       - Telefonda 150 stud'dan uzakta küçük parçalar gizleniyor.

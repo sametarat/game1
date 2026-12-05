@@ -45,7 +45,7 @@ local function makeSpot(folder: Folder, elementId: string): Part
 	sparkle.Name = "Glint"
 	sparkle.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	sparkle.Color = ColorSequence.new(rgb(info.color))
-	sparkle.LightEmission = 0.8
+	sparkle.LightEmission = 0.5 -- G8 limit
 	sparkle.Rate = 3
 	sparkle.Lifetime = NumberRange.new(0.8, 1.4)
 	sparkle.Speed = NumberRange.new(0.5, 1.2)
