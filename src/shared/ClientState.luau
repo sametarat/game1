@@ -46,6 +46,7 @@ export type Progress = {
 	bagSize: number,
 	allFound: boolean,
 	discoveries: number,
+	hint: string?, -- an open ingredient with something still to discover (lock gate hint, G16b)
 }
 
 return {}

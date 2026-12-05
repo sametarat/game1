@@ -356,6 +356,7 @@ local en: { [string]: string } = {
 	-- Progression (G16)
 	["shop.locked"] = "🔒 {need} discoveries",
 	["notice.ZoneLocked"] = "This zone is still locked: make more discoveries!",
+	["notice.ZoneGuest"] = "You are a guest here: open it yourself to collect and mix!",
 	["notice.SnowSettling"] = "This snow pile is still settling. Try another one!",
 	["notice.SnowStashed"] = "Your bag is full: the Snowflake waits until there is room.",
 	["notice.NoSnowballs"] = "Take snow from a snow pile first!",
@@ -459,7 +460,7 @@ local en: { [string]: string } = {
 	["progress.titleLine"] = "Title: {title}",
 	["progress.nextReward"] = "Next level: +{coins} 🪙",
 	["progress.zoneOpened"] = "{zone} is open!",
-	["progress.nextZone"] = "Next: {zone} at {need} discoveries ({have}/{need})",
+	["progress.nextZone"] = "Next: {zone} at {need} discoveries ({have}/{need}) or Level {level}",
 	["progress.allZones"] = "Every zone is open!",
 	["goals.title"] = "🎯 Goals",
 	["goals.done"] = "Goal done! +{coins} 🪙",
@@ -484,9 +485,11 @@ local en: { [string]: string } = {
 	["upgrade.max"] = "Max!",
 	["upgrade.passCovers"] = "Your Quick Cauldron already brews at top speed",
 	["upgrade.passNote"] = "With Quick Cauldron too, a brew is never shorter than half.",
-	["gate.lock"] = "🔒 Opens at {need} discoveries",
-	["gate.progress"] = "{have}/{need}",
-	["notice.ZoneLockedNear"] = "{zone} opens at {need} discoveries. You have {have}: keep mixing!",
+	["gate.lock"] = "🔒 {zone}: {have}/{need} 🔍 · or Level {level}",
+	["gate.progress"] = "Level {mine}/{level}",
+	["gate.hint"] = "Hint: try something with {ingredient}!",
+	["gate.guest"] = "Guest with a friend: look around, no mixing here!",
+	["notice.ZoneLockedNear"] = "{zone} opens at {need} discoveries or Level {level}. You have {have}: keep mixing!",
 	["boutique.levelLocked"] = "🔒 Level {level}",
 }
 
@@ -828,6 +831,7 @@ local tr: { [string]: string } = {
 	-- Progression (G16)
 	["shop.locked"] = "🔒 {need} keşif",
 	["notice.ZoneLocked"] = "Bu bölge hâlâ kilitli: daha çok keşif yap!",
+	["notice.ZoneGuest"] = "Burada misafirsin: kendi kilidini açınca toplayıp mix yapabilirsin!",
 	["notice.SnowSettling"] = "Bu kar yığını daha toparlanıyor. Başka birini dene!",
 	["notice.SnowStashed"] = "Çantan dolu: Kar Tanesi yer açılınca gelecek.",
 	["notice.NoSnowballs"] = "Önce bir kar yığınından kar al!",
@@ -931,7 +935,7 @@ local tr: { [string]: string } = {
 	["progress.titleLine"] = "Unvan: {title}",
 	["progress.nextReward"] = "Sonraki seviye: +{coins} 🪙",
 	["progress.zoneOpened"] = "{zone} açıldı!",
-	["progress.nextZone"] = "Sıradaki: {zone}, {need} keşifte ({have}/{need})",
+	["progress.nextZone"] = "Sıradaki: {zone}, {need} keşifte ({have}/{need}) ya da Seviye {level}",
 	["progress.allZones"] = "Bütün bölgeler açık!",
 	["goals.title"] = "🎯 Hedefler",
 	["goals.done"] = "Hedef tamam! +{coins} 🪙",
@@ -956,9 +960,11 @@ local tr: { [string]: string } = {
 	["upgrade.max"] = "Tamam!",
 	["upgrade.passCovers"] = "Hızlı Kazan'ın zaten en hızlı pişiriyor",
 	["upgrade.passNote"] = "Hızlı Kazan ile birlikte bile süre en fazla yarıya iner.",
-	["gate.lock"] = "🔒 {need} keşifle açılır",
-	["gate.progress"] = "{have}/{need}",
-	["notice.ZoneLockedNear"] = "{zone}, {need} keşifle açılır. Sende {have} var: karıştırmaya devam!",
+	["gate.lock"] = "🔒 {zone}: {have}/{need} 🔍 · ya da Seviye {level}",
+	["gate.progress"] = "Seviye {mine}/{level}",
+	["gate.hint"] = "İpucu: {ingredient} ile bir şey dene!",
+	["gate.guest"] = "Arkadaşınla misafirsin: gezebilirsin, burada mix yok!",
+	["notice.ZoneLockedNear"] = "{zone}, {need} keşifle ya da Seviye {level} ile açılır. Sende {have} var: karıştırmaya devam!",
 	["boutique.levelLocked"] = "🔒 Seviye {level}",
 }
 

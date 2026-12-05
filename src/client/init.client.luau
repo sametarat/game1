@@ -40,6 +40,7 @@ local DailyGiftView = require(script.DailyGiftView)
 local SnowView = require(script.SnowView)
 local SleighView = require(script.SleighView)
 local WorldParts = require(script.WorldParts)
+local GuestEntry = require(ReplicatedStorage.Shared.GuestEntry)
 local InviteView = require(script.InviteView)
 local KarDedeGiftView = require(script.KarDedeGiftView)
 local EventsClient = require(script.EventsClient)
@@ -180,9 +181,15 @@ progressView = ProgressView.create({
 	end,
 	playUnlock = ZoneGatesView.playUnlock,
 })
-ZoneGatesView.onNear(function(zoneId: string, need: number, have: number)
-	hud.notice(L.t("notice.ZoneLockedNear", { zone = L.t("zone." .. zoneId), need = need, have = have }))
+ZoneGatesView.onNear(function(zoneId: string, need: number, have: number, level: number)
+	hud.notice(L.t("notice.ZoneLockedNear", { zone = L.t("zone." .. zoneId), need = need, have = have, level = level }))
 end)
+-- Guest entry (G16b): the server says which locked zones a nearby friend lets us into.
+local function readGuests()
+	ZoneGatesView.setGuests(GuestEntry.decode(Players.LocalPlayer:GetAttribute("GuestZones")))
+end
+Players.LocalPlayer:GetAttributeChangedSignal("GuestZones"):Connect(readGuests)
+readGuests()
 remote(R.Progress).OnClientEvent:Connect(function(news: any)
 	if type(news) ~= "table" or type(news.zones) ~= "table" then
 		return
@@ -520,7 +527,12 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	end
 	if type(state.progress) == "table" then
 		progressView.setState(state)
-		ZoneGatesView.setState(state.progress.unlockedZones, state.progress.discoveries)
+		ZoneGatesView.setState(
+			state.progress.unlockedZones,
+			state.progress.discoveries,
+			state.progress.level,
+			state.progress.hint
+		)
 	end
 	if state.reduceEffects ~= reduceEffects then
 		setReduceEffects(state.reduceEffects == true)

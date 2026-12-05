@@ -30,6 +30,7 @@ local EggService = require(script.Parent.EggService)
 local TextFilter = require(script.Parent.TextFilter)
 local DailyGiftService = require(script.Parent.DailyGiftService)
 local DataService = require(script.Parent.DataService)
+local GuestService = require(script.Parent.GuestService)
 local EquipVisuals = require(script.Parent.EquipVisuals)
 local Monetization = require(script.Parent.Monetization)
 local Products = require(ReplicatedStorage.Shared.Products)
@@ -242,7 +243,9 @@ local function onCollect(player: Player, data: Data, spawnId: any)
 	end
 	-- Zone locks are personal (G16): the spawn stays for players who have the zone open.
 	if not Progression.isIngredientOpen(ingredient, data.progress.unlockedZones) then
-		notify(player, "ZoneLocked")
+		-- A guest (G16b) looks around but collects only once the zone is their own.
+		local zone = Progression.zoneOfIngredient(ingredient)
+		notify(player, if zone and GuestService.isGuest(player, zone) then "ZoneGuest" else "ZoneLocked")
 		return
 	end
 	if Inventory.isFull(data.inventory, PlayerData.bagSize(data)) then

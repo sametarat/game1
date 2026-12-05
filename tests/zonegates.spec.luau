@@ -47,8 +47,8 @@ return T.describe("Zone lock fences (G16)", function()
 		-- A square zone centre model of the capped size keeps its corners inside the wall.
 		local half = ZoneGates.maxCentreModel() / 2
 		T.expectTrue(math.sqrt(2) * half < ZoneGates.RADIUS - ZoneGates.WALL_THICKNESS)
-		-- Sign letters (TextScaled in a 55 % row) can reach the readable size.
-		T.expectTrue(0.45 * ZoneGates.SIGN_SIZE[2] >= ZoneGates.SIGN_MIN_LETTER)
+		-- Sign letters (TextScaled in the smallest, 28 % row) can reach the readable size.
+		T.expectTrue(0.28 * ZoneGates.SIGN_SIZE[2] >= ZoneGates.SIGN_MIN_LETTER)
 	end)
 
 	T.it("everything of a locked zone is inside its ring, everything else outside", function()

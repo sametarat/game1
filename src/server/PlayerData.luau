@@ -214,7 +214,7 @@ local function sanitizeProgress(data: Data)
 			end
 		end
 	end
-	Progression.unlockReached(p.unlockedZones, countKeys(data.discovered))
+	Progression.unlockReached(p.unlockedZones, countKeys(data.discovered), p.level)
 	p.goals = Goals.sanitize(raw.goals)
 	if type(raw.upgrades) == "table" then
 		for _, kind in { "fastMix", "bigBag" } do
@@ -1142,7 +1142,7 @@ end
 -- can no longer be done and refills the goal list. `roll` in [0, 1) varies the new goals.
 function PlayerData.settle(data: Data, news: ProgressNews, roll: number?)
 	local p = data.progress
-	for _, zone in Progression.unlockReached(p.unlockedZones, countKeys(data.discovered)) do
+	for _, zone in Progression.unlockReached(p.unlockedZones, countKeys(data.discovered), Progression.levelFor(p.xp)) do
 		table.insert(news.zones, zone)
 		PlayerData.record(data, news, "unlock", zone)
 	end
@@ -1215,7 +1215,34 @@ function PlayerData.progressState(data: Data)
 		bagSize = PlayerData.bagSize(data),
 		allFound = PlayerData.allFound(data),
 		discoveries = countKeys(data.discovered),
+		hint = PlayerData.discoveryHint(data),
 	}
+end
+
+-- The lock gate's hint (G16b): one ingredient, open to this player, that still has an
+-- undiscovered permanent recipe ("try something with Kitten"). Only one ingredient is told,
+-- never the pair: the recipe table stays on the server. Nil when nothing is left to find.
+function PlayerData.discoveryHint(data: Data): string?
+	local keys = RecipeBook.getRecipeKeys()
+	table.sort(keys)
+	local open = data.progress.unlockedZones
+	for _, key in keys do
+		local a, b = Catalog.parseKey(key)
+		if
+			a
+			and b
+			and not data.discovered[key]
+			and not RecipeBook.isEventKey(key)
+			and not Catalog.isElement(a)
+			and not Catalog.isElement(b)
+			and Progression.isIngredientOpen(a, open)
+			and Progression.isIngredientOpen(b, open)
+		then
+			-- The less obvious half changes with how many were found (not always the same one).
+			return if countKeys(data.discovered) % 2 == 0 then a else b
+		end
+	end
+	return nil
 end
 
 function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)

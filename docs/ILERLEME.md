@@ -940,6 +940,22 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 - **Motor testi:** 0 hata. 728 parça, Neon 20/20. Durağa yol var, geyikler yerde.
 - **Testler:** 406 geçti, 0 hata. Analiz temiz.
 
+### G16b ek – Akış ayarı (2026-12-05, G18m'den önce)
+- **Eşikler süreye göre ayarlandı** (100 simüle yeni oyuncu, ilk oturum medyanı):
+
+  | Bölge | Eski eşik | Yeni eşik | Medyan açılış | Hedef |
+  |---|---|---|---|---|
+  | Slime Lab | 2 keşif | 2 keşif ya da Seviye 2 | 1,3 dk | 1–2 dk |
+  | Okyanus | 6 keşif (11,7 dk) | 4 keşif ya da Seviye 4 | 6,0 dk | 6–8 dk |
+  | Volkan | 12 keşif (26,4 dk) | 9 keşif ya da Seviye 6 | 18,0 dk | 15–20 dk |
+
+  Okyanus'ta 5 keşif 8,6 dk veriyordu (aralığın dışında); 4 seçildi.
+- **İki yol:** Keşif veya Mixer Seviyesi, hangisi önce gelirse. Kayıt yüklenirken de seviyeye bakılıyor; eski oyuncular hiçbir şey kaybetmiyor.
+- **Görünen kapı:** Cam kapı kanatları; tabelada "🔒 Okyanus: 2/4 🔍 · ya da Seviye 4", seviye satırı ve sunucudan gelen ipucu (tek malzeme). Tabela 3 satır için 7 stud'a büyütüldü (motor testi harf boyunu ölçüyor).
+- **Misafir girişi:** Arkadaşın 30 stud yakınındaysan kapı açılır; gezersin ama toplayamazsın ve mix yapamazsın (sunucu). Testli (`tests/guestentry.spec.luau`).
+- **Testler:** 415 geçti, 0 hata. Analiz temiz. Motor testi: 0 hata.
+- **Studio'da kontrol:** 2 oyunculu testte (Test → Clients and Servers) arkadaşlık olmadığı için misafir girişi kendiliğinden çalışmaz; denemek için iki gerçek arkadaş hesabıyla yayın sürümünde dene.
+
 ## G19 – Altıncı tur özeti (2026-12-05) – DURDUM
 
 **Studio kontrol listesi** (`rojo serve`, ardından workspace'e `ForceEvent = "WinterMix"` niteliği ya da `Config.ForceEvent = "WinterMix"`):

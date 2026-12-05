@@ -492,9 +492,12 @@ function ProgressView.create(options: Options)
 		infoLines[3].Text = if p.level >= Progression.MAX_LEVEL
 			then ""
 			else L.t("progress.nextReward", { coins = Progression.levelCoins(p.level + 1) })
-		local nextZone, need = Progression.nextLock(p.unlockedZones)
+		local nextZone, need, level = Progression.nextLock(p.unlockedZones)
 		infoLines[4].Text = if nextZone
-			then L.t("progress.nextZone", { zone = L.t("zone." .. nextZone), need = need, have = p.discoveries })
+			then L.t(
+				"progress.nextZone",
+				{ zone = L.t("zone." .. nextZone), need = need, have = p.discoveries, level = level }
+			)
 			else L.t("progress.allZones")
 
 		for kind, row in upgradeRows do

@@ -21,7 +21,8 @@ local function pairKey(a: number, b: number): string
 	return if a < b then a .. ":" .. b else b .. ":" .. a
 end
 
-local function areFriends(a: Player, b: Player): boolean
+-- Cached; yields the first time a pair is asked (Server.GuestService uses it too).
+function FriendService.areFriends(a: Player, b: Player): boolean
 	local key = pairKey(a.UserId, b.UserId)
 	local known = friendCache[key]
 	if known ~= nil then
@@ -43,7 +44,7 @@ local function check(giveXp: (Player, number) -> ())
 	for _, player in list do
 		local here = {}
 		for _, other in list do
-			if other ~= player and other.Parent and areFriends(player, other) then
+			if other ~= player and other.Parent and FriendService.areFriends(player, other) then
 				table.insert(here, other.UserId)
 			end
 		end

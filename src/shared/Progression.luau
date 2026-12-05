@@ -11,7 +11,14 @@ local Progression = {}
 -------------------------------------------------------------------------------- zone locks
 Progression.START_ZONE = "ToyMarket"
 -- Discoveries needed to open each zone (ToyMarket and the plaza are open from the start).
-Progression.ZONE_UNLOCKS = { ToyMarket = 0, SlimeLab = 2, Ocean = 6, Volcano = 12 } :: { [string]: number }
+-- Flow tuning (G16b, tests/ProgressSim): the median new player opens Slime Lab at ~1.3 min,
+-- the Ocean at ~6 min and the Volcano at ~18 min of their first session.
+Progression.ZONE_UNLOCKS = { ToyMarket = 0, SlimeLab = 2, Ocean = 4, Volcano = 9 } :: { [string]: number }
+-- ...or this Mixer Level, whichever comes first (G16b "two ways"): a child who finds few
+-- recipes still gets XP from every mix and opens the gate in the end.
+Progression.ZONE_LEVELS = { SlimeLab = 2, Ocean = 4, Volcano = 6 } :: { [string]: number }
+-- Guest entry (G16b): near a friend who has the zone open, you may walk in (not collect).
+Progression.GUEST_RANGE = 30
 -- Until this zone opens, a Gloop or a known result is turned into a new recipe (help for the
 -- first lock; PlayerData.finishBrew).
 Progression.FIRST_LOCK = "SlimeLab"
@@ -34,22 +41,32 @@ function Progression.zoneOfIngredient(id: string): string?
 	return ingredientZone[id]
 end
 
--- Zones whose threshold `discoveries` reaches.
-function Progression.eligibleZones(discoveries: number): { [string]: boolean }
+-- Does this many discoveries or this Mixer Level open `zone`?
+function Progression.reaches(zone: string, discoveries: number, level: number?): boolean
+	local need = Progression.ZONE_UNLOCKS[zone]
+	if need == nil then
+		return true
+	end
+	local byLevel = Progression.ZONE_LEVELS[zone]
+	return discoveries >= need or (level ~= nil and byLevel ~= nil and level >= byLevel)
+end
+
+-- Zones whose threshold `discoveries` (or `level`) reaches.
+function Progression.eligibleZones(discoveries: number, level: number?): { [string]: boolean }
 	local set = {}
-	for zone, need in Progression.ZONE_UNLOCKS do
-		if discoveries >= need then
+	for zone in Progression.ZONE_UNLOCKS do
+		if Progression.reaches(zone, discoveries, level) then
 			set[zone] = true
 		end
 	end
 	return set
 end
 
--- Adds every zone `discoveries` now reaches to `unlocked`; returns the new ones, in order.
-function Progression.unlockReached(unlocked: { [string]: boolean }, discoveries: number): { string }
+-- Adds every zone `discoveries` or `level` now reaches to `unlocked`; returns the new ones, in order.
+function Progression.unlockReached(unlocked: { [string]: boolean }, discoveries: number, level: number?): { string }
 	local new = {}
 	for _, zone in Progression.ZONE_ORDER do
-		if not unlocked[zone] and discoveries >= Progression.ZONE_UNLOCKS[zone] then
+		if not unlocked[zone] and Progression.reaches(zone, discoveries, level) then
 			unlocked[zone] = true
 			table.insert(new, zone)
 		end
@@ -67,14 +84,14 @@ function Progression.isIngredientOpen(id: string, unlocked: { [string]: boolean 
 	return zone == nil or unlocked[zone] == true
 end
 
--- The next zone to open and its threshold, or nil when everything is open.
-function Progression.nextLock(unlocked: { [string]: boolean }): (string?, number)
+-- The next zone to open, its discovery threshold and its level threshold (nil when all open).
+function Progression.nextLock(unlocked: { [string]: boolean }): (string?, number, number)
 	for _, zone in Progression.ZONE_ORDER do
 		if not unlocked[zone] then
-			return zone, Progression.ZONE_UNLOCKS[zone]
+			return zone, Progression.ZONE_UNLOCKS[zone], Progression.ZONE_LEVELS[zone] or 0
 		end
 	end
-	return nil, 0
+	return nil, 0, 0
 end
 
 -------------------------------------------------------------------------------- Mixer Level

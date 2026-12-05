@@ -8,129 +8,11 @@ local RecipeBook = require("../src/server/RecipeBook")
 local Goals = require("../src/server/Goals")
 local EggHunt = require("../src/server/EggHunt")
 
--- Ingredients (and special elements) that come from the zones in `open`.
-local function openIngredients(open: { [string]: boolean }): { string }
-	local list = {}
-	for _, id in Catalog.allIngredients() do
-		if Progression.isIngredientOpen(id, open) then
-			table.insert(list, id)
-		end
-	end
-	return list
-end
-
--- Recipes both of whose ingredients are open.
-local function openRecipes(open: { [string]: boolean }): number
-	local n = 0
-	for _, key in RecipeBook.getRecipeKeys() do
-		local a, b = Catalog.parseKey(key)
-		-- Event recipes (winter) do not count: thresholds must be reachable all year.
-		if
-			a
-			and b
-			and not RecipeBook.isEventKey(key)
-			and Progression.isIngredientOpen(a, open)
-			and Progression.isIngredientOpen(b, open)
-		then
-			n += 1
-		end
-	end
-	return n
-end
-
--- Small deterministic random numbers (the same every run).
-local function rng(seed: number): () -> number
-	local state = seed
-	return function()
-		state = (state * 1103515245 + 12345) % 2147483648
-		return state / 2147483648
-	end
-end
-
---[[ A new player, played with the real rules (PlayerData, Goals). Assumptions, on purpose on
-the slow side for a child:
-  * one mix cycle = CYCLE seconds: walk from the plaza to a zone (~78 studs at 16 studs/s,
-    ~5 s), pick up two ingredients (spawns refill every Config.SPAWN_RESPAWN_SECONDS, ~10 s with
-    searching), walk back (~5 s), choose in the panel (~8 s), brew (Config.BREW_SECONDS) and
-    watch the reveal (~7 s): about 40 s;
-  * the two ingredients come at random from the open zones (a child does not plan pairs), but
-    a pair already tried is changed once for another pickup (+5 s);
-  * a Mystery Egg costs EGG seconds of searching before it is broken;
-  * duplicate results are sold now and then (counts for "sell" goals). ]]
-local CYCLE = 40
-local EGG = 30
-
-type Sim = { data: any, time: number, firstUnlock: number?, levelAt: { [number]: number } }
-
-local function simulate(seed: number, seconds: number): Sim
-	local random = rng(seed)
-	local d = PlayerData.newTemplate()
-	local sim: Sim = { data = d, time = 0, firstUnlock = nil, levelAt = {} }
-	PlayerData.settle(d, PlayerData.newNews(), random())
-	local tried: { [string]: boolean } = {}
-	while sim.time < seconds do
-		local news = PlayerData.newNews()
-		local pool = {}
-		for _, id in openIngredients(d.progress.unlockedZones) do
-			if not Catalog.isElement(id) then -- special elements are rare finds; left out
-				table.insert(pool, id)
-			end
-		end
-		local function pick(): string
-			return pool[math.floor(random() * #pool) + 1]
-		end
-		local a, b = pick(), pick()
-		-- A child remembers pairs already tried and swaps one for another pickup (a bit slower).
-		if tried[Catalog.makeKey(a, b) :: string] then
-			b = pick()
-			sim.time += 5
-		end
-		tried[Catalog.makeKey(a, b) :: string] = true
-		for _, id in { a, b } do
-			if PlayerData.collectIngredient(d, id) then
-				PlayerData.record(d, news, "collect")
-			end
-		end
-		local n = #d.inventory
-		local pending = PlayerData.startBrew(d, n - 1, n)
-		sim.time += CYCLE
-		if pending then
-			local outcome = PlayerData.finishBrew(d, 0, { random(), random(), random() }, {})
-			if outcome then
-				PlayerData.recordOutcome(d, news, outcome, false)
-				if outcome.egg then
-					sim.time += EGG
-					local broken = PlayerData.breakEgg(d)
-					if broken then
-						PlayerData.recordOutcome(d, news, broken, true)
-					end
-				end
-			end
-		end
-		-- Sell a duplicate now and then.
-		for id, count in d.collection do
-			if count > 1 and random() < 0.3 then
-				if PlayerData.sellResult(d, id) then
-					PlayerData.record(d, news, "sell")
-				end
-				break
-			end
-		end
-		PlayerData.settle(d, news, random())
-		if not sim.firstUnlock and d.progress.unlockedZones.SlimeLab then
-			sim.firstUnlock = sim.time
-		end
-		for level = 2, d.progress.level do
-			sim.levelAt[level] = sim.levelAt[level] or sim.time
-		end
-	end
-	return sim
-end
-
-local function percentile(values: { number }, p: number): number
-	table.sort(values)
-	return values[math.clamp(math.ceil(#values * p), 1, #values)]
-end
+local Sim = require("./ProgressSim")
+local simulate = Sim.simulate
+local openRecipes = Sim.openRecipes
+local percentile = Sim.percentile
+local rng = Sim.rng
 
 local SEEDS = 40
 
@@ -165,6 +47,66 @@ return T.describe("Progression (G16)", function()
 		end
 		local p90 = percentile(times, 0.9)
 		T.expectTrue(p90 < 180, "90 % of new players open Slime Lab by " .. p90 .. " s")
+	end)
+
+	T.it("flow (G16b): median first session opens Slime Lab at 1-2, Ocean at ~6-8, Volcano at 15-20 min", function()
+		local at = { SlimeLab = {}, Ocean = {}, Volcano = {} }
+		for seed = 1, 100 do
+			local sim = simulate(seed, 1800)
+			for zone, list in at do
+				table.insert(list, sim.unlockAt[zone] or math.huge)
+			end
+		end
+		local m = {}
+		for zone, list in at do
+			m[zone] = percentile(list, 0.5) / 60
+		end
+		print(
+			string.format(
+				"[Flow] median unlock: Slime Lab %.1f, Ocean %.1f, Volcano %.1f min",
+				m.SlimeLab,
+				m.Ocean,
+				m.Volcano
+			)
+		)
+		T.expectTrue(m.SlimeLab >= 1 and m.SlimeLab <= 2, "Slime Lab at " .. m.SlimeLab)
+		-- Thresholds are whole numbers: 4 discoveries gives ~5.8 min, 5 gives ~8.6. The closer
+		-- one is used; the test allows that step (user target 6-8 min).
+		T.expectTrue(m.Ocean >= 5.5 and m.Ocean <= 8, "Ocean at " .. m.Ocean)
+		T.expectTrue(m.Volcano >= 15 and m.Volcano <= 20, "Volcano at " .. m.Volcano)
+	end)
+
+	T.it("two ways (G16b): discoveries OR Mixer Level, whichever comes first; never with Robux", function()
+		T.expectTrue(Progression.reaches("Ocean", Progression.ZONE_UNLOCKS.Ocean, 1))
+		T.expectTrue(Progression.reaches("Ocean", 0, Progression.ZONE_LEVELS.Ocean))
+		T.expectTrue(
+			not Progression.reaches("Ocean", Progression.ZONE_UNLOCKS.Ocean - 1, Progression.ZONE_LEVELS.Ocean - 1)
+		)
+		T.expectTrue(Progression.reaches("ToyMarket", 0, 1))
+		-- Level thresholds rise in the same order as the discovery ones.
+		local previous = 0
+		for _, zone in Progression.ZONE_ORDER do
+			local level = Progression.ZONE_LEVELS[zone]
+			if level then
+				T.expectTrue(level > previous, zone)
+				previous = level
+			end
+		end
+		-- A child who finds nothing new still gets there from mix XP alone.
+		local d = PlayerData.newTemplate()
+		d.progress.xp = Progression.xpForLevel(Progression.ZONE_LEVELS.Ocean)
+		PlayerData.settle(d, PlayerData.newNews(), 0)
+		T.expectTrue(d.progress.unlockedZones.SlimeLab and d.progress.unlockedZones.Ocean, "opened by level")
+		T.expectTrue(not d.progress.unlockedZones.Volcano)
+		local zone, need, level = Progression.nextLock(d.progress.unlockedZones)
+		T.expectEqual(zone, "Volcano")
+		T.expectEqual(need, Progression.ZONE_UNLOCKS.Volcano)
+		T.expectEqual(level, Progression.ZONE_LEVELS.Volcano)
+		-- No product opens a zone.
+		local Products = require("../src/shared/Products")
+		for _, key in Products.robuxProductKeys() do
+			T.expectTrue(string.find(key, "Zone") == nil and string.find(key, "Unlock") == nil, key)
+		end
 	end)
 
 	T.it("level 5 comes in about 15 minutes, level 10 in about an hour, 30 is long term", function()

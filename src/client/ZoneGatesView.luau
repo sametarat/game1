@@ -31,6 +31,7 @@ type Built = {
 	gateWall: BasePart,
 	lockLabel: TextLabel,
 	countLabel: TextLabel,
+	hintLabel: TextLabel,
 }
 
 local folder: Folder? = nil
@@ -39,8 +40,11 @@ local reduced = false
 local playing = false
 local pending: { [string]: boolean } = {} -- opened, but the moment has not played yet
 local lastDiscoveries = 0
+local lastLevel = 1
+local lastHint: string? = nil
+local guestZones: { [string]: boolean } = {} -- from the server (attribute "GuestZones", G16b)
 local playMoment: (gate: Built, index: number, camera: Camera) -> ()
-local onNear: ((zoneId: string, need: number, have: number) -> ())? = nil
+local onNear: ((zoneId: string, need: number, have: number, level: number) -> ())? = nil
 local nearTold: { [string]: number } = {}
 local NEAR_COOLDOWN = 12
 local watching = false
@@ -86,10 +90,24 @@ local function part(props: { [string]: any }): Part
 	return p
 end
 
-local function build(zoneId: string, index: number, have: number): Built
+-- The gate sign (G16b): "🔒 Ocean: 2/4 🔍 · or Level 4", the player's level, and a hint
+-- (an open ingredient with something still to find) or, for a guest, that they are one.
+local function signTexts(zoneId: string): (string, string, string)
+	local need = Progression.ZONE_UNLOCKS[zoneId] or 0
+	local level = Progression.ZONE_LEVELS[zoneId] or 0
+	local lock = L.t("gate.lock", { zone = L.t("zone." .. zoneId), have = lastDiscoveries, need = need, level = level })
+	local count = L.t("gate.progress", { mine = lastLevel, level = level })
+	local hint = if guestZones[zoneId]
+		then L.t("gate.guest")
+		elseif lastHint then L.t("gate.hint", { ingredient = L.ingredient(lastHint) })
+		else ""
+	return lock, count, hint
+end
+
+local function build(zoneId: string, index: number): Built
 	local zoneFolder = Instance.new("Folder")
 	zoneFolder.Name = zoneId
-	local need = Progression.ZONE_UNLOCKS[zoneId] or 0
+	local lockText, countText, hintText = signTexts(zoneId)
 	local result: Built = {
 		folder = zoneFolder,
 		doors = {},
@@ -98,6 +116,7 @@ local function build(zoneId: string, index: number, have: number): Built
 		gateWall = nil :: any,
 		lockLabel = nil :: any,
 		countLabel = nil :: any,
+		hintLabel = nil :: any,
 	}
 	for _, piece in ZoneGates.pieces(index) do
 		local y = groundAt(piece.x, piece.z)
@@ -129,8 +148,10 @@ local function build(zoneId: string, index: number, have: number): Built
 					Name = "Door",
 					Size = Vector3.new(half, ZoneGates.FENCE_HEIGHT + 1, 0.5),
 					CFrame = base * CFrame.new(side * half / 2, (ZoneGates.FENCE_HEIGHT + 1) / 2, -0.4),
-					Material = Enum.Material.Wood,
-					Color = WOOD:Lerp(Color3.new(1, 1, 1), 0.15),
+					-- See-through (G16b): lights and ingredients behind the gate stay visible.
+					Material = Enum.Material.Glass,
+					Transparency = 0.55,
+					Color = WOOD:Lerp(Color3.new(1, 1, 1), 0.5),
 					Parent = zoneFolder,
 				})
 				door:SetAttribute("Side", side)
@@ -152,18 +173,26 @@ local function build(zoneId: string, index: number, have: number): Built
 				Parent = sign,
 			})
 			result.lockLabel = Ui.label({
-				Size = UDim2.fromScale(1, 0.55),
-				Text = L.t("gate.lock", { need = need }),
+				Size = UDim2.fromScale(1, 0.42),
+				Text = lockText,
 				TextColor3 = Color3.fromRGB(90, 50, 30),
 				MaxTextSize = 200, -- big letters (~1.7 studs): readable from the plaza edge
 				Parent = surface,
 			})
 			result.countLabel = Ui.label({
-				Size = UDim2.fromScale(1, 0.45),
-				Position = UDim2.fromScale(0, 0.55),
-				Text = L.t("gate.progress", { have = have, need = need }),
+				Size = UDim2.fromScale(1, 0.28),
+				Position = UDim2.fromScale(0, 0.42),
+				Text = countText,
 				TextColor3 = Color3.fromRGB(150, 80, 40),
 				MaxTextSize = 200,
+				Parent = surface,
+			})
+			result.hintLabel = Ui.label({
+				Size = UDim2.fromScale(0.96, 0.28),
+				Position = UDim2.fromScale(0.02, 0.7),
+				Text = hintText,
+				TextColor3 = Color3.fromRGB(120, 70, 40),
+				MaxTextSize = 120,
 				Parent = surface,
 			})
 		else
@@ -220,9 +249,11 @@ local function freeIfInside(zoneId: string, gate: Built)
 	local character = localPlayer and localPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local inside = index ~= nil and root ~= nil and ZoneGates.isInside(index, root.Position.X, root.Position.Z)
-	gate.gateWall.CanCollide = not inside
+	-- A guest (near a friend who has it open, G16b) walks through the gate too.
+	local open = inside or guestZones[zoneId] == true
+	gate.gateWall.CanCollide = not open
 	for _, door in gate.doors do
-		door.CanCollide = not inside
+		door.CanCollide = not open
 	end
 end
 
@@ -254,7 +285,12 @@ local function watch()
 						and now - (nearTold[zoneId] or -math.huge) >= NEAR_COOLDOWN
 					then
 						nearTold[zoneId] = now
-						onNear(zoneId, Progression.ZONE_UNLOCKS[zoneId] or 0, lastDiscoveries)
+						onNear(
+							zoneId,
+							Progression.ZONE_UNLOCKS[zoneId] or 0,
+							lastDiscoveries,
+							Progression.ZONE_LEVELS[zoneId] or 0
+						)
 					end
 				end
 			end
@@ -264,14 +300,16 @@ local function watch()
 end
 
 -- Called when the player walks up to a locked zone's wall (the HUD shows a notice).
-function ZoneGatesView.onNear(callback: (zoneId: string, need: number, have: number) -> ())
+function ZoneGatesView.onNear(callback: (zoneId: string, need: number, have: number, level: number) -> ())
 	onNear = callback
 end
 
 -- Builds the fences for every zone the player has not opened, updates the signs and removes
 -- fences of zones that opened (quietly; the moment is played by ZoneGatesView.playUnlock).
-function ZoneGatesView.setState(unlocked: { [string]: boolean }, discoveries: number)
+function ZoneGatesView.setState(unlocked: { [string]: boolean }, discoveries: number, level: number, hint: string?)
 	lastDiscoveries = discoveries
+	lastLevel = level
+	lastHint = hint
 	if not folder then
 		local f = Instance.new("Folder")
 		f.Name = "ClientZoneGates"
@@ -289,9 +327,9 @@ function ZoneGatesView.setState(unlocked: { [string]: boolean }, discoveries: nu
 		else
 			local index = zoneIndexOf(zoneId)
 			if index and not existing then
-				built[zoneId] = build(zoneId, index, discoveries)
+				built[zoneId] = build(zoneId, index)
 			elseif existing then
-				existing.countLabel.Text = L.t("gate.progress", { have = discoveries, need = need })
+				existing.lockLabel.Text, existing.countLabel.Text, existing.hintLabel.Text = signTexts(zoneId)
 			end
 			if built[zoneId] then
 				freeIfInside(zoneId, built[zoneId])
@@ -300,6 +338,17 @@ function ZoneGatesView.setState(unlocked: { [string]: boolean }, discoveries: nu
 	end
 	if next(built) ~= nil then
 		watch()
+	end
+end
+
+-- The zones this player may enter as a guest (server attribute "GuestZones", Shared.GuestEntry).
+function ZoneGatesView.setGuests(set: { [string]: boolean })
+	guestZones = set
+	for zoneId, gate in built do
+		gate.lockLabel.Text, gate.countLabel.Text, gate.hintLabel.Text = signTexts(zoneId)
+		if not playing then
+			freeIfInside(zoneId, gate)
+		end
 	end
 end
 
