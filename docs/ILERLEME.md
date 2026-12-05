@@ -534,3 +534,24 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 4. **Kırma:** Yumurtada "Kır!" ile 3 vuruş yap. Çatlaklar büyümeli; sonunda sonuç yumurtanın yerinde açılmalı ve "Hemen giy!" butonu çalışmalı. Coin ödülü gelmeli.
 5. **Kalıcılık:** Yumurtayı kırmadan çık ve gir; yumurta aynı yerde olmalı. 10 dk sonra girersen kendiliğinden açılmalı.
 6. **İki oyuncu:** İkinci oyuncu yumurtayı etiketiyle görmeli ama "Kır!" istemi çıkmamalı.
+
+## G10l – Motor içi otomatik harita testi (2026-12-05)
+
+**Yapılanlar**
+- **`scripts/engine-test.sh`:** Anahtarı ortam değişkeninden ya da `~/.config/oyun1/roblox.env` dosyasından okur, sonra:
+  1. `rojo build` yapar.
+  2. Place'i **sadece Test place'ine** yayınlar (`PATCH /assets/v1/assets/{placeId}`, kapsam `universe:publish`).
+  3. `tests/engine/map_test.luau` dosyasını Open Cloud Luau Execution ile çalıştırır (kapsam `universe.place.luau-execution-session:write`).
+  4. Görevi ve logları yoklar, `docs/MOTOR_TEST_RAPORU.md` dosyasını yazar.
+  - Çıkış kodu: başarısız kontrolde 1, API hatasında 3. Anahtar ya da ID yoksa "atlandı" deyip 0.
+  - API uç noktaları ve kapsamlar resmi dokümandan doğrulandı (2026-12-05).
+- **Motor testi (`tests/engine/map_test.luau`):** Haritayı kendisi kurup şunları kontrol ediyor:
+  - PathfindingService ile yol ve yürüme süresi.
+  - Raycast ile görüş çizgileri.
+  - Düşme ve sıkışma.
+  - Parça, ışık, Neon, Bloom ve Atmosphere denetimi.
+  - Ada sınırında 72 yönde yürüme ve zıplama.
+- **Dokümanlar:** README'ye kurulum adımları, CLAUDE.md "Her adımın sonunda" listesine motor testi adımı eklendi.
+- **Durum:** Test **çalıştırılamadı**. Anahtar dosyası var ama universe ve test place ID'leri henüz yer tutucu (sayı değil), bu yüzden hiçbir şey yayınlanmadı.
+
+**Kullanıcıdan beklenen:** `~/.config/oyun1/roblox.env` içindeki `ROBLOX_UNIVERSE_ID` ve `ROBLOX_TEST_PLACE_ID` değerlerine gerçek sayısal ID'leri yaz, sonra `scripts/engine-test.sh` çalıştır.

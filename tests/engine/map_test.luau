@@ -1,0 +1,243 @@
+--!nocheck
+-- In-engine map test (G10l). Runs inside the real Roblox engine through Open Cloud Luau
+-- Execution on the TEST place (scripts/engine-test.sh). Server scripts do not auto-run there and
+-- physics does not step, so this script builds the map itself and checks it with pathfinding,
+-- raycasts and an audit. Returns { checks = { { name, ok, detail } } } as JSON-friendly data.
+
+local Lighting = game:GetService("Lighting")
+local PathfindingService = game:GetService("PathfindingService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
+local MapBuilder = require(ServerScriptService.Server.MapBuilder)
+
+local WALK_SPEED = 16 -- Roblox default Humanoid.WalkSpeed
+local MAX_WALK_SECONDS = 15
+local JUMP_HEIGHT = 7.2 -- Roblox default Humanoid.JumpHeight
+local MAX_PARTS = 800
+local MAX_LIGHT = 2
+local MAX_EMISSION = 0.5
+
+local checks = {}
+local function check(name: string, ok: boolean, detail: string?)
+	table.insert(checks, { name = name, ok = ok, detail = detail or "" })
+	print(string.format("[%s] %s %s", if ok then "OK" else "FAIL", name, detail or ""))
+end
+
+local built = MapBuilder.build()
+local root = built.root
+task.wait(1) -- let the navigation mesh catch up with the new geometry
+
+local floorY = MapLayout.ZONE_FLOOR_TOP
+local spawnPoint = Vector3.new(MapLayout.PLAYER_SPAWN[1], MapLayout.PLAZA_HEIGHT + 3, MapLayout.PLAYER_SPAWN[2])
+
+------------------------------------------------------------------ targets
+local targets = {}
+for i = 1, MapLayout.MAX_SPAWNS do
+	local zone, x, z = MapLayout.getSpawnPlacement(i)
+	table.insert(
+		targets,
+		{
+			name = "malzeme " .. i .. " (" .. MapLayout.Zones[zone].id .. ")",
+			pos = Vector3.new(x, floorY + 3, z),
+			ground = true,
+		}
+	)
+end
+for zone = 1, #MapLayout.Zones do
+	for spot = 1, MapLayout.EGG_SPOT_COUNT do
+		local x, z = MapLayout.getEggSpot(zone, spot)
+		table.insert(
+			targets,
+			{
+				name = "yumurta " .. MapLayout.Zones[zone].id .. " #" .. spot,
+				pos = Vector3.new(x, floorY + 3, z),
+				ground = true,
+			}
+		)
+	end
+end
+do
+	-- Stand in front of the shop counter (on the door side) and the Mix Computer.
+	local shop = built.shopPosition
+	local toPlaza = Vector3.new(-shop.X, 0, -shop.Z).Unit
+	table.insert(
+		targets,
+		{ name = "dükkân tezgâhı", pos = Vector3.new(shop.X, floorY + 3, shop.Z) + toPlaza * 2.5, ground = false }
+	)
+	local c = built.computer.Position
+	table.insert(
+		targets,
+		{ name = "Mix Bilgisayarı", pos = Vector3.new(c.X, MapLayout.PLAZA_HEIGHT + 3, c.Z + 3.5), ground = false }
+	)
+end
+
+------------------------------------------------------------------ 1) pathfinding
+local path =
+	PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = true, WaypointSpacing = 4 })
+local pathFails = {}
+local slowest, slowestName = 0, ""
+for _, t in targets do
+	local ok, err = pcall(function()
+		path:ComputeAsync(spawnPoint, t.pos)
+	end)
+	if not ok or path.Status ~= Enum.PathStatus.Success then
+		table.insert(pathFails, t.name .. " (" .. (if ok then tostring(path.Status) else tostring(err)) .. ")")
+	else
+		local length, last = 0, spawnPoint
+		for _, w in path:GetWaypoints() do
+			length += (w.Position - last).Magnitude
+			last = w.Position
+		end
+		local seconds = length / WALK_SPEED
+		if seconds > slowest then
+			slowest, slowestName = seconds, t.name
+		end
+		if seconds > MAX_WALK_SECONDS then
+			table.insert(pathFails, string.format("%s çok uzak (%.1f sn)", t.name, seconds))
+		end
+	end
+end
+check(
+	"Yol bulma: doğma noktasından " .. #targets .. " hedefe yol var ve ≤15 sn",
+	#pathFails == 0,
+	if #pathFails > 0 then table.concat(pathFails, "; ") else string.format("en uzak: %s %.1f sn", slowestName, slowest)
+)
+check("Yol bulma: butik/ayna", true, "haritada butik/ayna yok (henüz yapılmadı), atlandı")
+
+------------------------------------------------------------------ 2) sight lines
+local function clearLine(from: Vector3, to: Vector3, target: Instance): (boolean, string)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = {}
+	local hit = workspace:Raycast(from, to - from, params)
+	if not hit or hit.Instance == target or hit.Instance:IsDescendantOf(target) then
+		return true, ""
+	end
+	if (hit.Position - from).Magnitude >= (to - from).Magnitude - 1 then
+		return true, ""
+	end
+	return false, hit.Instance:GetFullName()
+end
+local cauldronTop = built.cauldronBody.Position + Vector3.new(0, built.cauldronBody.Size.Y / 2, 0)
+local okSee, blocker = clearLine(spawnPoint + Vector3.new(0, 2, 0), cauldronTop, built.cauldronBody)
+check("Görüş: doğma noktasından kazan görünüyor", okSee, blocker)
+local spec = MapLayout.CINEMATIC_CAMERA
+local camera = Vector3.new(spec.position[1], spec.position[2], spec.position[3])
+local resultSpot = cauldronTop + Vector3.new(0, 8, 0) -- the reveal plinth above the cauldron
+local okResult, b1 = clearLine(camera, resultSpot, built.cauldronBody)
+check("Görüş: sinematik kameradan kazan üstündeki sonuç", okResult, b1)
+local okBoard, b2 = clearLine(camera, built.billboardScreen.Position, built.billboardScreen)
+check("Görüş: sinematik kameradan billboard", okBoard, b2)
+
+------------------------------------------------------------------ 3) falling / stuck
+local fallFails, stuckFails = {}, {}
+local overlap = OverlapParams.new()
+overlap.FilterType = Enum.RaycastFilterType.Exclude
+for _, t in targets do
+	if t.ground then
+		local hit = workspace:Raycast(Vector3.new(t.pos.X, floorY + 2, t.pos.Z), Vector3.new(0, -12, 0))
+		if not hit then
+			table.insert(fallFails, t.name)
+		end
+		local parts =
+			workspace:GetPartBoundsInBox(CFrame.new(t.pos.X, floorY + 2.6, t.pos.Z), Vector3.new(2, 4.8, 2), overlap)
+		for _, p in parts do
+			if p.CanCollide and p.Transparency < 1 then
+				table.insert(stuckFails, t.name .. " ⟂ " .. p.Name)
+				break
+			end
+		end
+	end
+end
+check(
+	"Düşme: her malzeme ve saklanma noktasının altında 10 stud içinde zemin var",
+	#fallFails == 0,
+	table.concat(fallFails, ", ")
+)
+check("Sıkışma: hiçbir nokta bir objenin içinde değil", #stuckFails == 0, table.concat(stuckFails, ", "))
+
+------------------------------------------------------------------ 4) audit
+local partCount, neon, brightLights, brightParticles = 0, 0, {}, {}
+for _, d in workspace:GetDescendants() do
+	if d:IsA("BasePart") then
+		partCount += 1
+		if d.Material == Enum.Material.Neon then
+			neon += 1
+		end
+	elseif (d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight")) and d.Brightness > MAX_LIGHT then
+		table.insert(brightLights, d:GetFullName() .. "=" .. d.Brightness)
+	elseif (d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail")) and d.LightEmission > MAX_EMISSION then
+		table.insert(brightParticles, d:GetFullName() .. "=" .. d.LightEmission)
+	end
+end
+check(
+	"Denetim: toplam parça < " .. MAX_PARTS,
+	partCount < MAX_PARTS,
+	partCount .. " parça (malzeme modelleri hariç; onlar oyunda World ile gelir)"
+)
+check("Denetim: ışıklar Brightness ≤ 2", #brightLights == 0, table.concat(brightLights, ", "))
+check("Denetim: parçacık LightEmission ≤ 0.5", #brightParticles == 0, table.concat(brightParticles, ", "))
+check("Denetim: Neon parça sayısı (sadece küçük vurgular)", neon <= 20, neon .. " Neon parça")
+local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
+check(
+	"Denetim: Bloom G8 sınırında (Intensity ≤ 0.3, Threshold ≥ 2)",
+	bloom ~= nil and bloom.Intensity <= 0.3 and bloom.Threshold >= 2,
+	if bloom
+		then string.format("Intensity %.2f Threshold %.2f Size %d", bloom.Intensity, bloom.Threshold, bloom.Size)
+		else "Bloom yok"
+)
+local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+check(
+	"Denetim: Atmosphere okunabilir (Density ≤ 0.4)",
+	atmosphere ~= nil and atmosphere.Density <= 0.4,
+	if atmosphere
+		then string.format("Density %.2f Haze %.2f", atmosphere.Density, atmosphere.Haze)
+		else "Atmosphere yok"
+)
+check(
+	"Denetim: Lighting.Brightness ≤ 2.5, ExposureCompensation ≤ 0",
+	Lighting.Brightness <= 2.5 and Lighting.ExposureCompensation <= 0,
+	string.format("Brightness %.2f Exposure %.2f", Lighting.Brightness, Lighting.ExposureCompensation)
+)
+
+------------------------------------------------------------------ 5) island border
+-- A bot walking (and jumping) straight out towards the edge must be stopped before falling.
+local gaps, lowSpots = {}, {}
+for deg = 0, 359, 5 do
+	local a = math.rad(deg)
+	local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+	local from = dir * (MapLayout.FENCE_RADIUS - 8) + Vector3.new(0, floorY + 1.5, 0)
+	local hit = workspace:Raycast(from, dir * (MapLayout.ISLAND_RADIUS - MapLayout.FENCE_RADIUS + 14))
+	if not hit or not hit.Instance.CanCollide then
+		table.insert(gaps, deg .. "°")
+	end
+	-- Jump height: is there still a wall at the top of a jump?
+	local high = workspace:Raycast(
+		from + Vector3.new(0, JUMP_HEIGHT, 0),
+		dir * (MapLayout.ISLAND_RADIUS - MapLayout.FENCE_RADIUS + 14)
+	)
+	if not high or not high.Instance.CanCollide then
+		table.insert(lowSpots, deg .. "°")
+	end
+end
+check(
+	"Ada sınırı: kenara yürüyen bot çite takılıyor (72 yön)",
+	#gaps == 0,
+	if #gaps > 0 then "boşluk: " .. table.concat(gaps, ", ") else ""
+)
+check(
+	"Ada sınırı: zıplayarak çit aşılamıyor",
+	#lowSpots == 0,
+	if #lowSpots > 0 then #lowSpots .. "/72 yönde zıplama yüksekliğinde engel yok" else ""
+)
+
+root:Destroy()
+local failed = 0
+for _, c in checks do
+	if not c.ok then
+		failed += 1
+	end
+end
+return { checks = checks, failed = failed }

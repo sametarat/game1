@@ -24,3 +24,41 @@ stylua src tests       # format
 selene src             # lint (std = "roblox")
 lune run tests/run     # run all tests/*.spec.luau
 ```
+
+## Motor içi harita testi (G10l)
+
+`scripts/engine-test.sh` haritayı gerçek Roblox motorunda test eder:
+1. `rojo build` ile place'i üretir.
+2. **Sadece Test place'ine** yayınlar; asıl oyun place'ine asla yayınlamaz.
+3. `tests/engine/map_test.luau` dosyasını Open Cloud **Luau Execution** ile orada çalıştırır. Kontroller: yol bulma, görüş çizgileri, düşme/sıkışma, parça ve parlaklık denetimi, ada sınırı.
+4. Sonucu `docs/MOTOR_TEST_RAPORU.md` dosyasına yazar.
+
+Anahtar veya ID'ler yoksa "atlandı" der ve 0 ile çıkar.
+
+### Kurulum (bir kez)
+1. **Deneyimi gizli tut:** Create → deneyim → *Privacy* ayarını **Private** yap. Böylece test place'i kimse oynayamaz.
+2. **Test place ekle:** Aynı deneyimde *Places* → **Add Place** ile `Test` adlı yeni bir place oluştur.
+   - Bu place'in ID'si **ROBLOX_TEST_PLACE_ID**, deneyimin (universe) ID'si **ROBLOX_UNIVERSE_ID** olur.
+   - Asıl oyun place'inin ID'sini buraya **yazma**.
+3. **API anahtarı oluştur:** create.roblox.com → *Open Cloud* → *API Keys* → **Create API Key**.
+   - Anahtarı grup altında değil, kendi kullanıcı hesabın altında oluştur; yayınlama API'si bunu gerektiriyor.
+   - *Access Permissions* bölümüne **sadece bu deneyimi** ekle ve şu izinleri ver:
+     - `universe-places` → **write**. Bu, `universe:publish` kapsamıdır ve yayınlama için gerekir.
+     - `universe.place.luau-execution-session` → **read** ve **write**. Luau Execution için gerekir.
+   - Mümkünse IP kısıtlamasına VPS'in IP'sini ekle ve bir son kullanma tarihi koy.
+4. **VPS'te gizli dosyayı oluştur:** Anahtarı `~/.bashrc` dosyasına koyma; ayrı ve izinleri kısıtlı bir dosyaya yaz:
+   ```bash
+   mkdir -p ~/.config/oyun1
+   cat > ~/.config/oyun1/roblox.env <<'X'
+   export ROBLOX_API_KEY='...'
+   export ROBLOX_UNIVERSE_ID='1234567890'
+   export ROBLOX_TEST_PLACE_ID='9876543210'
+   X
+   chmod 600 ~/.config/oyun1/roblox.env
+   ```
+   Script bu dosyayı sadece ortam değişkenleri yoksa okur. Anahtarı asla ekrana, log'a veya commit'e yazmaz. ID'ler sayı değilse test atlanır.
+5. **Çalıştır:** `scripts/engine-test.sh`
+
+### Notlar
+- Luau Execution'da sunucu script'leri kendiliğinden çalışmaz ve fizik adımı ilerlemez. Bu yüzden test haritayı kendisi kurar (`MapBuilder.build()`); malzeme modelleri sayıma dahil değildir.
+- **Sınırlar:** API anahtarı başına dakikada 5 görev, görev başına en fazla 5 dakika, place başına en fazla 10 bekleyen görev.

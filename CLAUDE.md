@@ -16,6 +16,7 @@
    - **GEÇİCİ OLARAK DEVRE DIŞI (2026-12-05):** Bu VPS'in sanal CPU'sunda `avx`/`pclmulqdq` yok; selene 0.33 Roblox std'yi indirirken `SIGILL` ile çöküyor (ağ erişimi sorunsuz). Çözüm: başka bir makinede `selene generate-roblox-std` ile üretilen `roblox.yml`'ı proje köküne eklemek veya VPS'te "host CPU" modunu açmak. Çözülünce bu notu sil ve lint'i yeniden çalıştır.
    - **Yerine (hazır, araç bekliyor):** `scripts/analyze.sh`, `luau-lsp analyze` ile Roblox tip tanımları ve Rojo sourcemap kullanarak tip/lint kontrolü yapar. `luau-lsp` 1.70.1 kullanıcı tarafından global olarak kuruldu (2026-12-05). Bu adım artık `scripts/analyze.sh`: her adımda çalıştır, hata vermeden geçmeli. İlk çalıştırmada çıkan mevcut hataları tek bir commit'te düzelt.
 3. `tests/` altındaki Lune testlerini çalıştır. Yeni mantık = yeni test.
+   - Harita değiştiyse motor içi testi de çalıştır: `scripts/engine-test.sh` (Test place'e yayınlar, `docs/MOTOR_TEST_RAPORU.md` yazar). Anahtar/ID yoksa "atlandı" deyip 0 ile çıkar; bu durumda adım atlanmış sayılır.
 4. Anlamlı bir mesajla `git commit`, ardından `git push`.
 
 ## Güvenlik ve sağlamlık
