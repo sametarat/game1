@@ -36,8 +36,9 @@ local function makeSpot(folder: Folder, elementId: string): Part
 	anchor.Transparency = 1
 	anchor.Anchored = true
 	anchor.CanCollide = false
-	anchor.CanTouch = false
-	anchor.CanQuery = false
+	-- Carries the "Collect" prompt: keep it queryable and touchable.
+	anchor.CanTouch = true
+	anchor.CanQuery = true
 	anchor:SetAttribute("SecretElement", elementId)
 
 	local sparkle = Instance.new("ParticleEmitter")

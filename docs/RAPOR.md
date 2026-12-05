@@ -591,3 +591,23 @@ Bu sayılara malzeme noktaları (oyuncu sayısına göre 10–23 nokta, her biri
   - Sahte kamera, karakter, kontrol ve arayüz nesneleriyle her adımın sonucunu kontrol ediyor.
   - Bir adım hata verdiğinde diğerlerinin yine yapıldığını kontrol ediyor.
   - Bütün çıkış yollarının restore'a gittiğini kontrol ediyor.
+
+### 2. PartRules sadece süse uygulanıyor
+- **Sorun:** 7c'deki kural haritadaki her parçaya uygulanıyordu ve CanTouch'ı hepsinde kapatıyordu. Dükkân, Mix Bilgisayarı, kazan, PlayerSpawn ve vitrin "Satın al" noktaları da buna dahildi.
+- **Yeni kural:** `PartRules.isDecor` sadece düz süs parçaları için true veriyor. Şunlar hiç değişmeden kalıyor:
+  - SpawnLocation
+  - içinde ProximityPrompt, ClickDetector veya TouchTransmitter olan parçalar
+  - oyun özelliği (attribute) taşıyan parçalar
+  - adıyla: Shop, MixComputer, Cauldron, CauldronLiquid, PlayerSpawn, DisplayAnchor, DisplayTable
+  - klasörüyle: IngredientSpawns, SecretSpots, ShopDisplays
+- **Prompt taşıyan parçalarda CanTouch ve CanQuery artık açık:**
+  - malzeme noktaları ("Al")
+  - gizli noktalar ("Topla")
+  - vitrin noktaları ("Satın al")
+  Bu parçalar CanCollide kapalı olduğu için oyuncuyu engellemiyor.
+- **Sayılar:** Haritada CanTouch açık parça 0'dan 20'ye çıktı, CanQuery açık parça 189'dan 203'e çıktı. Parça sayısı yine 384.
+- **Testler (`tests/partrules.spec.luau`):**
+  - Hangi parçanın süs sayıldığını kontrol eden saf kural testleri eklendi.
+  - Ayrıca harita Lune'da gerçekten kuruluyor (`lune run scripts/count_parts flags`). Shop, MixComputer, Cauldron, PlayerSpawn ve DisplayAnchor'da CanTouch ve CanQuery'nin açık kaldığı kontrol ediliyor.
+  - Toplama ve gizli nokta toplama testleri bu ayarlarla geçiyor (233/233).
+- **Motor içi test:** Yine 2. adımda (kaydetme) 403 verdi: "Scope not authorized".

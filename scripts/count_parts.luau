@@ -282,3 +282,18 @@ if process.args[1] == "names" then
 		print(byName[k], k)
 	end
 end
+
+-- `flags`: CanTouch / CanQuery of the interactive parts (tests/partrules.spec.luau reads this).
+if process.args[1] == "flags" then
+	local seen = {}
+	for _, d in root:GetDescendants() do
+		if
+			d:IsA("BasePart")
+			and (d.Name == "Shop" or d.Name == "MixComputer" or d.Name == "Cauldron" or d.Name == "PlayerSpawn" or d.Name == "DisplayAnchor")
+			and not seen[d.Name]
+		then
+			seen[d.Name] = true
+			print(string.format("FLAG %s touch=%s query=%s", d.Name, tostring(d.CanTouch), tostring(d.CanQuery)))
+		end
+	end
+end

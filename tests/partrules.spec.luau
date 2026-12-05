@@ -11,7 +11,7 @@ local function rule(name: string, folder: string, maxSize: number, transparency:
 	})
 end
 
-return T.describe("Map part rules (7c)", function()
+local first = T.describe("Map part rules (7c)", function()
 	T.it("every part is anchored and never touch-enabled", function()
 		for _, r in { rule("TreeTop", "MixWorld", 8, 0, true), rule("Rune", "MixWorld", 2.8, 0, false) } do
 			T.expectTrue(r.anchored)
@@ -45,3 +45,69 @@ return T.describe("Map part rules (7c)", function()
 		T.expectTrue(not rune.canCollide and not rune.canQuery)
 	end)
 end)
+
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+
+local function kind(name: string, folders: { string }, extra: { [string]: any }?)
+	local k: any = {
+		name = name,
+		folders = folders,
+		className = "Part",
+		hasInteraction = false,
+		hasAttributes = false,
+	}
+	for key, v in extra or {} do
+		k[key] = v
+	end
+	return k
+end
+
+local second = T.describe("Map part rules: decor only (urgent fix)", function()
+	T.it("plain decor gets the rules", function()
+		T.expectTrue(PartRules.isDecor(kind("TreeTop", {})))
+		T.expectTrue(PartRules.isDecor(kind("RainbowArch", { "SkyLandmarks" })))
+	end)
+
+	T.it("anything a player uses or collects is left alone", function()
+		T.expectTrue(not PartRules.isDecor(kind("Shop", {})))
+		T.expectTrue(not PartRules.isDecor(kind("MixComputer", {})))
+		T.expectTrue(not PartRules.isDecor(kind("Cauldron", {})))
+		T.expectTrue(not PartRules.isDecor(kind("PlayerSpawn", {}, { className = "SpawnLocation" })))
+		T.expectTrue(not PartRules.isDecor(kind("Anything", {}, { className = "SpawnLocation" })))
+		T.expectTrue(not PartRules.isDecor(kind("Spawn_3", { "IngredientSpawns" })))
+		T.expectTrue(not PartRules.isDecor(kind("Part", { "IngredientModel", "Spawn_3", "IngredientSpawns" })))
+		T.expectTrue(not PartRules.isDecor(kind("Secret_Pearl", { "SecretSpots" })))
+		T.expectTrue(not PartRules.isDecor(kind("Leg", { "DisplayTable", "ShopDisplays" })))
+		T.expectTrue(not PartRules.isDecor(kind("Lever", {}, { hasInteraction = true })))
+		T.expectTrue(not PartRules.isDecor(kind("Marker", {}, { hasAttributes = true })))
+	end)
+
+	T.it("prompt parts are built touchable and queryable (collect, secret spots, display Buy)", function()
+		local world = fs.readFile("src/server/World.luau")
+		T.expectTrue(string.find(world, "part.CanTouch = true\n\tpart.CanQuery = true", 1, true) ~= nil, "spawn point")
+		local secret = fs.readFile("src/server/SecretService.luau")
+		T.expectTrue(
+			string.find(secret, "anchor.CanTouch = true\n\tanchor.CanQuery = true", 1, true) ~= nil,
+			"secret spot"
+		)
+	end)
+
+	T.it("on the built map the interactive parts kept CanTouch and CanQuery", function()
+		local result = process.exec("lune", { "run", "scripts/count_parts", "flags" })
+		T.expectTrue(result.ok, result.stderr)
+		local found = 0
+		for name, touch, query in string.gmatch(result.stdout, "FLAG (%w+) touch=(%w+) query=(%w+)") do
+			found += 1
+			T.expectEqual(touch, "true", name .. " CanTouch")
+			T.expectEqual(query, "true", name .. " CanQuery")
+		end
+		T.expectEqual(found, 5)
+	end)
+end)
+
+-- One file, one suite: the decor-only cases join the 7c ones.
+for _, case in second.cases do
+	table.insert(first.cases, case)
+end
+return first

@@ -7,6 +7,9 @@
 --     parts, the ground itself and everything far away (sky, islets, waterfalls) cast none.
 --   * CanCollide: off for things nobody can reach (sky landmarks, islets, the balloon).
 --   * CanQuery: follows CanCollide (raycasts skip what you cannot stand on or bump into).
+-- The rules are for DECOR ONLY (PartRules.isDecor): spawn points, anything carrying a prompt or
+-- a click/touch detector, collectables, hidden spots, the shop, the Mix Computer, the cauldron
+-- and the player spawn keep the settings they were built with.
 
 local PartRules = {}
 
@@ -27,6 +30,46 @@ local GROUND_NAMES = {
 	LavaPool = true,
 	CauldronLiquid = true,
 }
+
+-- Interactive things, by name and by folder; never touched by the rules.
+PartRules.INTERACTIVE_NAMES = {
+	Shop = true,
+	MixComputer = true,
+	Cauldron = true,
+	CauldronLiquid = true,
+	PlayerSpawn = true,
+	DisplayAnchor = true,
+	DisplayTable = true,
+} :: { [string]: boolean }
+PartRules.INTERACTIVE_FOLDERS = {
+	IngredientSpawns = true,
+	SecretSpots = true,
+	ShopDisplays = true,
+} :: { [string]: boolean }
+
+export type Kind = {
+	name: string,
+	folders: { string }, -- names of every ancestor up to the map root
+	className: string,
+	hasInteraction: boolean, -- has a ProximityPrompt / ClickDetector / TouchTransmitter inside
+	hasAttributes: boolean, -- carries game attributes (SpawnId, Ingredient, DisplayIngredient, ...)
+}
+
+-- True only for plain decor; everything a player can use or collect is left alone.
+function PartRules.isDecor(kind: Kind): boolean
+	if kind.className == "SpawnLocation" or kind.hasInteraction or kind.hasAttributes then
+		return false
+	end
+	if PartRules.INTERACTIVE_NAMES[kind.name] then
+		return false
+	end
+	for _, folder in kind.folders do
+		if PartRules.INTERACTIVE_FOLDERS[folder] or PartRules.INTERACTIVE_NAMES[folder] then
+			return false
+		end
+	end
+	return true
+end
 
 export type PartInfo = {
 	name: string,

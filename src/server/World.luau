@@ -114,7 +114,9 @@ local function createSpawn(id: number)
 	part.Transparency = 1
 	part.Anchored = true
 	part.CanCollide = false
-	part.CanTouch = false
+	-- Carries the "Pick up" prompt: keep it queryable and touchable.
+	part.CanTouch = true
+	part.CanQuery = true
 	part:SetAttribute("SpawnId", id)
 	-- Big emoji icon, readable from far away; it scales with distance like a world object.
 	makeBillboard(part, "Icon", UDim2.fromScale(3.5, 3.5), 3.2, 200)

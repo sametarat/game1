@@ -857,8 +857,8 @@ local function buildShopDisplays(root: Instance, facing: CFrame)
 					CFrame = tableCFrame * CFrame.new(s[1], 3.1, s[2]),
 					Transparency = 1,
 					CanCollide = false,
-					CanQuery = false,
-					CanTouch = false,
+					CanQuery = true, -- carries the "Buy" prompt
+					CanTouch = true,
 				})
 				anchor:SetAttribute("DisplayIngredient", id)
 				local tag = Instance.new("BillboardGui")
@@ -1304,8 +1304,32 @@ function MapBuilder.build(): BuiltMap
 		end
 		return false
 	end
+	-- Only plain decor (PartRules.isDecor): prompts, spawns, collectables, the shop, the computer
+	-- and the cauldron keep what they were built with.
+	local function kindOf(d: BasePart): PartRules.Kind
+		local folders = {}
+		local p = d.Parent
+		while p and p ~= root do
+			table.insert(folders, p.Name)
+			p = p.Parent
+		end
+		local hasInteraction = false
+		for _, c in d:GetDescendants() do
+			if c:IsA("ProximityPrompt") or c:IsA("ClickDetector") or c:IsA("TouchTransmitter") then
+				hasInteraction = true
+				break
+			end
+		end
+		return {
+			name = d.Name,
+			folders = folders,
+			className = d.ClassName,
+			hasInteraction = hasInteraction,
+			hasAttributes = next(d:GetAttributes()) ~= nil,
+		}
+	end
 	for _, d in root:GetDescendants() do
-		if d:IsA("BasePart") and not inCharacter(d) then
+		if d:IsA("BasePart") and not inCharacter(d) and PartRules.isDecor(kindOf(d)) then
 			local size = d.Size
 			local rules = PartRules.settingsFor({
 				name = d.Name,
