@@ -56,6 +56,11 @@ local RECIPE_LIST: { { string } } = {
 	{ "Glitter", "SlimeCore", "GlowGoo" },
 	{ "Kitten", "CloudPuff", "CloudKitty" },
 	{ "BubbleTea", "CloudPuff", "CloudBoba" },
+	-- Winter Mix (G18e): with the Snowflake event ingredient. Discoveries stay after the event.
+	{ "Kitten", "Snowflake", "SnowKitty" },
+	{ "BubbleTea", "Snowflake", "HotCocoa" },
+	{ "Shark", "Snowflake", "IceShark" },
+	{ "DinoEgg", "Snowflake", "FrostDragon" },
 }
 
 -- Recipe key -> result id, and result id -> sell value.
@@ -94,6 +99,36 @@ end
 
 function RecipeBook.getResultForKey(key: string): string?
 	return RECIPES[key]
+end
+
+-- A recipe with an event ingredient (G18e winter recipes): shown and counted in the book, but
+-- never required for "every recipe" goals (Shiny, Explorer's Crown), so players who start after
+-- the event can still reach them.
+function RecipeBook.isEventKey(key: unknown): boolean
+	local a, b = Catalog.parseKey(key)
+	return a ~= nil and b ~= nil and (Catalog.isEventIngredient(a) or Catalog.isEventIngredient(b))
+end
+
+-- Recipes that are always possible (no event ingredient).
+function RecipeBook.getPermanentCount(): number
+	local n = 0
+	for _, key in RECIPE_KEYS do
+		if not RecipeBook.isEventKey(key) then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- How many permanent recipes of `discovered` are found.
+function RecipeBook.countPermanent(discovered: { [string]: boolean }): number
+	local n = 0
+	for key, value in discovered do
+		if value == true and RECIPES[key] and not RecipeBook.isEventKey(key) then
+			n += 1
+		end
+	end
+	return n
 end
 
 -- Sorted list of all recipe keys.

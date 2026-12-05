@@ -11,8 +11,12 @@ local Inventory = require(ReplicatedStorage.Shared.Inventory)
 local PlayerData = require(script.Parent.PlayerData)
 local RateLimiter = require(ReplicatedStorage.Shared.RateLimiter)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local DailyGift = require(ReplicatedStorage.Shared.DailyGift)
+local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
+local SnowService = require(script.Parent.SnowService)
+local TreeService = require(script.Parent.TreeService)
 
 local Analytics = require(script.Parent.Analytics)
 local Billboard = require(script.Parent.Billboard)
@@ -59,6 +63,9 @@ local NOTICE_CODES: { [string]: boolean } = {
 	UpgradeBought = true,
 	TreeGift = true, -- G18c: the community tree's star
 	AlreadyClaimed = true, -- G18d: today's daily gift was taken
+	SnowSettling = true, -- G18e: this pile is on your cooldown
+	SnowStashed = true, -- G18e: bag full, the Snowflake waits for room
+	NoSnowballs = true, -- G18e: take snow from a pile first
 }
 
 local remotes: { [string]: RemoteEvent } = {}
@@ -540,6 +547,78 @@ local function onClaimDaily(player: Player, data: Data)
 	remotes.DailyGift:FireClient(player, claim)
 end
 
+-- Snow pile (G18e): a Snowflake for the bag (or the stash), snowballs, one step for the tree.
+local function onCollectSnow(player: Player, data: Data, pileId: any)
+	local pile, position = SnowService.getPile(pileId)
+	if not pile or not position then
+		return -- event off or not a pile
+	end
+	if not isNear(player, position) then
+		notify(player, "TooFar")
+		return
+	end
+	local zone = MapLayout.Zones[pile.zoneIndex]
+	if not Progression.isZoneOpen(data.progress.unlockedZones, zone.id) then
+		notify(player, "ZoneLocked")
+		return
+	end
+	if not SnowService.take(player, pile.id, os.clock()) then
+		notify(player, "SnowSettling")
+		return
+	end
+	local inBag = #data.inventory
+	if not PlayerData.collectSnowflake(data) then
+		notify(player, "InventoryFull")
+	elseif #data.inventory == inBag then
+		notify(player, "SnowStashed")
+	end
+	TreeService.contribute(player, 1)
+	sendState(player, data)
+	remotes.SnowCollected:FireClient(player, { pileId = pile.id, cooldown = WinterLook.PILE_COOLDOWN })
+end
+
+-- Snowball (G18e): no damage, no push. The server checks ammo and the direction, finds what it
+-- hits and tells everyone where to draw the flight and the puff.
+local function onThrowSnowball(player: Player, _data: Data, dx: any, dy: any, dz: any)
+	local x, y, z = WinterLook.throwDirection(dx, dy, dz)
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head") :: BasePart?
+	if not x or not y or not z or not character or not head or not SnowService.isOn() then
+		return
+	end
+	if not SnowService.useSnowball(player) then
+		notify(player, "NoSnowballs")
+		return
+	end
+	local origin = head.Position
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local direction = Vector3.new(x, y, z) * WinterLook.THROW_RANGE
+	local hit = workspace:Raycast(origin, direction, params)
+	local point = if hit then hit.Position else origin + direction
+	local targetId: number? = nil
+	if hit then
+		local model = hit.Instance:FindFirstAncestorOfClass("Model")
+		local target = model and Players:GetPlayerFromCharacter(model)
+		local targetData = target and DataService.getData(target)
+		-- "No snowballs at me" (settings): the ball flies through and lands behind.
+		if target and targetData and not targetData.noSnowballs then
+			targetId = target.UserId
+		elseif target then
+			params.FilterDescendantsInstances = { character, model :: Model }
+			local further = workspace:Raycast(origin, direction, params)
+			point = if further then further.Position else origin + direction
+		end
+	end
+	remotes.SnowballThrown:FireAllClients({ from = player.UserId, origin = origin, point = point, target = targetId })
+end
+
+local function onSetNoSnowballs(player: Player, data: Data, value: any)
+	PlayerData.setNoSnowballs(data, value)
+	sendState(player, data)
+end
+
 local function onSetReduceEffects(player: Player, data: Data, value: any)
 	PlayerData.setReduceEffects(data, value)
 	sendState(player, data) -- the button always shows what is saved
@@ -636,6 +715,9 @@ function GameService.start()
 	bind(Config.Remotes.BoutiqueEvent, onBoutiqueEvent)
 	bind(Config.Remotes.BuyUpgrade, onBuyUpgrade)
 	bind(Config.Remotes.ClaimDaily, onClaimDaily)
+	bind(Config.Remotes.CollectSnow, onCollectSnow)
+	bind(Config.Remotes.ThrowSnowball, onThrowSnowball)
+	bind(Config.Remotes.SetNoSnowballs, onSetNoSnowballs)
 	Monetization.start({
 		onGranted = function(player: Player, key: string)
 			local data = DataService.getData(player)

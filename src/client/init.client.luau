@@ -37,6 +37,7 @@ local SoundMixer = require(ReplicatedStorage.Shared.SoundMixer)
 local Ui = require(script.Ui)
 local SkyController = require(script.SkyController)
 local DailyGiftView = require(script.DailyGiftView)
+local SnowView = require(script.SnowView)
 local TreeView = require(script.TreeView)
 local WinterView = require(script.WinterView)
 
@@ -77,6 +78,7 @@ local function setReduceEffects(on: boolean)
 	Effects.setReduced(on)
 	CosmeticLod.setReduceEffects(on)
 	WinterView.setReduceEffects(on)
+	SnowView.setReduceEffects(on)
 end
 
 local hud
@@ -150,6 +152,9 @@ hud = Hud.create({
 	onReduceEffects = function(on: boolean)
 		setReduceEffects(on)
 		remote(R.SetReduceEffects):FireServer(on)
+	end,
+	onNoSnowballs = function(on: boolean)
+		remote(R.SetNoSnowballs):FireServer(on)
 	end,
 })
 
@@ -635,6 +640,17 @@ TreeView.start({ -- the community tree card and its celebrations (G18c)
 		return hud.isPanelOpen() or (boutique ~= nil and boutique.isOpen())
 	end,
 })
+local snow = SnowView.start({ -- snow piles and snowballs (G18e)
+	world = world,
+	collect = function(pileId: number)
+		remote(R.CollectSnow):FireServer(pileId)
+	end,
+	throw = function(direction: Vector3)
+		remote(R.ThrowSnowball):FireServer(direction.X, direction.Y, direction.Z)
+	end,
+})
+remote(R.SnowCollected).OnClientEvent:Connect(snow.scatter)
+remote(R.SnowballThrown).OnClientEvent:Connect(snow.drawThrow)
 EggHunt.start(world, function()
 	remote(R.BreakEgg):FireServer()
 end)

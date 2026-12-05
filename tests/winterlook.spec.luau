@@ -95,4 +95,83 @@ return T.describe("Winter look (G18b)", function()
 			T.expectTrue(d > 6, "gift box next to a snowman")
 		end
 	end)
+
+	T.it("snow piles: three per zone, off paths, clear of spawns, egg and secret spots and decor", function()
+		local SecretSpots = require("../src/shared/SecretSpots")
+		local Catalog = require("../src/shared/Catalog")
+		local piles = WinterLook.snowPiles()
+		T.expectEqual(#piles, 3 * #MapLayout.Zones)
+		local others = {}
+		for i = 1, MapLayout.MAX_SPAWNS do
+			local _, x, z = MapLayout.getSpawnPlacement(i)
+			table.insert(others, { "spawn", x, z, 0 })
+		end
+		for zi = 1, #MapLayout.Zones do
+			for k = 1, MapLayout.EGG_SPOT_COUNT do
+				local x, z = MapLayout.getEggSpot(zi, k)
+				table.insert(others, { "egg", x, z, 0 })
+			end
+		end
+		for _, id in Catalog.Elements do
+			local element = SecretSpots.get(id)
+			for _, c in (element :: any).candidates do
+				table.insert(others, { "secret", c[1], c[3], 0 })
+			end
+		end
+		for _, o in MapLayout.getObstacles() do
+			table.insert(others, { o.name, o.x, o.z, o.radius })
+		end
+		for i, p in piles do
+			T.expectEqual(p.id, i)
+			T.expectTrue(not MapLayout.isOnPath(p.x, p.z, 3), "pile on a path")
+			local cx, cz = MapLayout.getZoneCenter(p.zoneIndex)
+			T.expectTrue(
+				math.sqrt((p.x - cx) ^ 2 + (p.z - cz) ^ 2) < MapLayout.ZONE_RADIUS - 4,
+				"pile outside its zone"
+			)
+			for _, o in others do
+				local gap = math.sqrt((o[2] - p.x) ^ 2 + (o[3] - p.z) ^ 2) - o[4]
+				T.expectTrue(gap >= 5, "pile " .. i .. " next to " .. o[1])
+			end
+		end
+		T.expectTrue(#piles * WinterLook.PILE_PARTS <= 30)
+	end)
+
+	T.it("pile cooldown, and only sane throw directions", function()
+		T.expectTrue(WinterLook.canCollect(nil, 10))
+		T.expectTrue(not WinterLook.canCollect(100, 100 + WinterLook.PILE_COOLDOWN - 1))
+		T.expectTrue(WinterLook.canCollect(100, 100 + WinterLook.PILE_COOLDOWN))
+		local x, y, z = WinterLook.throwDirection(3, 0, 4)
+		T.expectEqual(x, 0.6)
+		T.expectEqual(z, 0.8)
+		T.expectEqual(y, 0)
+		T.expectEqual(WinterLook.throwDirection(0, 0, 0), nil)
+		T.expectEqual(WinterLook.throwDirection(0 / 0, 1, 1), nil)
+		T.expectEqual(WinterLook.throwDirection(math.huge, 1, 1), nil)
+		T.expectEqual(WinterLook.throwDirection("x", 1, 1), nil)
+	end)
+
+	T.it("snowflakes go to the bag, then the stash (capped), and always count", function()
+		local PlayerData = require("../src/server/PlayerData")
+		local d = PlayerData.newTemplate()
+		T.expectTrue(PlayerData.collectSnowflake(d))
+		T.expectEqual(d.inventory[#d.inventory], "Snowflake")
+		while #d.inventory < PlayerData.bagSize(d) do
+			table.insert(d.inventory, "Kitten")
+		end
+		for _ = 1, 30 do
+			T.expectTrue(PlayerData.collectSnowflake(d))
+		end
+		T.expectEqual(#d.stash, 30)
+		T.expectEqual(PlayerData.collectSnowflake(d), false)
+		T.expectEqual(d.snowflakes, 32)
+		PlayerData.sanitize(d)
+		T.expectEqual(#d.stash, 30, "stashed snowflakes survive a reload")
+		local old: any = PlayerData.newTemplate()
+		old.snowflakes = -4
+		old.noSnowballs = "yes"
+		PlayerData.sanitize(old)
+		T.expectEqual(old.snowflakes, 0)
+		T.expectEqual(old.noSnowballs, false)
+	end)
 end)

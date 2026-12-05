@@ -24,6 +24,8 @@ export type ClientState = {
 	introSeen: boolean, -- first-visit tour already shown
 	secretSpots: { [string]: boolean }, -- Hidden Discovery Spots this player collected ("Pearl:3")
 	progress: Progress, -- G16 (PlayerData.progressState)
+	snowflakes: number, -- Snowflakes ever picked up (G18e)
+	noSnowballs: boolean, -- settings: snowballs pass through me (G18e)
 	daily: { day: number, ready: boolean, wait: number }, -- daily gift (G18d): next row day, ready today, seconds to the next UTC day
 }
 

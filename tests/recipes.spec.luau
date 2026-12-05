@@ -1,5 +1,6 @@
 local T = require("./TestLib")
 local Recipes = require("./Recipes")
+local Catalog = require("../src/shared/Catalog")
 
 -- The G10g recipe table, as the user approved it (order of a pair does not matter).
 local EXPECTED = {
@@ -44,6 +45,11 @@ local EXPECTED = {
 	{ "Glitter", "SlimeCore", "GlowGoo", "Gear", "Rare" },
 	{ "Kitten", "CloudPuff", "CloudKitty", "Pet", "Rare" },
 	{ "BubbleTea", "CloudPuff", "CloudBoba", "Gear", "Common" },
+	-- Winter Mix (G18e), with the Snowflake event ingredient.
+	{ "Kitten", "Snowflake", "SnowKitty", "Pet", "Common" },
+	{ "BubbleTea", "Snowflake", "HotCocoa", "Gear", "Common" },
+	{ "Shark", "Snowflake", "IceShark", "Pet", "Rare" },
+	{ "DinoEgg", "Snowflake", "FrostDragon", "Pet", "Epic" },
 }
 
 return T.describe("Recipes", function()
@@ -71,7 +77,7 @@ return T.describe("Recipes", function()
 	end)
 
 	T.it("matches the approved table exactly, in either order", function()
-		T.expectEqual(Recipes.getRecipeCount(), 40)
+		T.expectEqual(Recipes.getRecipeCount(), 44) -- 30 + 10 element + 4 winter
 		for _, row in EXPECTED do
 			T.expectEqual((Recipes.mix(row[1], row[2])), row[3], row[1] .. "+" .. row[2])
 			T.expectEqual((Recipes.mix(row[2], row[1])), row[3], row[2] .. "+" .. row[1])
@@ -101,7 +107,7 @@ return T.describe("Recipes", function()
 		end
 	end)
 
-	T.it("has 17 Common, 15 Rare and 8 Epic results, all unique", function()
+	T.it("has 19 Common, 16 Rare and 9 Epic results, all unique", function()
 		local counts = { Common = 0, Rare = 0, Epic = 0 }
 		local seen = {}
 		for _, key in Recipes.getRecipeKeys() do
@@ -110,9 +116,9 @@ return T.describe("Recipes", function()
 			seen[resultId] = true
 			counts[Recipes.Results[resultId].rarity] += 1
 		end
-		T.expectEqual(counts.Common, 17)
-		T.expectEqual(counts.Rare, 15)
-		T.expectEqual(counts.Epic, 8)
+		T.expectEqual(counts.Common, 19)
+		T.expectEqual(counts.Rare, 16)
+		T.expectEqual(counts.Epic, 9)
 		local total = 0
 		for id in Recipes.Results do
 			if id ~= Recipes.GLOOP then
@@ -120,7 +126,7 @@ return T.describe("Recipes", function()
 				T.expectTrue(seen[id], id .. " is not made by any recipe")
 			end
 		end
-		T.expectEqual(total, 40)
+		T.expectEqual(total, 44)
 	end)
 
 	T.it("every result has valid metadata and a two-shape placeholder visual", function()
@@ -181,7 +187,7 @@ return T.describe("Recipes", function()
 				["Kitten+Plushie"] = true,
 				["Kitten+Shark"] = true,
 			}),
-			7 -- 3 of 40
+			6 -- 3 of 44
 		)
 		T.expectEqual(
 			Recipes.getCompletionPercent({ ["BubbleTea+DinoEgg"] = true, Fake = true, ["Kitten+Rocket"] = false }),
@@ -192,7 +198,7 @@ return T.describe("Recipes", function()
 	T.it("returns a copy of recipe keys", function()
 		local keys = Recipes.getRecipeKeys()
 		table.clear(keys)
-		T.expectEqual(#Recipes.getRecipeKeys(), 40)
+		T.expectEqual(#Recipes.getRecipeKeys(), 44)
 	end)
 
 	T.it("every special element has at least 2 recipes and a catalyst mark, and is never sold", function()
@@ -214,5 +220,25 @@ return T.describe("Recipes", function()
 		end
 		T.expectTrue(Recipes.isShopIngredient("Kitten"))
 		T.expectEqual((Recipes.mix("Pearl", "CloudPuff")), Recipes.GLOOP)
+	end)
+
+	T.it("winter recipes are a bonus: never needed for every-recipe goals (G18e)", function()
+		T.expectTrue(Recipes.isEventKey(Catalog.makeKey("Kitten", "Snowflake")))
+		T.expectTrue(not Recipes.isEventKey("Kitten+Rocket"))
+		T.expectEqual(Recipes.getPermanentCount(), 40)
+		T.expectTrue(not Catalog.isShopIngredient("Snowflake"))
+		T.expectTrue(Catalog.isEventResult("FrostDragon"))
+		T.expectTrue(not Catalog.isEventResult("Unicorn"))
+		local PlayerData = require("../src/server/PlayerData")
+		local d = PlayerData.newTemplate()
+		for _, key in Recipes.getRecipeKeys() do
+			if not Recipes.isEventKey(key) then
+				d.discovered[key] = true
+			end
+		end
+		T.expectTrue(PlayerData.allFound(d), "all permanent recipes are enough")
+		local a = PlayerData.achievementProgress(d)
+		T.expectEqual(a.AllRecipes.have, a.AllRecipes.need)
+		T.expectEqual(a.AllEpics.have, a.AllEpics.need)
 	end)
 end)

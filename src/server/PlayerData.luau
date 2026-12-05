@@ -107,6 +107,8 @@ export type Data = {
 	introSeen: boolean, -- the first-visit curiosity tour has been shown (Shared.IntroTour)
 	secretSpots: { [string]: boolean }, -- Hidden Discovery Spots collected ("Pearl:3" -> true)
 	daily: { last: number, streak: number, weeks: number }, -- daily gift row (G18d, Shared.DailyGift)
+	snowflakes: number, -- Snowflakes ever picked up (G18e; the winter reward path counts them)
+	noSnowballs: boolean, -- settings: snowballs pass through me (G18e)
 	progress: Progress,
 }
 
@@ -145,6 +147,8 @@ function PlayerData.newTemplate(): Data
 		introSeen = false,
 		secretSpots = {},
 		daily = DailyGift.new(),
+		snowflakes = 0,
+		noSnowballs = false,
 		progress = PlayerData.newProgress(),
 	}
 end
@@ -288,7 +292,8 @@ function PlayerData.sanitize(data: Data)
 	local stash = {}
 	if type(data.stash) == "table" then
 		for _, id in data.stash do
-			if Catalog.isShopIngredient(id) then
+			-- Shop ingredients (Ingredient Pack) and event ones (Snowflakes from a full bag).
+			if Catalog.isShopIngredient(id) or Catalog.isEventIngredient(id) then
 				table.insert(stash, id)
 			end
 		end
@@ -323,6 +328,8 @@ function PlayerData.sanitize(data: Data)
 	data.introSeen = data.introSeen == true
 	data.secretSpots = SecretSpots.sanitize(data.secretSpots)
 	data.daily = DailyGift.sanitize(data.daily)
+	data.snowflakes = if isCount(data.snowflakes) then math.floor(data.snowflakes) else 0
+	data.noSnowballs = data.noSnowballs == true
 
 	-- A pending egg must still point at a real recipe that is not discovered yet.
 	local egg = data.pendingEgg
@@ -763,19 +770,16 @@ function PlayerData.achievementProgress(data: Data): { [string]: { have: number,
 		end
 	end
 	for id, info in Catalog.Results do
-		if info.rarity == "Epic" then
+		if info.rarity == "Epic" and not Catalog.isEventResult(id) then
 			epicsNeed += 1
 			if found[id] then
 				epicsHave += 1
 			end
 		end
 	end
-	local recipesHave = 0
-	for _ in data.discovered do
-		recipesHave += 1
-	end
+	-- Event recipes (winter) are a bonus: "every recipe" means every permanent one.
 	return {
-		AllRecipes = { have = recipesHave, need = RecipeBook.getRecipeCount() },
+		AllRecipes = { have = RecipeBook.countPermanent(data.discovered), need = RecipeBook.getPermanentCount() },
 		AllEpics = { have = epicsHave, need = epicsNeed },
 		EggHunter = { have = data.stats.eggsBroken, need = Products.ACHIEVEMENTS.EggHunter.eggs },
 		DailyWeek = { have = DailyGift.weekProgress(data.daily), need = Products.ACHIEVEMENTS.DailyWeek.days },
@@ -813,7 +817,8 @@ end
 
 -- True once every recipe is in the Discovery Book (Shiny results become possible).
 function PlayerData.allFound(data: Data): boolean
-	return countKeys(data.discovered) >= RecipeBook.getRecipeCount()
+	-- Every permanent recipe (event recipes are a bonus, see RecipeBook.isEventKey).
+	return RecipeBook.countPermanent(data.discovered) >= RecipeBook.getPermanentCount()
 end
 
 -- Map zone indexes (MapLayout.Zones order) the player has open, for Mystery Egg spots.
@@ -879,6 +884,29 @@ function PlayerData.grantGift(data: Data, news: ProgressNews, coins: number, xp:
 		news.coins += math.floor(coins)
 	end
 	addXp(data, news, math.floor(xp))
+end
+
+local MAX_STASH = 30 -- snowflakes waiting for bag room are capped (no endless pile)
+
+-- A Snowflake from a snow pile (G18e). Counted for the reward path even when the bag is full:
+-- then it waits in the stash (up to MAX_STASH). Returns false only when the stash is full too.
+function PlayerData.collectSnowflake(data: Data): boolean
+	data.snowflakes += 1
+	local capacity = PlayerData.bagSize(data)
+	if not Inventory.isFull(data.inventory, capacity) then
+		Inventory.add(data.inventory, "Snowflake", capacity)
+		return true
+	end
+	if #data.stash < MAX_STASH then
+		table.insert(data.stash, "Snowflake")
+		return true
+	end
+	return false
+end
+
+function PlayerData.setNoSnowballs(data: Data, value: unknown): boolean
+	data.noSnowballs = value == true
+	return data.noSnowballs
 end
 
 export type DailyClaim = { day: number, kind: string, amount: number?, item: string? }
@@ -1049,6 +1077,8 @@ function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 		secretSpots = table.clone(data.secretSpots),
 		progress = PlayerData.progressState(data),
 		daily = PlayerData.dailyState(data, os.time()),
+		snowflakes = data.snowflakes,
+		noSnowballs = data.noSnowballs,
 	}
 end
 

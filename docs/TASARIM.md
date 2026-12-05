@@ -12,7 +12,7 @@
 
 ## MVP içeriği
 - 10 trend malzeme (G10g): Kitten, Plushie, BubbleTea, Slime, Squishy, Glitter, Shark, Rainbow, DinoEgg, Rocket. Fiyatlar eski kademelerde: 5, 8, 8, 8, 10, 10, 15, 15, 20, 20.
-- 30 tarif (14 Common, 10 Rare, 6 Epic). Tablo `src/server/RecipeBook.luau` içinde, onaylı hali `tests/recipes.spec.luau` içinde birebir test edilir. Anahtar sıralanmış malzeme çiftidir ("Kitten+Rocket"). 45 farklı çiftin geri kalan 15'i ve aynı malzeme çiftleri komik "Gloop" sonucunu verir.
+- 30 temel tarif (14 Common, 10 Rare, 6 Epic); gizli elementlerle 40, kış etkinliğiyle 44 (aşağıda Etkinlikler). Tablo `src/server/RecipeBook.luau` içinde, onaylı hali `tests/recipes.spec.luau` içinde birebir test edilir. Anahtar sıralanmış malzeme çiftidir ("Kitten+Rocket"). 45 farklı çiftin geri kalan 15'i ve aynı malzeme çiftleri komik "Gloop" sonucunu verir.
 - Malzeme seti bölgeye veya dile göre değişmez; herkes aynı 10 malzemeyi ve 30 tarifi görür.
 - Veri: Oyun yayınlanmadığı için store adı `PlayerData_v2` oldu. `sanitize` eski ya da bilinmeyen ID'leri sessizce atar.
 - **Tarifler gizli, sadece sunucuda:**
@@ -644,12 +644,22 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
     - **Katılık:** Sadece gövde ve hediye kutuları katı; dallara tırmanılamıyor.
     - **Topluluk hedefi:** Aşamalar süssüz → ışıklar → süsler → girlanda → yıldız; %0/25/50/75/100'de açılıyor.
       - Hedef, bu turda görülen en fazla oyuncu sayısına göre hesaplanıyor: 30 + 30×oyuncu kar tanesi, en az 60, en fazla 450. Oyuncu gelince hedef büyüyor ama ulaşılan aşama geri gitmiyor.
-      - Sayaç sadece sunucu kodundan artıyor (kar taneleri G18e'de bağlanacak), remote yok. Sunucu belleğinde tutuluyor; yeni sunucu süssüz başlıyor.
+      - Sayaç sadece sunucu kodundan artıyor: her kar yığını alımı 1 kar tanesi sayar (G18e). Doğrudan remote yok. Sunucu belleğinde tutuluyor; yeni sunucu süssüz başlıyor.
     - **Kutlama:** Her aşamada bildirim, çan sesi ve billboard'da "Hep birlikte: …" (oyuncu adı yok). Yıldızda havai fişek ve o an sunucudaki herkese +100 coin, +40 XP (`GameService.giveGift`).
     - **HUD kartı:** Sağda, menünün solunda (KisHUD.png): "Ağaç: Süsler", çubuk, "Sıradaki: girlanda · 140/240 kar tanesi". Yer `UiLayout.hud` içindeki `eventCard1`.
   - **Meydan:** dev Yılbaşı Ağacı (topluluk hedefi: kar taneleri süs olur) ve Kar Dede (günlük hediye, hediye ver şovu; kartopları onu büyütür).
   - **İçerik:** Kar Tanesi malzemesi ve 4 kış tarifi. Gizli Havuç + Kömür = Kardan Kanka.
-  - **Kartopu:** hasarsız. Ayarlardan "bana atılmasın" seçilebilir.
+  - **Kar Tanesi ve kış tarifleri (G18e):**
+    - `Snowflake` bir etkinlik malzemesi (`Catalog.EventIngredients`, `event = "WinterMix"`): dükkânda satılmaz, Malzeme Paketi'nden çıkmaz.
+    - Tarifler: Kitten+Snowflake=SnowKitty (Common), BubbleTea+Snowflake=HotCocoa (Common), Shark+Snowflake=IceShark (Rare), DinoEgg+Snowflake=FrostDragon (Epic). Kitten/BubbleTea/Shark/DinoEgg kendi bölgesi açılınca toplanabildiği için kilit kuralı kendiliğinden geçerli.
+    - Toplam tarif 40 → 44 (30 temel + 10 element + 4 kış). Defter ve billboard 44'ü gösterir.
+    - **Karar:** Kış tarifleri bonus. "Bütün tarifler" isteyen hedefler (Shiny, Kâşif Tacı, Tüm Epikler) sadece 40 kalıcı tarifi ister (`RecipeBook.isEventKey`, `getPermanentCount`). Böylece etkinlikten sonra başlayan oyuncu bunlara yine ulaşır. Bölge eşikleri de kış tariflerini saymadan erişilebilir kalır (testli).
+    - **Kar yığınları:** Her bölgede 3, toplam 12 (`WinterLook.SNOW_PILES`, yerel s,f). Yollardan, doğma, yumurta ve gizli noktalardan ve dekordan en az 5 stud uzakta (testli). Her biri 2 parça, katı değil.
+      - Alınca oyuncuya 1 Kar Tanesi verilir; çanta doluysa zula'ya gider (en fazla 30). Ağaca 1 sayılır, `data.snowflakes` artar (G18f ödül yolu bunu sayar). Ayrıca 5 kartopu verilir.
+      - Bekleme her oyuncu için yığın başına 45 sn. O sürede yığın sadece o oyuncuya dağılmış görünür. Kilitli bölgedeki yığından alınamaz.
+    - **Kartopu:** hasarsız, itmez. Sunucu sırasıyla şunları kontrol eder: hız sınırı (1,5/sn), cephane (sunucu belleğinde, `Snowballs` niteliği), yön (sonlu, sıfır değil) ve menzil (60 stud). Ardından ışın atar, isabet edeni bulur ve herkese uçuşu bildirir. İstemci yay, "puf" ve 3 sn karlı yüz çizer.
+      - Ayarlar → "Bana kartopu atılmasın" (`data.noSnowballs`, kayıtlı): top içinden geçip arkaya düşer.
+      - Atma düğmesi `UiLayout.hud` içindeki `snowball` (64 px, çantanın üstünde, zıplama düğmesinin solunda) ve sadece kartopu varken görünür.
   - **Ödül yolu:** ücretsiz; en iyi ödüller de ücretsiz. Robux ile Kış Seti satılır: sadece etkinlik boyunca, fiyatı açık, şans yok.
   - **Geyikler ve kızak:** geyikler ve uçan kızak turu var.
 - **Kurallar:** Ücretli şans yok. Topluluk ödülleri o anda sunucuda olan herkese gider. Her sayaç sunucuda tutulur ve hız sınırlıdır.

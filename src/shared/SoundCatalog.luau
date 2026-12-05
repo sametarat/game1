@@ -229,6 +229,7 @@ SoundCatalog.Sounds = {
 	["ingredient.LavaCrystal"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
 	["ingredient.SlimeCore"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
 	["ingredient.CloudPuff"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
+	["ingredient.Snowflake"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
 	["secret.hint"] = entry("SFX", 0.25, { "rbxasset://sounds/electronicpingshort.wav" }, true, 2, false),
 	["secret.found"] = entry("SFX", 0.45, { "rbxasset://sounds/victory.wav" }, false, 1, false),
 	["discovery.reward"] = entry("SFX", 0.65, { "rbxassetid://114856598544941" }, false, 1, false),

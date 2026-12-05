@@ -159,6 +159,7 @@ UiLayout.HUD = {
 	slot = 48,
 	slotGap = 6,
 	eventCard = { w = 168, h = 64, gap = 8 }, -- winter cards (KisHUD.png): tree, Kar Dede
+	snowball = 64, -- throw button (G18e), square
 	bagPad = 6,
 }
 
@@ -237,6 +238,9 @@ function UiLayout.hud(w: number, h: number, bagSlots: number): { [string]: Rect 
 	local bx = centre - bw / 2
 	local by = h - UiLayout.MARGIN - bh
 	put("bag", bx, by, bw, bh, false)
+	-- Snowball throw button (G18e, only while you carry snowballs): above the bag, by the jump.
+	local ball = H.snowball
+	put("snowball", jump.x - ball - 8, by - ball - 8, ball, ball, true)
 	for i = 1, cols do
 		put("slot" .. i, bx + H.bagPad + (i - 1) * (H.slot + H.slotGap), by + H.bagPad, H.slot, H.slot, true)
 	end
@@ -281,6 +285,7 @@ function UiLayout.problems(w: number, h: number, scale: number, rects: { [string
 		"bag",
 		"eventCard1",
 		"eventCard2",
+		"snowball",
 	}
 	for i, a in top do
 		for j = i + 1, #top do

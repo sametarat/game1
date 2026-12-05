@@ -24,7 +24,14 @@ local function openRecipes(open: { [string]: boolean }): number
 	local n = 0
 	for _, key in RecipeBook.getRecipeKeys() do
 		local a, b = Catalog.parseKey(key)
-		if a and b and Progression.isIngredientOpen(a, open) and Progression.isIngredientOpen(b, open) then
+		-- Event recipes (winter) do not count: thresholds must be reachable all year.
+		if
+			a
+			and b
+			and not RecipeBook.isEventKey(key)
+			and Progression.isIngredientOpen(a, open)
+			and Progression.isIngredientOpen(b, open)
+		then
 			n += 1
 		end
 	end

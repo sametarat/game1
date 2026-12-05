@@ -136,6 +136,17 @@ Boyut, konum ve yüzme hareketini oyun kendisi ayarlıyor; modeli büyütüp kü
 | Teddynaut | a teddy bear wearing an astronaut helmet |
 | Gloop | a funny brown mud blob with silly eyes |
 
+### Kış Mix (G18e) – etkinlik malzemesi ve 4 kış sonucu
+Şu an yer tutucu: `Shared.Shapes.Snowflake`, sonuçlar iki şekli birleştiriyor. Mesh gelince `ReplicatedStorage.Assets.Models[ID]` olarak ekle.
+| ID | İstem |
+|---|---|
+| Snowflake | a chunky six-armed icy blue snowflake standing upright with a tiny smiling face, soft frosted edges |
+| SnowKitty | a fluffy white kitten with snowflake patterns in its fur and a little blue scarf |
+| HotCocoa | a cozy mug of hot cocoa with whipped cream and tiny marshmallows, a candy cane on the side |
+| IceShark | a cute chubby shark made of light blue ice with frosty fins and sparkles |
+| FrostDragon | a small friendly dragon with icy blue scales, frosty crystal wings and snowflake spikes |
+| SnowPile (harita) | a soft round snow mound with a smaller lump on top, smooth and bright white |
+
 ### Harita objeleri
 | ID | İstem |
 |---|---|

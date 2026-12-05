@@ -13,6 +13,7 @@ local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local MapBuilder = require(ServerScriptService.Server.MapBuilder)
 local CommunityTree = require(ReplicatedStorage.Shared.CommunityTree)
 local KarDede = require(ServerScriptService.Server.KarDede)
+local SnowService = require(ServerScriptService.Server.SnowService)
 local WinterDecor = require(ServerScriptService.Server.WinterDecor)
 local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
 local WinterTree = require(ServerScriptService.Server.WinterTree)
@@ -41,6 +42,8 @@ WinterDecor.build(root, winterFolder)
 local winterTree = WinterTree.build(winterFolder, WinterTree.groundY(root))
 winterTree.setStage(#CommunityTree.STAGES)
 local karDede = KarDede.build(winterFolder, MapLayout.PLAZA_HEIGHT) -- (G18d) on the plaza edge
+SnowService.buildPiles(root, winterFolder) -- (G18e) snow piles in every zone
+local snowPiles = winterFolder:FindFirstChild("SnowPiles") :: Folder
 task.wait(1) -- let the navigation mesh catch up with the new geometry
 
 local floorY = MapLayout.ZONE_FLOOR_TOP
@@ -108,6 +111,17 @@ do
 		pos = Vector3.new(tx, MapLayout.PLAZA_HEIGHT + 3, tz) + toCentre * (tr + 2),
 		ground = false,
 	})
+	-- Snow piles (G18e): reachable on foot, from the side towards the zone centre.
+	for _, pile in WinterLook.snowPiles() do
+		local cx, cz = MapLayout.getZoneCenter(pile.zoneIndex)
+		local toCentre = Vector3.new(cx - pile.x, 0, cz - pile.z)
+		local side = if toCentre.Magnitude > 0.1 then toCentre.Unit else Vector3.new(1, 0, 0)
+		table.insert(targets, {
+			name = "kar yığını " .. pile.id .. " (" .. MapLayout.Zones[pile.zoneIndex].id .. ")",
+			pos = Vector3.new(pile.x, floorY + 3, pile.z) + side * 3.5,
+			ground = true,
+		})
+	end
 	local c = built.computer.Position
 	table.insert(
 		targets,
@@ -240,10 +254,38 @@ do
 		end
 	end
 	for _, d in winterFolder:GetDescendants() do
-		if d:IsA("BasePart") and not d:IsDescendantOf(winterTree.model) and not d:IsDescendantOf(karDede) then
+		if
+			d:IsA("BasePart")
+			and not d:IsDescendantOf(winterTree.model)
+			and not d:IsDescendantOf(karDede)
+			and not d:IsDescendantOf(snowPiles)
+		then
 			winterParts += 1
 		end
 	end
+	local pileParts, piles = 0, 0
+	for _, d in snowPiles:GetDescendants() do
+		if d:IsA("BasePart") then
+			pileParts += 1
+		elseif d:IsA("Model") then
+			piles += 1
+		end
+	end
+	check(
+		"Kış: kar yığınları (" .. #WinterLook.snowPiles() .. " adet) ≤ 30 parça",
+		piles == #WinterLook.snowPiles() and pileParts <= 30,
+		piles .. " yığın, " .. pileParts .. " parça"
+	)
+	-- Every pile sits on its zone floor (not floating, not sunk in).
+	local floating = {}
+	for _, model in snowPiles:GetChildren() do
+		local mound = (model :: Model).PrimaryPart :: BasePart
+		local bottom = mound.Position.Y - mound.Size.Y / 2
+		if math.abs(bottom - floorY) > 1 then
+			table.insert(floating, model:GetAttribute("PileId") .. string.format(" (%.1f)", bottom - floorY))
+		end
+	end
+	check("Kış: kar yığınları zeminde", #floating == 0, table.concat(floating, ", "))
 	check(
 		"Kış: ağaç parça bütçesi ≤ " .. CommunityTree.MAX_PARTS,
 		treeParts <= CommunityTree.MAX_PARTS,

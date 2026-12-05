@@ -21,6 +21,7 @@ Hedef: Gözü kapalı oynayan bir çocuk bile ne olduğunu sesten anlasın ve he
 | `ingredient.LavaCrystal` | Lav Kristali toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | ölçülmedi | crystal pickup chime | (geçici) |
 | `ingredient.SlimeCore` | Slime Çekirdeği toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | ölçülmedi | gooey magic pickup | (geçici) |
 | `ingredient.CloudPuff` | Bulut Pofu toplanır / kazana düşer | parlak "çın" | 0,5 sn | SFX | 0.6 | ölçülmedi | soft fluffy pickup | (geçici) |
+| `ingredient.Snowflake` | Kar Tanesi toplanır / kazana düşer (G18e) | ince buz "çın" | 0,5 sn | SFX | 0.6 | ölçülmedi | icy crystal tinkle | (geçici) |
 | `secret.hint` | Gizli elementin yanında (3B, 2 sn arayla) | hafif ışıltı | 0,5 sn | SFX | 0.25 | ölçülmedi | soft magic twinkle | (geçici) |
 | `secret.found` | Bir element türü ilk kez bulununca | kısa zafer | 1,5 sn | SFX | 0.45 | ölçülmedi | secret found jingle kids | (geçici) |
 | `ingredient.DinoEgg` | DinoEgg toplanır / kazana düşer | yumurta çatlaması | 0,5 sn | SFX | 0.45 | ölçülmedi | egg crack cartoon | 9113959343, 9113959332 |

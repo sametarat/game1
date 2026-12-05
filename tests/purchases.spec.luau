@@ -123,7 +123,7 @@ return T.describe("Purchases, ownership and rewards (G12)", function()
 	T.it("achievement rewards unlock by playing, once, and say how far along you are", function()
 		local d = fresh()
 		local progress = PlayerData.achievementProgress(d)
-		T.expectEqual(progress.AllRecipes.need, RecipeBook.getRecipeCount())
+		T.expectEqual(progress.AllRecipes.need, RecipeBook.getPermanentCount()) -- winter recipes are a bonus (G18e)
 		T.expectEqual(progress.EggHunter.need, 10)
 		T.expectEqual(#PlayerData.unlockAchievements(d), 0)
 		d.stats.eggsBroken = 10

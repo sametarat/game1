@@ -8,6 +8,7 @@ local EventService = require(script.EventService)
 local GameService = require(script.GameService)
 local SecretService = require(script.SecretService)
 local SpawnAudit = require(script.SpawnAudit)
+local SnowService = require(script.SnowService)
 local SpawnService = require(script.SpawnService)
 local TreeService = require(script.TreeService)
 local WinterDecor = require(script.WinterDecor)
@@ -22,6 +23,8 @@ SecretService.start(World.getRoot())
 EventService.start(World.getRoot()) -- timed events (G18a): attributes + MixWorld.Events
 WinterDecor.start(World.getRoot()) -- Winter Mix look (G18b), only while the event is on
 TreeService.start(World.getRoot()) -- the giant community tree (G18c)
+TreeService.setGiftGiver(GameService.giveGift)
+SnowService.start() -- snow piles and snowballs (G18e)
 DailyGiftService.start(World.getRoot()) -- gift box, or Kar Dede in winter (G18d)
 -- The loading screen (ReplicatedFirst) waits for this before preloading the map.
 World.getRoot():SetAttribute("Ready", true)

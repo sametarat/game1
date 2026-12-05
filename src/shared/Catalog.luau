@@ -14,6 +14,7 @@ export type IngredientInfo = {
 	color: RGB,
 	secret: boolean?, -- special element: only from Hidden Discovery Spots, never in the shop
 	catalyst: string?, -- transformation catalyst mark (design 4.8): Water, Light, Fire, Nature, Ice
+	event: string?, -- event ingredient (G18e): only from that event's snow piles, never in the shop
 }
 
 -- Looks only; names live in Shared.Strings ("ingredient.<id>", "result.<id>").
@@ -59,11 +60,16 @@ Catalog.IngredientInfo = {
 	LavaCrystal = { icon = "💎", price = 15, color = { 255, 140, 60 }, secret = true, catalyst = "Fire" },
 	SlimeCore = { icon = "🧪", price = 15, color = { 90, 240, 120 }, secret = true, catalyst = "Nature" },
 	CloudPuff = { icon = "☁️", price = 15, color = { 225, 240, 255 }, secret = true, catalyst = "Ice" },
+	-- Winter Mix (G18e): from snow piles in every zone while the event is on.
+	Snowflake = { icon = "❄️", price = 10, color = { 200, 225, 255 }, event = "WinterMix" },
 } :: { [string]: IngredientInfo }
 
 -- Special elements, in Map page order. They mix like ingredients but only come from the
 -- Hidden Discovery Spots.
 Catalog.Elements = { "Pearl", "RainbowDust", "LavaCrystal", "SlimeCore", "CloudPuff" }
+
+-- Event ingredients (G18e): gathered only during their event, never sold.
+Catalog.EventIngredients = { "Snowflake" }
 
 -- Economy constants the client may show. Per-recipe sell values are computed on the server.
 Catalog.GLOOP_SELL_VALUE = 1
@@ -89,7 +95,7 @@ local function result(
 	}
 end
 
--- Keyed by result id (17 Common, 15 Rare, 8 Epic).
+-- Keyed by result id (19 Common, 16 Rare, 9 Epic).
 Catalog.Results = {
 	GalaxySlime = result("Pet", "Rare", "Slime", "Glitter", { 120, 90, 220 }, 1, "Sparkles"),
 	PlushDino = result("Pet", "Common", "Plushie", "DinoEgg", { 150, 210, 120 }, 1),
@@ -132,6 +138,11 @@ Catalog.Results = {
 	GlowGoo = result("Gear", "Rare", "Glitter", "SlimeCore", { 140, 255, 170 }, 1, "Sparkles"),
 	CloudKitty = result("Pet", "Rare", "Kitten", "CloudPuff", { 230, 240, 255 }, 1),
 	CloudBoba = result("Gear", "Common", "BubbleTea", "CloudPuff", { 220, 230, 250 }, 1),
+	-- Winter Mix (G18e): made with a Snowflake.
+	SnowKitty = result("Pet", "Common", "Kitten", "Snowflake", { 235, 242, 255 }, 1),
+	HotCocoa = result("Gear", "Common", "BubbleTea", "Snowflake", { 150, 100, 70 }, 1),
+	IceShark = result("Pet", "Rare", "Shark", "Snowflake", { 170, 215, 255 }, 1.1, "Sparkles"),
+	FrostDragon = result("Pet", "Epic", "DinoEgg", "Snowflake", { 150, 200, 255 }, 1.4, "Sparkles"),
 	[Catalog.GLOOP] = result("Pet", "Common", "Slime", nil, { 140, 120, 90 }, 0.8),
 } :: { [string]: ResultInfo }
 
@@ -141,7 +152,25 @@ end
 
 -- True for shop ingredients only (special elements are never sold).
 function Catalog.isShopIngredient(value: unknown): boolean
-	return Catalog.isIngredient(value) and not Catalog.IngredientInfo[value :: string].secret
+	if not Catalog.isIngredient(value) then
+		return false
+	end
+	local info = Catalog.IngredientInfo[value :: string]
+	return not info.secret and info.event == nil
+end
+
+-- An event ingredient (G18e Snowflake): gathered only while its event is on.
+function Catalog.isEventIngredient(value: unknown): boolean
+	return Catalog.isIngredient(value) and Catalog.IngredientInfo[value :: string].event ~= nil
+end
+
+-- A result made with an event ingredient (its placeholder shape names it as the extra part).
+function Catalog.isEventResult(value: unknown): boolean
+	if not Catalog.isResult(value) then
+		return false
+	end
+	local visual = Catalog.Results[value :: string].visual
+	return Catalog.isEventIngredient(visual.base) or Catalog.isEventIngredient(visual.extra)
 end
 
 function Catalog.isElement(value: unknown): boolean
@@ -152,6 +181,9 @@ end
 function Catalog.allIngredients(): { string }
 	local list = table.clone(Catalog.Ingredients)
 	for _, id in Catalog.Elements do
+		table.insert(list, id)
+	end
+	for _, id in Catalog.EventIngredients do
 		table.insert(list, id)
 	end
 	return list

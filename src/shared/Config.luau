@@ -74,6 +74,9 @@ Config.Remotes = {
 	BoutiqueEvent = "BoutiqueEvent", -- (stepName, itemId?) analytics only: opened / tried / purchase started
 	BuyUpgrade = "BuyUpgrade", -- (kind) next tier of a cauldron upgrade for coins (G16)
 	ClaimDaily = "ClaimDaily", -- () take today's daily gift at the gift box / Kar Dede (G18d)
+	CollectSnow = "CollectSnow", -- (pileId) take from a snow pile: a Snowflake and snowballs (G18e)
+	ThrowSnowball = "ThrowSnowball", -- (dx, dy, dz) throw one snowball that way (G18e)
+	SetNoSnowballs = "SetNoSnowballs", -- (boolean) settings: snowballs pass through me (G18e)
 	-- server -> client
 	StateUpdate = "StateUpdate",
 	BrewStarted = "BrewStarted", -- {a, b, seconds} so the client can play the mixing show
@@ -85,6 +88,8 @@ Config.Remotes = {
 	SecretFound = "SecretFound", -- {elementId, first, position} after a Hidden Discovery Spot pickup
 	Progress = "Progress", -- PlayerData.ProgressNews: level ups, zones opened, goals done (G16)
 	DailyGift = "DailyGift", -- PlayerData.DailyClaim: what today's gift was (the box opening show)
+	SnowCollected = "SnowCollected", -- {pileId, cooldown} the pile scatters for this player (G18e)
+	SnowballThrown = "SnowballThrown", -- {from, origin, point, target?} to everyone: the flight and the puff
 }
 
 -- Rate limits per player per remote: burst capacity and refill tokens per second.
@@ -104,6 +109,9 @@ Config.RateLimits = {
 	BoutiqueEvent = { capacity = 6, refillPerSecond = 2 },
 	BuyUpgrade = { capacity = 2, refillPerSecond = 0.5 },
 	ClaimDaily = { capacity = 2, refillPerSecond = 0.2 },
+	CollectSnow = { capacity = 3, refillPerSecond = 1 },
+	ThrowSnowball = { capacity = 3, refillPerSecond = 1.5 },
+	SetNoSnowballs = { capacity = 3, refillPerSecond = 1 },
 }
 
 return Config

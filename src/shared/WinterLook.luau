@@ -43,6 +43,52 @@ WinterLook.KAR_DEDE = { 21, -11 }
 WinterLook.KAR_DEDE_RADIUS = 4.5
 WinterLook.KAR_DEDE_HEIGHT = 25
 
+-- Snow piles (G18e): three per zone, in zone-local (s, f) spots clear of ingredient spawns, egg
+-- and secret spots and decor (tests/winterlook.spec). Touching one scatters it for you only:
+-- a Snowflake drops and your snowballs refill. Each pile again after PILE_COOLDOWN seconds.
+WinterLook.SNOW_PILES = {
+	Volcano = { { -12, 3 }, { 12, 3 }, { 6, -10 } },
+	Ocean = { { 14, -1 }, { -14, 3 }, { 11, -16 } },
+	ToyMarket = { { -11, 1 }, { 11, 1 }, { 10, -16 } },
+	SlimeLab = { { -14, -1 }, { 14, -1 }, { 11, -16 } },
+} :: { [string]: { { number } } }
+WinterLook.PILE_COOLDOWN = 45
+WinterLook.PILE_PARTS = 2
+WinterLook.MAX_SNOWBALLS = 5 -- refilled at a pile
+WinterLook.THROW_RANGE = 60
+
+export type Pile = { id: number, zoneIndex: number, x: number, z: number }
+
+-- Every pile with a stable id (1..), in zone order.
+function WinterLook.snowPiles(): { Pile }
+	local list = {}
+	for zoneIndex, zone in MapLayout.Zones do
+		local spots: { { number } } = WinterLook.SNOW_PILES[zone.id] or {}
+		for _, spot in spots do
+			local x, z = MapLayout.toWorld(zoneIndex, spot[1], spot[2])
+			table.insert(list, { id = #list + 1, zoneIndex = zoneIndex, x = x, z = z })
+		end
+	end
+	return list
+end
+
+-- May this player take from this pile now? `last` is when they last did (nil: never).
+function WinterLook.canCollect(last: number?, now: number): boolean
+	return last == nil or now - last >= WinterLook.PILE_COOLDOWN
+end
+
+-- Is `direction` a sane throw (a finite, non-zero vector)? Returns the unit vector.
+function WinterLook.throwDirection(x: unknown, y: unknown, z: unknown): (number?, number?, number?)
+	if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then
+		return nil, nil, nil
+	end
+	local length = math.sqrt(x * x + y * y + z * z)
+	if length ~= length or length < 1e-3 or length == math.huge then
+		return nil, nil, nil
+	end
+	return x / length, y / length, z / length
+end
+
 -- Snowfall around the camera: particles per second.
 WinterLook.SNOW_RATE = { desktop = 60, touch = 40, reduced = 12 }
 

@@ -12,11 +12,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Billboard = require(script.Parent.Billboard)
 local CommunityTree = require(ReplicatedStorage.Shared.CommunityTree)
 local EventService = require(script.Parent.EventService)
-local GameService = require(script.Parent.GameService)
 local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
 local WinterTree = require(script.Parent.WinterTree)
 
 local TreeService = {}
+
+-- Gives the star gift to one player (GameService.giveGift, set by init: GameService itself
+-- uses TreeService for snowflakes, so it is passed in instead of required).
+local giveGift: ((Player, number, number, string) -> ())? = nil
+
+function TreeService.setGiftGiver(fn: (Player, number, number, string) -> ())
+	giveGift = fn
+end
 
 local state: CommunityTree.State? = nil
 local tree: WinterTree.Tree? = nil
@@ -48,8 +55,11 @@ function TreeService.contribute(player: Player, amount: number)
 		task.spawn(Billboard.addTree, name)
 		if stage == #CommunityTree.STAGES then
 			-- Everyone here right now gets the gift (also players who gave nothing).
-			for _, p in Players:GetPlayers() do
-				task.spawn(GameService.giveGift, p, CommunityTree.GIFT.coins, CommunityTree.GIFT.xp, "TreeGift")
+			local give = giveGift
+			if give then
+				for _, p in Players:GetPlayers() do
+					task.spawn(give, p, CommunityTree.GIFT.coins, CommunityTree.GIFT.xp, "TreeGift")
+				end
 			end
 		end
 	end

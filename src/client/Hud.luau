@@ -40,6 +40,7 @@ export type Callbacks = {
 	onSetVolume: (group: string, value: number) -> (),
 	onReplayIntro: () -> (), -- settings: watch the first-visit tour again
 	onReduceEffects: (on: boolean) -> (), -- settings: fewer particles, other players' trails off
+	onNoSnowballs: (on: boolean) -> (), -- settings: snowballs pass through me (G18e)
 	onPanelOpened: () -> (), -- a HUD panel opened: the Boutique / character screen closes
 	onBoutique: () -> (), -- menu: open or close the Boutique (Client.BoutiqueView)
 	onMe: () -> (), -- menu: open or close the character screen
@@ -786,68 +787,86 @@ function Hud.create(callbacks: Callbacks)
 	end)
 
 	sectionLabel("settings.game", 80)
-	-- "Reduce effects": a card with an on/off switch; the whole card is the button.
-	local reduceEffects = false
-	local reduceButton = Ui.make("TextButton", {
-		Size = UDim2.new(1, -12, 0, 60),
-		BackgroundColor3 = UiKit.C.white,
-		AutoButtonColor = false,
-		Text = "",
-		LayoutOrder = 90,
-		ZIndex = 5,
-		Parent = settingsList,
-	})
-	UiKit.corner(reduceButton, UiKit.RADIUS.card)
-	UiKit.chunky(reduceButton)
-	Ui.label({
-		Size = UDim2.new(1, -150, 1, -UiKit.DEPTH),
-		Position = UDim2.fromOffset(10, 0),
-		Text = L.t("settings.reduceEffects") .. "  " .. L.t("settings.reduceHint"),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		MaxTextSize = 18,
-		ZIndex = 5,
-		Parent = reduceButton,
-	})
-	local switch = Ui.make("Frame", {
-		Size = UDim2.fromOffset(120, 40),
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.5, -2),
-		BackgroundColor3 = UiKit.C.track,
-		ZIndex = 5,
-		Parent = reduceButton,
-	})
-	UiKit.corner(switch, UiKit.RADIUS.pill)
-	UiKit.outline(switch)
-	local switchKnob = Ui.make("Frame", {
-		Size = UDim2.fromOffset(30, 30),
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 5, 0.5, 0),
-		BackgroundColor3 = UiKit.C.white,
-		ZIndex = 6,
-		Parent = switch,
-	})
-	UiKit.corner(switchKnob, UiKit.RADIUS.pill)
-	UiKit.outline(switchKnob)
-	local switchText = Ui.label({
-		Size = UDim2.new(1, -44, 1, 0),
-		Position = UDim2.fromOffset(40, 0),
-		Text = "",
-		MaxTextSize = 16,
-		ZIndex = 6,
-		Parent = switch,
-	})
-	local function showReduce()
-		switch.BackgroundColor3 = if reduceEffects then UiKit.C.green else UiKit.C.track
-		switchKnob.Position = if reduceEffects then UDim2.new(1, -35, 0.5, 0) else UDim2.new(0, 5, 0.5, 0)
-		switchText.Position = if reduceEffects then UDim2.fromOffset(4, 0) else UDim2.fromOffset(40, 0)
-		switchText.Text = L.t(if reduceEffects then "settings.on" else "settings.off")
+	-- On/off cards (the whole card is the button): returns a function that shows a value.
+	local function switchCard(text: string, order: number, onToggle: (boolean) -> ()): (boolean) -> ()
+		local value = false
+		local card = Ui.make("TextButton", {
+			Size = UDim2.new(1, -12, 0, 60),
+			BackgroundColor3 = UiKit.C.white,
+			AutoButtonColor = false,
+			Text = "",
+			LayoutOrder = order,
+			ZIndex = 5,
+			Parent = settingsList,
+		})
+		UiKit.corner(card, UiKit.RADIUS.card)
+		UiKit.chunky(card)
+		Ui.label({
+			Size = UDim2.new(1, -150, 1, -UiKit.DEPTH),
+			Position = UDim2.fromOffset(10, 0),
+			Text = text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 18,
+			ZIndex = 5,
+			Parent = card,
+		})
+		local switch = Ui.make("Frame", {
+			Size = UDim2.fromOffset(120, 40),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, -2),
+			BackgroundColor3 = UiKit.C.track,
+			ZIndex = 5,
+			Parent = card,
+		})
+		UiKit.corner(switch, UiKit.RADIUS.pill)
+		UiKit.outline(switch)
+		local knob = Ui.make("Frame", {
+			Size = UDim2.fromOffset(30, 30),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 5, 0.5, 0),
+			BackgroundColor3 = UiKit.C.white,
+			ZIndex = 6,
+			Parent = switch,
+		})
+		UiKit.corner(knob, UiKit.RADIUS.pill)
+		UiKit.outline(knob)
+		local label = Ui.label({
+			Size = UDim2.new(1, -44, 1, 0),
+			Position = UDim2.fromOffset(40, 0),
+			Text = "",
+			MaxTextSize = 16,
+			ZIndex = 6,
+			Parent = switch,
+		})
+		local function show(on: boolean)
+			value = on
+			switch.BackgroundColor3 = if on then UiKit.C.green else UiKit.C.track
+			knob.Position = if on then UDim2.new(1, -35, 0.5, 0) else UDim2.new(0, 5, 0.5, 0)
+			label.Position = if on then UDim2.fromOffset(4, 0) else UDim2.fromOffset(40, 0)
+			label.Text = L.t(if on then "settings.on" else "settings.off")
+		end
+		show(false)
+		card.Activated:Connect(function()
+			Sfx.play("ui.click")
+			show(not value)
+			onToggle(value)
+		end)
+		return show
 	end
-	showReduce()
-	reduceButton.Activated:Connect(function()
-		Sfx.play("ui.click")
-		reduceEffects = not reduceEffects
-		showReduce()
-		callbacks.onReduceEffects(reduceEffects)
+	local reduceEffects = false
+	local showReduce = switchCard(
+		L.t("settings.reduceEffects") .. "  " .. L.t("settings.reduceHint"),
+		90,
+		function(on: boolean)
+			reduceEffects = on
+			callbacks.onReduceEffects(on)
+		end
+	)
+	-- "No snowballs at me" (G18e): they fly through you and land behind.
+	local noSnowballs = false
+	local showNoSnowballs = switchCard(L.t("settings.noSnowballs"), 95, function(on: boolean)
+		noSnowballs = on
+		callbacks.onNoSnowballs(on)
 	end)
 
 	-- Bottom row: watch the tour again (yellow) and the language (set by Roblox, information only).
@@ -1747,7 +1766,11 @@ function Hud.create(callbacks: Callbacks)
 		state = newState
 		if reduceEffects ~= newState.reduceEffects then
 			reduceEffects = newState.reduceEffects
-			showReduce()
+			showReduce(reduceEffects)
+		end
+		if noSnowballs ~= newState.noSnowballs then
+			noSnowballs = newState.noSnowballs == true
+			showNoSnowballs(noSnowballs)
 		end
 		if changed then
 			-- Slot numbers shift when items are removed, so old picks may point at other items.

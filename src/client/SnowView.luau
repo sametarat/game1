@@ -1,0 +1,274 @@
+--!strict
+-- Snow piles and snowballs on this client (G18e). A "Take snow" prompt on every pile; after a
+-- take the pile looks scattered (for you only) until your cooldown there ends. While you carry
+-- snowballs (the server's "Snowballs" attribute) a round throw button shows over the bag; it
+-- throws where the camera looks. Every throw (yours and others') is drawn here: an arc and a
+-- snow puff, and a short snowy face on whoever was hit. Display only, no damage, no push: the
+-- server (GameService/SnowService) checks the pile, the cooldown, the ammo and the hit.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local L = require(script.Parent.L)
+local Progression = require(ReplicatedStorage.Shared.Progression)
+local PromptView = require(script.Parent.PromptView)
+local Sfx = require(script.Parent.Sfx)
+local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
+local Ui = require(script.Parent.Ui)
+local UiKit = require(script.Parent.UiKit)
+local UiLayout = require(ReplicatedStorage.Shared.UiLayout)
+local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
+
+local SnowView = {}
+
+export type Options = {
+	world: Instance,
+	collect: (pileId: number) -> (),
+	throw: (direction: Vector3) -> (),
+}
+
+local SNOW = Color3.fromRGB(WinterLook.SNOW[1], WinterLook.SNOW[2], WinterLook.SNOW[3])
+local BALL_SPEED = 70 -- studs per second
+local FACE_SECONDS = 3
+
+local reduced = false
+
+function SnowView.setReduceEffects(on: boolean)
+	reduced = on
+end
+
+local function effectsFolder(): Instance
+	local folder = workspace:FindFirstChild("SnowFx")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "SnowFx"
+		folder.Parent = workspace
+	end
+	return folder :: Instance
+end
+
+local function ball(size: number): Part
+	local p = Instance.new("Part")
+	p.Shape = Enum.PartType.Ball
+	p.Size = Vector3.new(size, size, size)
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Snow
+	p.Color = SNOW
+	return p
+end
+
+-- A white puff that swells and fades (one part, a tween).
+local function puff(at: Vector3, size: number)
+	local p = ball(0.6)
+	p.Position = at
+	p.Transparency = 0.2
+	p.Parent = effectsFolder()
+	local tween = TweenService:Create(p, TweenInfo.new(if reduced then 0.2 else 0.4), {
+		Size = Vector3.new(size, size, size),
+		Transparency = 1,
+	})
+	tween.Completed:Connect(function()
+		p:Destroy()
+	end)
+	tween:Play()
+end
+
+-- Snow on the face for a moment (a flat white blob in front of the head).
+local function snowyFace(character: Model)
+	local head = character:FindFirstChild("Head") :: BasePart?
+	if not head or head:FindFirstChild("SnowFace") then
+		return
+	end
+	local blob = Instance.new("Part")
+	blob.Name = "SnowFace"
+	blob.Anchored = false
+	blob.CanCollide = false
+	blob.CanQuery = false
+	blob.CanTouch = false
+	blob.Massless = true
+	blob.Material = Enum.Material.Snow
+	blob.Color = SNOW
+	blob.CFrame = head.CFrame * CFrame.new(0, 0, -head.Size.Z * 0.45)
+	Shapes3D.makeRound(blob, Vector3.new(head.Size.X * 0.9, head.Size.Y * 0.8, 0.5))
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = head
+	weld.Part1 = blob
+	weld.Parent = blob
+	blob.Parent = head
+	task.delay(FACE_SECONDS, function()
+		blob:Destroy()
+	end)
+end
+
+-- One throw: a snowball on an arc from `origin` to `point`, then the puff.
+local function drawThrow(info: any)
+	if type(info) ~= "table" or typeof(info.origin) ~= "Vector3" or typeof(info.point) ~= "Vector3" then
+		return
+	end
+	local origin, point = info.origin :: Vector3, info.point :: Vector3
+	local distance = (point - origin).Magnitude
+	local seconds = math.clamp(distance / BALL_SPEED, 0.1, 1)
+	local lift = math.min(distance * 0.08, 4)
+	local p = ball(0.8)
+	p.Position = origin
+	p.Parent = effectsFolder()
+	task.spawn(function()
+		local t = 0
+		while t < seconds do
+			local a = t / seconds
+			p.Position = origin:Lerp(point, a) + Vector3.new(0, math.sin(a * math.pi) * lift, 0)
+			t += task.wait(1 / 30)
+		end
+		p:Destroy()
+		puff(point, 3)
+		local target = type(info.target) == "number" and Players:GetPlayerByUserId(info.target)
+		if target and target.Character then
+			snowyFace(target.Character)
+		end
+	end)
+end
+
+function SnowView.start(options: Options)
+	local player = Players.LocalPlayer
+
+	-- Piles: a prompt each; after a take it looks scattered until the cooldown ends.
+	local prompts: { [number]: { prompt: ProximityPrompt, model: Model } } = {}
+	local function watchPile(model: Instance)
+		local id = model:GetAttribute("PileId")
+		if not model:IsA("Model") or type(id) ~= "number" then
+			return
+		end
+		local target = model.PrimaryPart
+		if not target or target:FindFirstChild("SnowPrompt") then
+			return
+		end
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "SnowPrompt"
+		PromptView.style(prompt)
+		prompt.ActionText = L.t("prompt.takeSnow")
+		prompt.ObjectText = ""
+		prompt.HoldDuration = 0
+		prompt.RequiresLineOfSight = false
+		prompt.MaxActivationDistance = Config.INTERACT_RANGE
+		prompt.Triggered:Connect(function()
+			options.collect(id)
+		end)
+		prompt.Parent = target
+		prompts[id] = { prompt = prompt, model = model }
+		model.Destroying:Connect(function()
+			prompts[id] = nil
+		end)
+	end
+	for _, d in options.world:GetDescendants() do
+		watchPile(d)
+	end
+	options.world.DescendantAdded:Connect(function(d: Instance)
+		task.defer(watchPile, d)
+	end)
+
+	local function scatter(info: any)
+		if type(info) ~= "table" or type(info.pileId) ~= "number" then
+			return
+		end
+		local entry = prompts[info.pileId]
+		if not entry then
+			return
+		end
+		Sfx.play("ingredient.Snowflake")
+		local pivot = entry.model:GetPivot().Position
+		puff(pivot + Vector3.new(0, 1, 0), 5)
+		entry.prompt.Enabled = false
+		for _, part in entry.model:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Transparency = 0.7
+			end
+		end
+		local cooldown = if type(info.cooldown) == "number" then info.cooldown else WinterLook.PILE_COOLDOWN
+		task.delay(cooldown, function()
+			if entry.model.Parent then
+				entry.prompt.Enabled = true
+				for _, part in entry.model:GetDescendants() do
+					if part:IsA("BasePart") then
+						part.Transparency = 0
+					end
+				end
+			end
+		end)
+	end
+
+	-- The throw button, over the bag by the jump button, only while you carry snowballs.
+	local gui = Ui.make("ScreenGui", {
+		Name = "Snowballs",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 2,
+		Enabled = false,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+	Ui.bindScale(Ui.make("UIScale", { Parent = gui }))
+	local size = UiLayout.HUD.snowball
+	local button = Ui.make("TextButton", {
+		Size = UDim2.fromOffset(size, size),
+		BackgroundColor3 = UiKit.C.white,
+		AutoButtonColor = true,
+		Text = "",
+		Parent = gui,
+	})
+	UiKit.corner(button, UiKit.RADIUS.pill)
+	UiKit.chunky(button)
+	Ui.label({
+		Size = UDim2.new(1, 0, 0.62, 0),
+		Text = "❄️",
+		MaxTextSize = 30,
+		Parent = button,
+	})
+	local count = Ui.label({
+		Size = UDim2.new(1, 0, 0.36, 0),
+		Position = UDim2.fromScale(0, 0.58),
+		Text = "",
+		MaxTextSize = 16,
+		Parent = button,
+	})
+	local function layout()
+		local scale = math.max(UiKit.scale, 0.01)
+		local w, h = gui.AbsoluteSize.X / scale, gui.AbsoluteSize.Y / scale
+		if w <= 0 or h <= 0 then
+			return
+		end
+		local r = UiLayout.hud(w, h, Progression.MAX_BAG).snowball
+		button.Position = UDim2.fromOffset(r.x, r.y)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	layout()
+	local function showAmmo()
+		local n = player:GetAttribute("Snowballs")
+		local has = type(n) == "number" and n > 0
+		gui.Enabled = has
+		count.Text = if has then L.t("snowball.count", { n = n }) else ""
+	end
+	player:GetAttributeChangedSignal("Snowballs"):Connect(showAmmo)
+	showAmmo()
+	local lastThrow = 0
+	button.Activated:Connect(function()
+		local camera = workspace.CurrentCamera
+		if not camera or os.clock() - lastThrow < 0.4 then
+			return
+		end
+		lastThrow = os.clock()
+		Sfx.play("ui.click")
+		options.throw((camera.CFrame.LookVector + Vector3.new(0, 0.08, 0)).Unit)
+	end)
+
+	return {
+		scatter = scatter,
+		drawThrow = drawThrow,
+	}
+end
+
+return SnowView
