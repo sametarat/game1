@@ -48,6 +48,14 @@ Config.GamePassIds = {
 } :: { [string]: number }
 Config.PURCHASE_HISTORY = 150 -- processed PurchaseIds kept per profile (receipt idempotency)
 
+-- Timed events (G18a, Shared.Events): UTC dates { year, month, day }; end is exclusive.
+Config.EventDates = {
+	WinterMix = { start = { 2026, 12, 19 }, stop = { 2027, 1, 7 } },
+} :: { [string]: { start: { number }, stop: { number } } }
+-- Studio only: an event id to turn on regardless of the date (also the "ForceEvent" attribute on
+-- workspace, which wins). Never honoured on live servers.
+Config.ForceEvent = ""
+
 -- Remote names (server creates them in ReplicatedStorage.Remotes)
 Config.Remotes = {
 	-- client -> server

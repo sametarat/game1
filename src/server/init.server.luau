@@ -3,6 +3,7 @@
 
 local AssetAudit = require(script.AssetAudit)
 local DataService = require(script.DataService)
+local EventService = require(script.EventService)
 local GameService = require(script.GameService)
 local SecretService = require(script.SecretService)
 local SpawnAudit = require(script.SpawnAudit)
@@ -15,6 +16,7 @@ AssetAudit.meshReport() -- which Studio model needs which mesh (docs/ASSETS.md)
 World.start()
 SpawnAudit.run() -- only MixWorld.PlayerSpawn may spawn players
 SecretService.start(World.getRoot())
+EventService.start(World.getRoot()) -- timed events (G18a): attributes + MixWorld.Events
 -- The loading screen (ReplicatedFirst) waits for this before preloading the map.
 World.getRoot():SetAttribute("Ready", true)
 SpawnService.start()

@@ -618,6 +618,7 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
 
 ## Etkinlikler (G18)
 - **Altyapı (`Shared.Events`, saf ve testli):** Bir etkinlik `{id, startUtc, endUtc}` olarak tanımlanır. Açık olup olmadığına sunucu kendi UTC saatiyle karar verir ve bunu `workspace` niteliği olarak yayınlar; istemci sadece çizer. Studio'da `Config.ForceEvent` niteliği bir etkinliği tarihten bağımsız açar.
+- **Kod:** `Server.EventService` her başlangıç/bitişte (en geç dakikada bir) `Event_<id>` ve `EventEnds_<id>` niteliklerini yazar ve `MixWorld.Events.<id>` klasörünü kurar ya da siler. İstemcide `Client.EventsClient.watch(id, fn)` var. Tarihler `Config.EventDates`'te. `ForceEvent` (Config ya da workspace niteliği) sadece Studio'da işler; test, yayında boş kaldığını doğrular.
 - **Kapanış:** Etkinlik bitince ona özel her şey kendiliğinden kalkar: kar, ağaç, Kar Dede, kar yığınları, ödül yolu. Kazanılan keşifler, ödüller ve kozmetikler kalır. Geri sayım gerçek bitiş zamanını gösterir; sahte aciliyet yok.
 - **Kış Mix:** 2026-12-19 00:00 UTC ile 2027-01-07 00:00 UTC arası.
   - **Görünüm:** kar yağışı ve karlı ada.
