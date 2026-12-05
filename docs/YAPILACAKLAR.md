@@ -90,6 +90,16 @@ Kullanıcı isteği: Karışımdan çıkan şey daha belirgin ve gerçek görün
 - **Parlaklık düzeltmesi (patlama):** Patlama parçacıklarında LightEmission ≤ 0.5, Brightness ≤ 2, parçacık sayısı ve süresi azaltılsın; beyaz yerine renkli konfeti ağırlıklı. Ekran flaşı varsa (ColorCorrection/Bloom anlık artışı) çok kısa ve yumuşak olsun (Brightness artışı ≤ 0.1, 0.2 sn). G8 değerleri patlama sırasında da aşılmasın.
 - harita-testci kontrol listesine "patlama/açılış sırasında aşırı parlama" maddesi eklensin; sonucu raporda belirt.
 
+## G10f – Mix Bilgisayarı + sinematik sonuç kamerası (G11'den önce yap)
+Kullanıcı isteği: Karıştırma oyun içindeki bir bilgisayardan yapılsın; oyuncu E'ye basıp karıştırsın, sonuç farklı bir açıdan sunulsun ve aynı kadrajda billboard da görünsün.
+- **Mix Bilgisayarı:** Kazanın önünde, ona kablolarla/borularla bağlı sevimli bir "büyücü-bilim" konsolu (ekranlı masa, yanıp sönen düğmeler, küçük anten). Üstünde "MIX" yazısı. ProximityPrompt: "Mix" (klavyede E, mobilde dokunma düğmesi). Kazan sahnenin yıldızı olarak kalır; bilgisayar onu "çalıştırır".
+- **Akış:** E → bilgisayar ekranında/arayüzde büyük panel: [ikon] + [ikon] = ❓ ve MIX! butonu (mevcut kazan paneli buraya taşınır). Mix'e basınca: bilgisayar ekranı yanıp söner, borulardan kazana ışık/renk akar, kazan gösterisi (G1/G10e) başlar.
+- **Sinematik kamera:** Sonuç açılırken kamera ~2.5–3 sn boyunca önceden tanımlı bir açıya geçsin (Camera.CameraType = Scriptable, Tween ile yumuşak geçiş): kadrajda ön planda kazandan fırlayan sonuç (siluet → açılış), arka planda dev Keşif Billboard'u (G10b) birlikte görünsün. Yeni keşifte billboard'da oyuncunun avatarı/adı tam bu sırada belirsin. Sonra kamera oyuncuya geri dönsün.
+  - Dokunarak/tıklayarak atlanabilsin; ilk 3 karışımdan sonra kısa versiyon (1.5 sn) oynasın.
+  - Kamera sadece o oyuncunun istemcisinde değişir; diğer oyuncular etkilenmez. Aynı anda birden fazla keşif olursa billboard sırayla göstersin.
+- **Yerleşim kuralı:** Bilgisayar, kazan ve billboard'u kamera açısı tek kadraja alacak şekilde konumlandır; arada görüşü kapatan obje olmasın. Kamera konumu/hedefi yerleşim modülünde (G9) saf veri olsun ve testlensin (kazan ve billboard kamera görüş konisinin içinde).
+- harita-testci: "sinematik kadrajda sonuç ve billboard birlikte görünüyor mu, görüş açık mı" maddesini kontrol etsin.
+
 ## G11 → DUR
 - ILERLEME.md'ye G8–G10 özeti ve harita raporunun kısa özetini yaz. DUR ve kullanıcıya özet ver.
 - Not: Malzeme temalarının yenilenmesi (trend öğeler) ve para kazanma kararları kullanıcıdan gelecek; şimdilik dokunma.
