@@ -15,6 +15,8 @@ local Reveal = require(ReplicatedStorage.Shared.Reveal)
 local IntroTour = require(ReplicatedStorage.Shared.IntroTour)
 local Inventory = require(ReplicatedStorage.Shared.Inventory)
 local BillboardView = require(script.BillboardView)
+local BoutiqueView = require(script.BoutiqueView)
+local CosmeticLod = require(script.CosmeticLod)
 local Cinematic = require(script.Cinematic)
 local EggHunt = require(script.EggHunt)
 local Effects = require(script.Effects)
@@ -59,6 +61,14 @@ local function distanceToComputer(): number
 	return Vector3.new(offset.X, 0, offset.Z).Magnitude
 end
 
+-- "Reduce effects" (settings, saved on the server): fewer particles everywhere.
+local reduceEffects = false
+local function setReduceEffects(on: boolean)
+	reduceEffects = on
+	Effects.setReduced(on)
+	CosmeticLod.setReduceEffects(on)
+end
+
 local hud
 hud = Hud.create({
 	onMix = function(slotA: number, slotB: number)
@@ -84,12 +94,35 @@ hud = Hud.create({
 		-- Replays only; the "seen" flag is already set.
 		Guide.setPaused(true)
 		task.spawn(IntroTourView.play, {
-			reduced = false, -- the "reduce effects" setting (M33 / Ö11) will be passed here
+			reduced = reduceEffects,
 			setHudVisible = hud.setVisible,
 			onDone = function()
 				Guide.setPaused(false)
 			end,
 		})
+	end,
+	onReduceEffects = function(on: boolean)
+		setReduceEffects(on)
+		remote(R.SetReduceEffects):FireServer(on)
+	end,
+})
+
+-- Character screen and Boutique (G12).
+local boutique = BoutiqueView.create({
+	onWear = function(slot: string, itemId: string)
+		remote(R.Equip):FireServer(slot, itemId)
+	end,
+	onBuyCoins = function(itemId: string)
+		remote(R.BuyCosmetic):FireServer(itemId)
+	end,
+	onEvent = function(step: string, itemId: string?)
+		remote(R.BoutiqueEvent):FireServer(step, itemId)
+	end,
+	previewMix = function(itemId: string)
+		Effects.mixBurst(itemId)
+	end,
+	closeOtherPanels = function()
+		hud.closePanels()
 	end,
 })
 
@@ -225,6 +258,7 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 			end
 		end)
 	end
+	Effects.mixBurst(outcome.mixEffect) -- the player's own Mix Effect (boutique), if worn
 	openNow = Effects.reveal(outcome.resultId, function()
 		opened = true
 		Sfx.stop("mix.drumroll") -- the drum roll (8 s file) ends when the result opens
@@ -347,7 +381,7 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 		introStarted = true
 		Guide.setPaused(true)
 		task.spawn(IntroTourView.play, {
-			reduced = false, -- the "reduce effects" setting (M33 / Ö11) will be passed here
+			reduced = state.reduceEffects == true,
 			setHudVisible = hud.setVisible,
 			onDone = function()
 				Guide.setPaused(false)
@@ -362,6 +396,10 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 		Sfx.setVolumes(state.volumes)
 	end
 	hud.setState(state)
+	boutique.setState(state)
+	if state.reduceEffects ~= reduceEffects then
+		setReduceEffects(state.reduceEffects == true)
+	end
 end)
 remote(R.Announcement).OnClientEvent:Connect(function(info: any)
 	if type(info) == "table" and info.kind == "discovery" and Catalog.isResult(info.resultId) then
@@ -376,6 +414,10 @@ remote(R.MixNearby).OnClientEvent:Connect(function(info: any)
 	if info.phase == "start" then
 		Sfx.play("mix.other", { at = cauldron })
 	elseif info.phase == "result" then
+		-- Their Mix Effect: everyone sees it, smaller when far from the cauldron.
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		Effects.mixBurst(info.mixEffect, not root or (root.Position - cauldron.Position).Magnitude > 60)
 		if info.rarity == "Epic" then
 			Sfx.play("rarity.Epic", { volume = 0.3 })
 		else
@@ -384,10 +426,11 @@ remote(R.MixNearby).OnClientEvent:Connect(function(info: any)
 	end
 end)
 
-remote(R.Notice).OnClientEvent:Connect(function(code: any)
+remote(R.Notice).OnClientEvent:Connect(function(code: any, params: any)
 	if type(code) == "string" then
-		Sfx.play("ui.boop")
-		hud.notice(L.t("notice." .. code))
+		local itemId = if type(params) == "table" then params.itemId or params.set else nil
+		Sfx.play(if code == "Bought" or code == "AchievementUnlocked" then "ui.pop" else "ui.boop")
+		hud.notice(L.t("notice." .. code, { item = if type(itemId) == "string" then L.item(itemId) else "" }))
 	end
 end)
 
@@ -415,6 +458,9 @@ Prompts.start({
 		hud.promptMix()
 	end,
 	onShopClose = hud.closeShop,
+	onBoutiqueOpen = function(tab: string?)
+		boutique.openBoutique(tab)
+	end,
 })
 
 -- Hidden Discovery Spots: the server checks distance and records the personal pickup.
@@ -436,6 +482,7 @@ remote(R.SecretFound).OnClientEvent:Connect(function(info: any)
 end)
 
 QualityView.start() -- particle and light budget by graphics quality (Shared.Quality)
+CosmeticLod.start() -- other players' far-away auras/trails thinned out
 PetFallback.start() -- coloured ball + name when a pet's meshes cannot load
 IngredientBob.start(world:WaitForChild("IngredientSpawns"))
 SkyController.start(Cinematic.isPlaying, Sfx.setAmbience)

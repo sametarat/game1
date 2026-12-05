@@ -28,6 +28,19 @@ function L.result(id: string): string
 	return L.t("result." .. id)
 end
 
+-- Name of anything a player can own: a boutique item, a set product, a pass, or a result.
+function L.item(id: string): string
+	if string.match(id, "Set$") then
+		return L.t("set." .. string.sub(id, 1, -4))
+	end
+	local key = "product." .. id
+	local text = L.t(key)
+	if text ~= key then
+		return text
+	end
+	return L.result(id)
+end
+
 local function apply(label: TextLabel)
 	local key = label:GetAttribute("TextKey")
 	if type(key) ~= "string" or key == "" then

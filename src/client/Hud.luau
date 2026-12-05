@@ -36,6 +36,7 @@ export type Callbacks = {
 	onEquip: (slot: string, itemId: string) -> (), -- itemId "" empties the slot
 	onSetVolume: (group: string, value: number) -> (),
 	onReplayIntro: () -> (), -- settings: watch the first-visit tour again
+	onReduceEffects: (on: boolean) -> (), -- settings: fewer particles, other players' trails off
 }
 
 local Hud = {}
@@ -638,6 +639,29 @@ function Hud.create(callbacks: Callbacks)
 		Sfx.play("ui.click")
 		hidePanel(settingsPanel)
 		callbacks.onReplayIntro()
+	end)
+
+	-- "Reduce effects": one big on/off button (touch friendly).
+	local reduceEffects = false
+	local reduceButton = Ui.button({
+		Size = UDim2.new(1, -10, 0, 48),
+		Text = "",
+		BackgroundColor3 = Ui.Colors.panelLight,
+		LayoutOrder = 90,
+		ZIndex = 5,
+		Parent = settingsList,
+	})
+	local function showReduce()
+		reduceButton.Text = L.t("settings.reduceEffects")
+			.. ": "
+			.. L.t(if reduceEffects then "settings.on" else "settings.off")
+	end
+	showReduce()
+	reduceButton.Activated:Connect(function()
+		Sfx.play("ui.click")
+		reduceEffects = not reduceEffects
+		showReduce()
+		callbacks.onReduceEffects(reduceEffects)
 	end)
 
 	local itemsPanel, itemsList, itemsTitle = makePanel(L.t("items.title"))
@@ -1272,6 +1296,13 @@ function Hud.create(callbacks: Callbacks)
 		hidePanel(shopPanel)
 	end
 
+	-- Closes whichever HUD panel is open (the Boutique / character screen opened over it).
+	function hud.closePanels()
+		if openPanel then
+			hidePanel(openPanel)
+		end
+	end
+
 	function hud.setState(newState: ClientState)
 		local oldInventory = if state then state.inventory else {}
 		local changed = #oldInventory ~= #newState.inventory
@@ -1281,6 +1312,10 @@ function Hud.create(callbacks: Callbacks)
 			end
 		end
 		state = newState
+		if reduceEffects ~= newState.reduceEffects then
+			reduceEffects = newState.reduceEffects
+			showReduce()
+		end
 		if changed then
 			-- Slot numbers shift when items are removed, so old picks may point at other items.
 			selected = {}

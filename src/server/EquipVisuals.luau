@@ -9,7 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Models = require(ReplicatedStorage.Shared.Models)
 local PetVisual = require(ReplicatedStorage.Shared.PetVisual)
-local Cosmetics = require(script.Parent.Cosmetics)
+local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
 
 local EquipVisuals = {}
 
@@ -253,7 +253,7 @@ function EquipVisuals.apply(player: Player, resultId: string)
 	EquipVisuals.applySlot(player, if info and info.kind == "Pet" then "Follower" else "Hand", resultId)
 end
 
--- Everything the player wears: the pet, the gear and the boutique items (Server.Cosmetics).
+-- Everything the player wears: the pet, the gear and the boutique items (Shared.Cosmetics).
 function EquipVisuals.applyWearing(player: Player, wearing: { [string]: string })
 	EquipVisuals.applySlot(player, "Follower", wearing.Follower or "")
 	EquipVisuals.applySlot(player, "Hand", wearing.Hand or "")

@@ -32,6 +32,7 @@ return T.describe("Performance budget (7d)", function()
 			["Effects.luau"] = 5, -- ingredient drop, egg flight, pipe flow, cauldron shake, reveal (all temporary)
 			["Hud.luau"] = 1, -- result model spin while the card shows (temporary)
 			["EggHunt.luau"] = 1, -- off-screen arrow to the player's own egg (only while an egg exists)
+			["BoutiqueView.luau"] = 1, -- 3D preview turn, only while the character screen is open
 		}
 		for _, name in fs.readDir("src/client") do
 			if string.match(name, "%.luau$") then

@@ -14,6 +14,7 @@ export type Callbacks = {
 	onShopOpen: (selectedIngredient: string?) -> (),
 	onMixOpen: () -> (),
 	onShopClose: () -> (),
+	onBoutiqueOpen: (tab: string?) -> (), -- mirror ("Try on") and mannequins
 }
 
 local Prompts = {}
@@ -100,6 +101,29 @@ function Prompts.start(callbacks: Callbacks)
 		end
 		displays.DescendantAdded:Connect(watchDisplay)
 	end
+
+	-- Boutique (G12): the mirror's "Try on" and each mannequin open the Boutique panel. Trying
+	-- and buying happen there (Buy is never one prompt press away).
+	task.spawn(function()
+		local boutique = world:WaitForChild("Boutique", 30)
+		if not boutique then
+			return
+		end
+		for _, inst in boutique:GetDescendants() do
+			if inst:IsA("BasePart") and inst:GetAttribute("BoutiqueMirror") then
+				local prompt = makePrompt(inst, L.t("prompt.try"), L.t("prompt.mirror"))
+				prompt.Triggered:Connect(function()
+					callbacks.onBoutiqueOpen(nil)
+				end)
+			elseif inst:IsA("BasePart") and type(inst:GetAttribute("MannequinSet")) == "string" then
+				local prompt = makePrompt(inst, L.t("prompt.open"), L.t("prompt.boutique"))
+				prompt.MaxActivationDistance = 8
+				prompt.Triggered:Connect(function()
+					callbacks.onBoutiqueOpen("Extras")
+				end)
+			end
+		end
+	end)
 end
 
 return Prompts

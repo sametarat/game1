@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local CosmeticLooks = require(ReplicatedStorage.Shared.CosmeticLooks)
 local Models = require(ReplicatedStorage.Shared.Models)
 local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
 local QualityView = require(script.Parent.QualityView)
@@ -392,6 +393,50 @@ end
 -- for a few seconds and flies to the player. `onOpen` fires at the moment of the colour reveal.
 -- `at` shows it somewhere else (a broken Mystery Egg) instead of above the cauldron.
 -- `quick` (a known recipe, Reveal.intro): no silhouette, opens at once and leaves sooner.
+-- "Reduce effects" (settings): Mix Effect bursts get smaller too.
+local reduced = false
+function Effects.setReduced(on: boolean)
+	reduced = on
+end
+
+-- A Mix Effect (boutique) colours the cauldron burst: the mixer's own and other players' mixes.
+-- Within the G8 limits (LightEmission <= 0.5, no white flash); fewer particles when far away,
+-- on low quality or with "Reduce effects".
+function Effects.mixBurst(mixEffectId: unknown, far: boolean?)
+	local look = CosmeticLooks.mixEffect(mixEffectId)
+	if not look or not liquid then
+		return
+	end
+	local spot = Instance.new("Attachment")
+	spot.WorldPosition = liquid.Position + Vector3.new(0, 1, 0)
+	spot.Parent = workspace.Terrain
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = look.texture
+	local keys = {}
+	for i, c in look.colors do
+		table.insert(keys, ColorSequenceKeypoint.new((i - 1) / math.max(#look.colors - 1, 1), rgb(c)))
+	end
+	if #keys == 1 then
+		table.insert(keys, ColorSequenceKeypoint.new(1, keys[1].Value))
+	end
+	e.Color = ColorSequence.new(keys)
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0) })
+	e.Lifetime = NumberRange.new(0.8, 1.4)
+	e.Speed = NumberRange.new(8, 14)
+	e.SpreadAngle = Vector2.new(60, 60)
+	e.Acceleration = Vector3.new(0, -12, 0)
+	e.LightEmission = CosmeticLooks.MAX_EMISSION
+	e.Rate = 0
+	e:SetAttribute("QualityManaged", true)
+	e.Parent = spot
+	local count = 40
+	if far or reduced then
+		count = math.floor(count * CosmeticLooks.FAR_FACTOR)
+	end
+	e:Emit(QualityView.burst(count))
+	Debris:AddItem(spot, 3)
+end
+
 function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?, quick: boolean?): () -> ()
 	localBrewing = false
 	local function noop() end

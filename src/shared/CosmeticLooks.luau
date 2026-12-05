@@ -1,6 +1,6 @@
 --!strict
 -- What each boutique item looks like on a character, as plain data (G12). Pure, tested with
--- Lune (G8 brightness limits, particle budget); Server.Cosmetics turns it into instances.
+-- Lune (G8 brightness limits, particle budget); Shared.Cosmetics turns it into instances.
 -- No meshes: simple parts, particles and trails, so nothing can fail to load.
 
 local Products = if script then require(script.Parent.Products) else require("./Products")

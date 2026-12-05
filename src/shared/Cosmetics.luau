@@ -1,12 +1,11 @@
 --!strict
--- Builds the boutique items a character wears (hat, cape, aura, trail) from Shared.CosmeticLooks,
--- on the server so every player sees them. A full set adds a soft matching glow. Everything is
+-- Builds the boutique items a character wears (hat, cape, aura, trail) from Shared.CosmeticLooks.
+-- The server builds the real ones (everyone sees them); the client uses the same code for the
+-- local "Try on" preview (folder "TryOn") and the character screen's 3D view. A full set adds a soft matching glow. Everything is
 -- massless, non-colliding and welded, so it never changes how the character moves. Other
 -- players' far-away effects are thinned out on each client (Client.CosmeticLod).
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local CosmeticLooks = require(ReplicatedStorage.Shared.CosmeticLooks)
+local CosmeticLooks = require(script.Parent.CosmeticLooks)
 
 local Cosmetics = {}
 
@@ -57,7 +56,7 @@ local function emitter(parent: Instance, spec: CosmeticLooks.EmitterSpec, name: 
 	return e
 end
 
-local function build(folder: Folder, character: Model, slot: string, itemId: string)
+local function build(folder: Folder, character: Model, slot: string, itemId: string, tag: string)
 	local look = CosmeticLooks.get(itemId)
 	if not look then
 		return
@@ -98,18 +97,18 @@ local function build(folder: Folder, character: Model, slot: string, itemId: str
 	end
 	if look.emitter then
 		local attachment = Instance.new("Attachment")
-		attachment.Name = slot .. "Attachment"
+		attachment.Name = tag .. slot .. "Attachment"
 		attachment.Parent = anchor
 		model:SetAttribute("Attachment", attachment.Name)
 		emitter(attachment, look.emitter, "AuraEmitter")
 	end
 	if look.trail then
 		local a0 = Instance.new("Attachment")
-		a0.Name = "TrailTop"
+		a0.Name = tag .. "TrailTop"
 		a0.Position = Vector3.new(0, 0.9, 0)
 		a0.Parent = anchor
 		local a1 = Instance.new("Attachment")
-		a1.Name = "TrailBottom"
+		a1.Name = tag .. "TrailBottom"
 		a1.Position = Vector3.new(0, -0.9, 0)
 		a1.Parent = anchor
 		local trail = Instance.new("Trail")
@@ -126,29 +125,36 @@ local function build(folder: Folder, character: Model, slot: string, itemId: str
 	model.Parent = folder
 end
 
--- Removes the attachments a previous build left on the body parts.
+-- Removes the attachments a previous build (same folder) left on the body parts.
 local OWN_ATTACHMENTS = { AuraAttachment = true, SetGlowAttachment = true, TrailTop = true, TrailBottom = true }
-local function clearAttachments(character: Model)
+local function clearAttachments(character: Model, tag: string)
 	for _, d in character:GetDescendants() do
-		if d:IsA("Attachment") and OWN_ATTACHMENTS[d.Name] then
+		if
+			d:IsA("Attachment")
+			and string.sub(d.Name, 1, #tag) == tag
+			and OWN_ATTACHMENTS[string.sub(d.Name, #tag + 1)]
+		then
 			d:Destroy()
 		end
 	end
 end
 
--- (Re)builds everything worn in the boutique slots, plus the full-set glow.
-function Cosmetics.apply(character: Model, wearing: { [string]: string })
-	local old = character:FindFirstChild(FOLDER)
+-- (Re)builds everything worn in the boutique slots, plus the full-set glow. `folderName` is
+-- "Cosmetics" (server, default) or "TryOn" (client preview, only the player sees it).
+function Cosmetics.apply(character: Model, wearing: { [string]: string }, folderName: string?)
+	local name = folderName or FOLDER
+	local tag = if name == FOLDER then "" else name
+	local old = character:FindFirstChild(name)
 	if old then
 		old:Destroy()
 	end
-	clearAttachments(character)
+	clearAttachments(character, tag)
 	local folder = Instance.new("Folder")
-	folder.Name = FOLDER
+	folder.Name = name
 	for _, slot in SLOTS do
 		local id = wearing[slot]
 		if id then
-			build(folder, character, slot, id)
+			build(folder, character, slot, id, tag)
 		end
 	end
 	local set = CosmeticLooks.fullSet(wearing)
@@ -156,7 +162,7 @@ function Cosmetics.apply(character: Model, wearing: { [string]: string })
 	if set and root then
 		folder:SetAttribute("FullSet", set)
 		local attachment = Instance.new("Attachment")
-		attachment.Name = "SetGlowAttachment"
+		attachment.Name = tag .. "SetGlowAttachment"
 		attachment.Parent = root
 		local look = CosmeticLooks.get(set .. "Aura")
 		emitter(attachment, {
@@ -170,6 +176,15 @@ function Cosmetics.apply(character: Model, wearing: { [string]: string })
 		}, "SetGlow")
 	end
 	folder.Parent = character
+end
+
+-- Removes a folder's build (the try-on preview when it ends).
+function Cosmetics.clear(character: Model, folderName: string)
+	local old = character:FindFirstChild(folderName)
+	if old then
+		old:Destroy()
+	end
+	clearAttachments(character, if folderName == FOLDER then "" else folderName)
 end
 
 return Cosmetics
