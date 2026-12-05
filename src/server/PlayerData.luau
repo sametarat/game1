@@ -22,6 +22,9 @@ local KarDedeGift: typeof(require(game.ReplicatedStorage.Shared.KarDedeGift)) = 
 local SnowBuddy: typeof(require(game.ReplicatedStorage.Shared.SnowBuddy)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.SnowBuddy)
 	else (require :: any)("../shared/SnowBuddy")
+local EventGifts: typeof(require(game.ReplicatedStorage.Shared.EventGifts)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.EventGifts)
+	else (require :: any)("../shared/EventGifts")
 local KarDedeGrowth: typeof(require(game.ReplicatedStorage.Shared.KarDedeGrowth)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.KarDedeGrowth)
 	else (require :: any)("../shared/KarDedeGrowth")
@@ -123,6 +126,7 @@ export type Data = {
 	noSnowballs: boolean, -- settings: snowballs pass through me (G18e)
 	friendBonusAt: number, -- os.time() of the last playing-with-a-friend bonus (G18g), 0 = never
 	karGifts: { day: number, count: number }, -- gifts given to Kar Dede today (G18i, Shared.KarDedeGift)
+	eventGifts: { day: number, got: { [string]: boolean } }, -- whole-server gifts got today (Shared.EventGifts)
 	buddyPoints: number, -- snowballs given to the Snow Buddy, in points (G18j, Shared.SnowBuddy)
 	progress: Progress,
 }
@@ -166,6 +170,7 @@ function PlayerData.newTemplate(): Data
 		noSnowballs = false,
 		friendBonusAt = 0,
 		karGifts = KarDedeGift.newDaily(),
+		eventGifts = EventGifts.newDaily(),
 		buddyPoints = 0,
 		progress = PlayerData.newProgress(),
 	}
@@ -311,7 +316,8 @@ function PlayerData.sanitize(data: Data)
 	if type(data.stash) == "table" then
 		for _, id in data.stash do
 			-- Shop ingredients (Ingredient Pack) and event ones (Snowflakes from a full bag).
-			if Catalog.isShopIngredient(id) or Catalog.isEventIngredient(id) then
+			-- Hard cap: a profile never grows without end (30 paid packs' worth).
+			if (Catalog.isShopIngredient(id) or Catalog.isEventIngredient(id)) and #stash < 300 then
 				table.insert(stash, id)
 			end
 		end
@@ -350,6 +356,7 @@ function PlayerData.sanitize(data: Data)
 	data.noSnowballs = data.noSnowballs == true
 	data.friendBonusAt = if isCount(data.friendBonusAt) then data.friendBonusAt else 0
 	data.karGifts = KarDedeGift.sanitize(data.karGifts)
+	data.eventGifts = EventGifts.sanitize(data.eventGifts)
 	data.buddyPoints = if isCount(data.buddyPoints) then math.floor(data.buddyPoints) else 0
 
 	-- A pending egg must still point at a real recipe that is not discovered yet.
@@ -917,6 +924,25 @@ local MAX_STASH = 30 -- snowflakes waiting for bag room are capped (no endless p
 
 -- A Snowflake from a snow pile (G18e). Counted for the reward path even when the bag is full:
 -- then it waits in the stash (up to MAX_STASH). Returns false only when the stash is full too.
+-- One of each shop ingredient for free (daily gift, Kar Dede's 4th height): what does not fit
+-- in the bag waits in the stash, which free gifts never fill past MAX_STASH (the paid Ingredient
+-- Pack is not capped).
+local function addFreePack(data: Data)
+	PlayerData.drainStash(data)
+	for _, id in Catalog.allIngredients() do
+		if Catalog.isShopIngredient(id) and #data.stash < MAX_STASH then
+			table.insert(data.stash, id)
+		end
+	end
+	PlayerData.drainStash(data)
+end
+
+-- A whole-server event gift (Kar Dede's heights, the tree's star): at most once per UTC day per
+-- player, across servers. True when it may be given now (and marks it).
+function PlayerData.takeEventGift(data: Data, key: string, today: number): boolean
+	return EventGifts.take(data.eventGifts, key, today)
+end
+
 function PlayerData.collectSnowflake(data: Data): boolean
 	data.snowflakes += 1
 	local capacity = PlayerData.bagSize(data)
@@ -1032,12 +1058,7 @@ function PlayerData.grantKarDedeGift(data: Data, news: ProgressNews, step: numbe
 	end
 	given.snowflakes = gift.snowflakes or 0
 	if gift.pack then
-		for _, id in Catalog.allIngredients() do
-			if Catalog.isShopIngredient(id) then
-				table.insert(data.stash, id)
-			end
-		end
-		PlayerData.drainStash(data)
+		addFreePack(data)
 		given.pack = true
 	end
 	return given
@@ -1098,13 +1119,8 @@ function PlayerData.claimDaily(data: Data, news: ProgressNews, today: number): (
 		PlayerData.grantGift(data, news, 0, reward.amount or 0)
 		return { day = day, kind = "xp", amount = reward.amount }, nil
 	elseif reward.kind == "pack" then
-		-- Like the Ingredient Pack: what does not fit waits in the stash.
-		for _, id in Catalog.allIngredients() do
-			if Catalog.isShopIngredient(id) then
-				table.insert(data.stash, id)
-			end
-		end
-		PlayerData.drainStash(data)
+		-- Like the Ingredient Pack: what does not fit waits in the stash (capped).
+		addFreePack(data)
 		return { day = day, kind = "pack" }, nil
 	end
 	local item = reward.item :: string

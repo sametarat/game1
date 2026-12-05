@@ -244,8 +244,8 @@ function SnowService.start()
 			table.clear(secrets)
 			for player in ammo do
 				player:SetAttribute("Snowballs", nil)
+				setRoll(player, 0) -- walk speed back to normal
 				player:SetAttribute("RollSize", nil)
-				setRoll(player, 0)
 			end
 			table.clear(ammo)
 			table.clear(rolled)

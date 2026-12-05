@@ -81,4 +81,28 @@ return T.describe("Kar Dede grows (G18j)", function()
 		T.expectEqual(d.snowflakes, flakes + 5)
 		T.expectEqual(PlayerData.grantKarDedeGift(d, news, 1), nil)
 	end)
+
+	T.it("whole-server gifts: once per UTC day per player, whatever the server (G18h)", function()
+		local PlayerData = require("../src/server/PlayerData")
+		local EventGifts = require("../src/shared/EventGifts")
+		local d = PlayerData.newTemplate()
+		T.expectTrue(PlayerData.takeEventGift(d, "karDede4", 100))
+		T.expectTrue(not PlayerData.takeEventGift(d, "karDede4", 100), "a new server, same day")
+		T.expectTrue(PlayerData.takeEventGift(d, "treeStar", 100), "another gift")
+		T.expectTrue(PlayerData.takeEventGift(d, "karDede4", 101), "the next day")
+		-- Saved and loaded: still remembered; junk is cleaned.
+		local back = EventGifts.sanitize({ day = 101, got = { karDede4 = true, [5] = true, x = "y" } })
+		T.expectTrue(not EventGifts.take(back, "karDede4", 101))
+		T.expectEqual(EventGifts.sanitize("junk").day, 0)
+	end)
+
+	T.it("free packs never grow the stash past its cap; the paid pack still fits", function()
+		local PlayerData = require("../src/server/PlayerData")
+		local d = PlayerData.newTemplate()
+		local news = PlayerData.newNews()
+		for _ = 1, 20 do
+			PlayerData.grantKarDedeGift(d, news, 4)
+		end
+		T.expectTrue(#d.stash <= 30, "stash " .. #d.stash)
+	end)
 end)

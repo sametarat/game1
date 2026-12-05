@@ -568,7 +568,33 @@ function KarDedeGiftView.create(options: Options): View
 		end)
 	end
 
+	-- Shows can overlap (two gifts in a row): every effect returns parts to the pose they had
+	-- when the model was built (remembered on first use), and the same effect never runs twice
+	-- at once on one model.
+	local function homeCFrame(part: BasePart): CFrame
+		local home = part:GetAttribute("HomeCFrame")
+		if typeof(home) == "CFrame" then
+			return home
+		end
+		part:SetAttribute("HomeCFrame", part.CFrame)
+		return part.CFrame
+	end
+	local function claim(model: Model, effect: string, seconds: number): boolean
+		local key = "Playing" .. effect
+		if model:GetAttribute(key) then
+			return false
+		end
+		model:SetAttribute(key, true)
+		task.delay(seconds, function()
+			model:SetAttribute(key, nil)
+		end)
+		return true
+	end
+
 	local function blush(model: Model)
+		if not claim(model, "Blush", 2.3) then
+			return
+		end
 		for _, part in model:GetChildren() do
 			if part:IsA("BasePart") and part.Name == "Cheek" then
 				local was = part.Color
@@ -581,6 +607,9 @@ function KarDedeGiftView.create(options: Options): View
 	end
 
 	local function hatFly(model: Model)
+		if not claim(model, "Hat", 1.7) then
+			return
+		end
 		local hat: { BasePart } = {}
 		for _, part in model:GetChildren() do
 			if part:IsA("BasePart") and (part.Name == "HatTop" or part.Name == "HatBrim") then
@@ -589,7 +618,7 @@ function KarDedeGiftView.create(options: Options): View
 		end
 		local start: { CFrame } = {}
 		for i, part in hat do
-			start[i] = part.CFrame
+			start[i] = homeCFrame(part)
 		end
 		task.spawn(function()
 			local seconds, t = 1.6, 0
@@ -635,8 +664,8 @@ function KarDedeGiftView.create(options: Options): View
 			local angle = i * math.pi * 2 / 8
 			puff(head + Vector3.new(math.cos(angle) * 4, -1, math.sin(angle) * 4), 5)
 		end
-		if nose then
-			local start = nose.CFrame
+		if nose and claim(model, "Sneeze", 1.9) then
+			local start = homeCFrame(nose)
 			local floor = (model:GetPivot().Position.Y - model:GetExtentsSize().Y / 2) + 0.3
 			local fall = TweenService:Create(nose, TweenInfo.new(0.5, Enum.EasingStyle.Bounce), {
 				CFrame = CFrame.new(start.Position.X, floor, start.Position.Z) * CFrame.Angles(0, 0, math.rad(90)),

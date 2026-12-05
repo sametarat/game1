@@ -21,9 +21,9 @@ local TreeService = {}
 
 -- Gives the star gift to one player (GameService.giveGift, set by init: GameService itself
 -- uses TreeService for snowflakes, so it is passed in instead of required).
-local giveGift: ((Player, number, number, string) -> ())? = nil
+local giveGift: ((Player, number, number, string, string?) -> ())? = nil
 
-function TreeService.setGiftGiver(fn: (Player, number, number, string) -> ())
+function TreeService.setGiftGiver(fn: (Player, number, number, string, string?) -> ())
 	giveGift = fn
 end
 
@@ -62,7 +62,7 @@ function TreeService.contribute(player: Player, amount: number)
 			local give = giveGift
 			if give then
 				for _, p in Players:GetPlayers() do
-					task.spawn(give, p, CommunityTree.GIFT.coins, CommunityTree.GIFT.xp, "TreeGift")
+					task.spawn(give, p, CommunityTree.GIFT.coins, CommunityTree.GIFT.xp, "TreeGift", "treeStar")
 				end
 			end
 		end

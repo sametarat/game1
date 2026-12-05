@@ -86,9 +86,9 @@ Config.Remotes = {
 	SetNoSnowballs = "SetNoSnowballs", -- (boolean) settings: snowballs pass through me (G18e)
 	CollectWinterSecret = "CollectWinterSecret", -- (secretId) take a hidden Carrot/Coal (G18j)
 	GiveSnowballKarDede = "GiveSnowballKarDede", -- () your snowball makes Kar Dede grow (G18j)
-	FeedBuddy = "FeedBuddy",
+	FeedBuddy = "FeedBuddy", -- () give the following Snow Buddy your snowball (G18j)
 	BoardSleigh = "BoardSleigh", -- () get on the sleigh at its stop (G18k)
-	LeaveSleigh = "LeaveSleigh", -- () get off the sleigh (G18k) -- () give the following Snow Buddy your snowball (G18j)
+	LeaveSleigh = "LeaveSleigh", -- () get off the sleigh (G18k)
 	GiveKarDede = "GiveKarDede", -- ("bag", slot) | ("result", id) give Kar Dede a gift (G18i)
 	-- server -> client
 	StateUpdate = "StateUpdate",

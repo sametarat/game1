@@ -73,6 +73,9 @@ end
 
 -- Claims today's gift. Returns the row day (1..7) or nil and an error code.
 function DailyGift.claim(state: State, today: number): (number?, string?)
+	if today < state.last then
+		return nil, "AlreadyClaimed" -- a server clock behind the last claim: never a second gift
+	end
 	local day, can = DailyGift.next(state, today)
 	if not can then
 		return nil, "AlreadyClaimed"

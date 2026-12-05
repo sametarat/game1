@@ -86,6 +86,7 @@ local NOTICE_CODES: { [string]: boolean } = {
 	KarDedeGift5 = true,
 	KarDedeGift5Coins = true,
 	KarDedeHelper = true,
+	KarDedeGiant = true,
 	SleighRiding = true, -- G18k: the flying sleigh
 	SleighNotHere = true,
 	SleighFull = true,
@@ -574,6 +575,9 @@ end
 
 -- Snow pile (G18e): a Snowflake for the bag (or the stash), snowballs, one step for the tree.
 local function onCollectSnow(player: Player, data: Data, pileId: any)
+	if not movedPlausibly(player, "CollectSnow") then
+		return
+	end
 	local pile, position = SnowService.getPile(pileId)
 	if not pile or not position then
 		return -- event off or not a pile
@@ -618,6 +622,10 @@ local function onGiveSnowballKarDede(player: Player, _data: Data)
 		notify(player, "TooFar")
 		return
 	end
+	if KarDedeGrowthService.isGiant() then
+		notify(player, "KarDedeGiant") -- he is fully grown: keep your snowball
+		return
+	end
 	local size = SnowService.useSnowball(player)
 	if size <= 0 then
 		notify(player, "NoSnowballs")
@@ -629,7 +637,6 @@ local function onGiveSnowballKarDede(player: Player, _data: Data)
 	KarDedeGrowthService.give(player, points)
 end
 
--- A snowball for the Snow Buddy that follows you (G18j): bigger rolled balls count more.
 -- The flying sleigh (G18k): get on at the stop, get off any time.
 local function onBoardSleigh(player: Player, _data: Data)
 	local problem = SleighService.board(player)
@@ -642,6 +649,7 @@ local function onLeaveSleigh(player: Player, _data: Data)
 	SleighService.leave(player)
 end
 
+-- A snowball for the Snow Buddy that follows you (G18j): bigger rolled balls count more.
 local function onFeedBuddy(player: Player, data: Data)
 	if not PlayerData.canFeedBuddy(data) then
 		notify(player, "BuddyNotOut")
@@ -667,6 +675,9 @@ end
 
 -- A hidden Carrot or Coal (G18j): into the bag; the spot refills for this player much later.
 local function onCollectWinterSecret(player: Player, data: Data, secretId: any)
+	if not movedPlausibly(player, "CollectWinterSecret") then
+		return
+	end
 	local secret, position = SnowService.getSecret(secretId)
 	if not secret or not position then
 		return
@@ -864,13 +875,15 @@ local function onLoaded(player: Player, data: Data)
 	end
 end
 
--- A gift for one player from a server event (G18c: the community tree's star). `code` is the
--- notice shown with it ("notice.<code>").
 -- Kar Dede reached height `step` (G18j): that height's gift for this player, and the Helper
 -- bonus when they gave a snowball in the last 10 minutes.
 function GameService.giveKarDedeStep(player: Player, step: number, helper: boolean)
 	local data = DataService.getData(player)
 	if not data then
+		return
+	end
+	-- Once per height per UTC day, whatever the server (no server hopping for repeats).
+	if not PlayerData.takeEventGift(data, "karDede" .. step, DailyGift.dayOf(os.time())) then
 		return
 	end
 	local news = PlayerData.newNews()
@@ -900,9 +913,14 @@ function GameService.karDedeGrew(step: number)
 	remotes.KarDedeGrew:FireAllClients({ step = step })
 end
 
-function GameService.giveGift(player: Player, coins: number, xp: number, code: string)
+-- A gift for one player from a server event (G18c: the community tree's star). `code` is the
+-- notice shown with it ("notice.<code>"). `onceKey`: a whole-server event gift (the tree's star) given at most once per UTC day.
+function GameService.giveGift(player: Player, coins: number, xp: number, code: string, onceKey: string?)
 	local data = DataService.getData(player)
 	if not data then
+		return
+	end
+	if onceKey and not PlayerData.takeEventGift(data, onceKey, DailyGift.dayOf(os.time())) then
 		return
 	end
 	local news = PlayerData.newNews()

@@ -50,7 +50,13 @@ return T.describe("Friends and policy (G18g)", function()
 		T.expectEqual(failed.known, false)
 		T.expectEqual(Policy.fromInfo(true, "x").social, false)
 		T.expectEqual(Policy.fromInfo(true, {}).social, false, "no link list: no social links")
+		T.expectEqual(
+			Policy.fromInfo(true, { AllowedExternalLinkReferences = { "Discord" }, IsSubjectToChinaPolicies = false }).social,
+			false,
+			"content sharing not said to be allowed"
+		)
 		local open = Policy.fromInfo(true, {
+			IsContentSharingAllowed = true,
 			AllowedExternalLinkReferences = { "Discord" },
 			ArePaidRandomItemsRestricted = false,
 			IsSubjectToChinaPolicies = false,

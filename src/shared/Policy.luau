@@ -21,7 +21,7 @@ function Policy.fromInfo(ok: boolean, info: unknown): Rules
 	local china = t.IsSubjectToChinaPolicies == true
 	return {
 		-- Only an explicit "allowed": a missing field is not permission.
-		social = not china and t.IsContentSharingAllowed ~= false and t.AllowedExternalLinkReferences ~= nil,
+		social = not china and t.IsContentSharingAllowed == true and t.AllowedExternalLinkReferences ~= nil,
 		paidRandom = t.ArePaidRandomItemsRestricted == false,
 		known = true,
 	}

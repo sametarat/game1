@@ -35,6 +35,12 @@ function KarDedeGrowthService.isOn(): boolean
 	return state ~= nil
 end
 
+-- Fully grown: snowballs are not taken any more.
+function KarDedeGrowthService.isGiant(): boolean
+	local s = state
+	return s ~= nil and s.step >= KarDedeGrowth.MAX_STEP
+end
+
 -- A snowball worth `points` from `player` (already checked and used by the caller).
 function KarDedeGrowthService.give(player: Player, points: number)
 	local s = state

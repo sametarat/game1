@@ -234,6 +234,17 @@ local function getOff(player: Player, putDown: boolean)
 	if humanoid then
 		humanoid.Sit = false
 	end
+	-- The sleigh's assembly was pinned to the server: give the character back to its player.
+	local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if rootPart then
+		task.defer(function()
+			pcall(function()
+				if rootPart.Parent and player.Parent then
+					rootPart:SetNetworkOwner(player)
+				end
+			end)
+		end)
+	end
 	if putDown and character and player.Parent then
 		task.defer(function()
 			if character.Parent then
@@ -290,6 +301,12 @@ function SleighService.board(player: Player): string?
 				pcall(function()
 					b:SetNetworkOwner(nil) -- the merged assembly stays the server's
 				end)
+			end)
+			-- Sit can fail quietly (an odd humanoid state): then the seat is not held.
+			task.delay(0.5, function()
+				if riders[player] and riders[player].seat == seat and seat.Occupant ~= humanoid then
+					getOff(player, false)
+				end
 			end)
 			print(("[Sleigh] user %d got on"):format(player.UserId))
 			return nil
@@ -349,6 +366,10 @@ function SleighService.start(root: Instance)
 		if ride then
 			ride.conn:Disconnect()
 			riders[player] = nil
+			local m = model
+			if m then
+				m:SetAttribute("Riders", riderCount())
+			end
 		end
 	end)
 	EventService.onChanged(function(id: string, on: boolean)
