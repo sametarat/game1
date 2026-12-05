@@ -38,6 +38,7 @@ export type Callbacks = {
 	onReplayIntro: () -> (), -- settings: watch the first-visit tour again
 	onReduceEffects: (on: boolean) -> (), -- settings: fewer particles, other players' trails off
 	onPanelOpened: () -> (), -- a HUD panel opened: the Boutique / character screen closes
+	isOverlayOpen: () -> boolean, -- the Boutique or character screen is open (notices move up)
 }
 
 local Hud = {}
@@ -202,17 +203,55 @@ function Hud.create(callbacks: Callbacks)
 	local slotStrokes: { UIStroke } = {}
 
 	------------------------------------------------------------------ popups
+	-- Notices live in their own ScreenGui above every panel (HUD panels, Boutique, character
+	-- screen): a message must never hide under the panel that caused it (G12c). With a panel
+	-- open they sit at the top edge; otherwise just above the bag.
+	local noticeGui = Ui.make("ScreenGui", {
+		Name = "MixNotices",
+		ResetOnSpawn = false,
+		DisplayOrder = 20,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+	Ui.bindScale(Ui.make("UIScale", { Parent = noticeGui }))
+	local NOTICE_BOTTOM = UDim2.new(0.5, 0, 1, -(bagHeight + 68))
+	local NOTICE_TOP = UDim2.new(0.5, 0, 0, 52)
 	local noticeLabel = Ui.label({
-		Size = UDim2.fromOffset(420, 28),
+		Size = UDim2.fromOffset(520, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -(bagHeight + 68)),
-		TextColor3 = Ui.Colors.bad,
+		Position = NOTICE_BOTTOM,
+		BackgroundColor3 = Ui.Colors.panel,
+		BackgroundTransparency = 0.1,
+		TextColor3 = Color3.fromRGB(255, 150, 150),
+		TextWrapped = true,
+		TextScaled = false,
+		TextSize = 20,
 		Text = "",
 		Visible = false,
-		MaxTextSize = 22,
-		Parent = gui,
+		ZIndex = 50,
+		Parent = noticeGui,
 	})
-	Ui.make("UIStroke", { Thickness = 2, Parent = noticeLabel })
+	Ui.corner(noticeLabel, 12)
+	Ui.padding(noticeLabel, 8)
+	Ui.make(
+		"UIStroke",
+		{ Thickness = 2, Color = Ui.Colors.bad, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = noticeLabel }
+	)
+
+	local function showNotice(text: string)
+		local panelOpen = openPanel ~= nil or callbacks.isOverlayOpen()
+		noticeLabel.AnchorPoint = Vector2.new(0.5, if panelOpen then 0 else 1)
+		noticeLabel.Position = if panelOpen then NOTICE_TOP else NOTICE_BOTTOM
+		noticeLabel.Text = text
+		noticeLabel.Visible = true
+		local shownText = text
+		-- Longer messages stay a little longer (time to read).
+		task.delay(math.clamp(#text / 18, 2.5, 5), function()
+			if noticeLabel.Text == shownText then
+				noticeLabel.Visible = false
+			end
+		end)
+	end
 
 	local announceLabel = Ui.label({
 		Size = UDim2.fromOffset(520, 36),
@@ -511,6 +550,13 @@ function Hud.create(callbacks: Callbacks)
 			Parent = row,
 		})
 		buy.Activated:Connect(function()
+			local coins = if state then state.coins else 0
+			if coins < info.price then
+				-- Not affordable: explain here; no empty request to the server.
+				Sfx.play("ui.boop")
+				showNotice(L.t("notice.NotEnoughCoinsFor", { price = info.price, coins = coins }))
+				return
+			end
 			callbacks.onBuy(id)
 		end)
 		local selectedStroke = Ui.stroke(row, Ui.Colors.accent, 3)
@@ -1047,8 +1093,12 @@ function Hud.create(callbacks: Callbacks)
 	local function renderShop()
 		local coins = if state then state.coins else 0
 		for id, button in shopBuyButtons do
-			local affordable = coins >= Catalog.IngredientInfo[id].price
+			local price = Catalog.IngredientInfo[id].price
+			local affordable = coins >= price
 			button.BackgroundColor3 = if affordable then Ui.Colors.good else Ui.Colors.slotEmpty
+			button.Text = if affordable
+				then L.t("shop.buy", { price = price })
+				else L.t("shop.missing", { missing = price - coins })
 		end
 	end
 
@@ -1110,16 +1160,7 @@ function Hud.create(callbacks: Callbacks)
 
 	local hud = {}
 
-	function hud.notice(text: string)
-		noticeLabel.Text = text
-		noticeLabel.Visible = true
-		local shownText = text
-		task.delay(2.5, function()
-			if noticeLabel.Text == shownText then
-				noticeLabel.Visible = false
-			end
-		end)
-	end
+	hud.notice = showNotice
 
 	function hud.tryMix()
 		if not state then

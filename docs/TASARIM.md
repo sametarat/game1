@@ -286,6 +286,13 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
 - Developer Product: "Ingredient Pack" (içeriği sabit ve önceden belli, şansa dayalı değil). Artık "Malzeme Paketi".
 - Ücretsiz oyuncu her tarifi keşfedebilir; para sadece hızlandırır.
 
+## Bildirimler (G12c)
+- Bildirimler kendi ScreenGui'sinde (`MixNotices`, DisplayOrder 20): HUD panelleri, butik ve karakter ekranı dahil her şeyin üstünde.
+- Panel açıkken üst kenarda, kapalıyken çantanın hemen üstünde. Koyu zemin ve kırmızı kenarla okunur; uzun mesajlar biraz daha uzun kalır (2,5–5 sn).
+- **Yetersiz coin:** "Yeterli coin yok: {fiyat} lazım, sende {coin} var. Haritadan ücretsiz malzeme topla!" Sunucu fiyatı bildirimle birlikte gönderir.
+- Parası yetmeyen malzemenin ve coin ürününün düğmesi gri ve "🔒 {fark} coin eksik" yazar. Tıklanınca aynı mesaj çıkar; sunucuya istek gitmez.
+- `ui.boop` sesi: 17208204604 (yumuşak; Studio'da denenmiş).
+
 ## Ölçüm (AnalyticsService)
 - **Onboarding hunisi** (sadece hiç karışım yapmamış yeni oyuncular):
   - Adımlar: Joined → FirstIngredient → ReachedCauldron → FirstMix → FirstDiscovery → SecondMix.

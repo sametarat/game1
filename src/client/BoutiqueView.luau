@@ -35,6 +35,7 @@ export type Deps = {
 	onEvent: (step: string, itemId: string?) -> (), -- boutique funnel (analytics only)
 	previewMix: (itemId: string) -> (), -- shows a Mix Effect burst at the cauldron (try on)
 	closeOtherPanels: () -> (),
+	notice: (text: string) -> (), -- the HUD's notice line (above every panel)
 }
 
 local BoutiqueView = {}
@@ -885,9 +886,20 @@ function BoutiqueView.create(deps: Deps)
 			end
 		elseif card.priceType == "coin" then
 			textOn(frame, 92, 22, L.t("boutique.coins", { price = card.price }), COIN_COLOR, 18)
-			local b = bottomButton(frame, L.t("boutique.buy"), COIN_COLOR, true)
+			local affordable = card.affordable == true
+			local b = bottomButton(
+				frame,
+				if affordable then L.t("boutique.buy") else L.t("shop.missing", { missing = card.price - s.coins }),
+				COIN_COLOR,
+				affordable
+			)
 			b.TextColor3 = Ui.Colors.panel
 			b.Activated:Connect(function()
+				if not affordable then
+					Sfx.play("ui.boop")
+					deps.notice(L.t("notice.NotEnoughCoinsFor", { price = card.price, coins = s.coins }))
+					return
+				end
 				Sfx.play("ui.click")
 				confirmId = item.id
 				confirmLabel.Text = L.t("boutique.confirmCoins", { item = L.item(item.id), price = item.price })

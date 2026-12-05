@@ -102,6 +102,9 @@ hud = Hud.create({
 			end,
 		})
 	end,
+	isOverlayOpen = function(): boolean
+		return boutique ~= nil and boutique.isOpen()
+	end,
 	onPanelOpened = function()
 		if boutique then
 			boutique.closeAll()
@@ -131,6 +134,9 @@ boutique = BoutiqueView.create({
 	end,
 	closeOtherPanels = function()
 		hud.closePanels()
+	end,
+	notice = function(text: string)
+		hud.notice(text)
 	end,
 })
 
@@ -438,7 +444,13 @@ remote(R.Notice).OnClientEvent:Connect(function(code: any, params: any)
 	if type(code) == "string" then
 		local itemId = if type(params) == "table" then params.itemId or params.set else nil
 		Sfx.play(if code == "Bought" or code == "AchievementUnlocked" then "ui.pop" else "ui.boop")
-		hud.notice(L.t("notice." .. code, { item = if type(itemId) == "string" then L.item(itemId) else "" }))
+		local price = if type(params) == "table" and type(params.price) == "number" then params.price else nil
+		local state = hud.getState()
+		if code == "NotEnoughCoins" and price and state then
+			hud.notice(L.t("notice.NotEnoughCoinsFor", { price = price, coins = state.coins }))
+		else
+			hud.notice(L.t("notice." .. code, { item = if type(itemId) == "string" then L.item(itemId) else "" }))
+		end
 	end
 end)
 

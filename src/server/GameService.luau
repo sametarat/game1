@@ -234,7 +234,8 @@ local function onBuy(player: Player, data: Data, ingredientId: any)
 		Analytics.shopBuy(player, ingredientId, Catalog.IngredientInfo[ingredientId].price)
 		Analytics.ingredientGained(player)
 	else
-		notify(player, err)
+		-- The price lets the client say how many coins are missing.
+		notify(player, err, { price = Catalog.IngredientInfo[ingredientId].price })
 	end
 	sendState(player, data)
 end
@@ -433,7 +434,8 @@ local function onBuyCosmetic(player: Player, data: Data, itemId: any)
 		Analytics.purchase(player, item.id, item.price)
 		notify(player, "Bought", { itemId = item.id })
 	else
-		notify(player, err)
+		local item = Products.get(itemId)
+		notify(player, err, if item then { price = item.price } else nil)
 	end
 	sendState(player, data)
 end
