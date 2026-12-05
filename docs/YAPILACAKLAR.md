@@ -486,6 +486,21 @@ Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikala
 - **Ses Dinleme paneli (sadece Studio'da; `RunService:IsStudio()`, yayında hiç yüklenmez):** Her anahtar bir satır; her aday için ▶ düğmesi ve "Seç" düğmesi. Altında "Seçimleri yazdır" düğmesi; çıktıya `anahtar = id` satırları basar. Kullanıcı bu satırları planlayıcıya yapıştıracak. Panel klavyede F8 ile açılsın.
 - Kontrol listesi: coin yetmediğinde çıkan uyarı `ui.boop` olsun; sert ya da tiz bir ses olmasın.
 
+**G16c ek (kullanıcı: "Mix PC'de item çıkınca gelen sesler yapay kalmış, cilalayalım"):** Tablodaki 22 anahtarın dışında, sonuç gösterisi zincirinde hâlâ stüdyo kaydı olmayan sesler var:
+- `mix.riser`: kullanıcı yüklemesi bir "magic sparkle". Aday: 1841313956 Reverse Cave Tinkler Whoosh (APM), 1840525370 Harp Glissando C (APM).
+- `crowd.wow`, `ingredient.Glitter`, `egg.fly`, `egg.land`, `jingle.discover`, `secret.hint`, `secret.found`: kaynakları belirsiz. Planlayıcı adayları `docs/SES.md`'ye ekleyecek; gelene kadar dokunma.
+
+Gösteri zincirini tek bir "sahne" gibi kur. Her ses bir öncekinin bittiği yerde başlasın, üst üste binmesin:
+1. Malzemeler kazana düşer: `mix.pipe` + `mix.bubble`.
+2. Geri sayım: `mix.tick`. Son tik **yükselen** gerilimle `mix.riser`'a bağlansın; riser'ın sonu patlama anına denk gelsin. Riser'ı geri sayım süresine göre kırp (PlaybackRegion).
+3. Patlama: `mix.explode`, kısık. Müzik ve ortam bu anda −10 dB'ye iner.
+4. Nadirlik sting'i: `rarity.*`. Patlamadan 150 ms sonra başlar.
+5. Ödül: `discovery.reward` ve coin. Sting bitince gelir.
+6. Seyirci: `crowd.wow`, sadece Rare ve Epic'te.
+7. Müzik 2 sn içinde yavaşça geri gelir.
+
+Zincirin zamanlaması saf modülde olsun ve testle doğrulansın (hangi ses kaçıncı ms'de başlıyor, hiçbir an 3'ten fazla ses üst üste binmiyor). Dinleme paneline "Gösteriyi çal: Common / Rare / Epic" düğmeleri ekle; kullanıcı zinciri baştan sona dinleyebilsin.
+
 ## G16d – Kullanıcının Studio ekran görüntülerindeki hatalar (2026-12-05, G16b'den önce)
 Kullanıcı oyunu Studio'da açtı, iki ekran görüntüsü gönderdi. Görülen hatalar:
 **Tanıtım turu (sinematik):**
