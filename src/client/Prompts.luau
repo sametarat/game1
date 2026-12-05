@@ -11,7 +11,7 @@ local L = require(script.Parent.L)
 
 export type Callbacks = {
 	onCollect: (spawnId: number) -> (),
-	onShopOpen: () -> (),
+	onShopOpen: (selectedIngredient: string?) -> (),
 	onShopClose: () -> (),
 }
 
@@ -62,9 +62,35 @@ function Prompts.start(callbacks: Callbacks)
 
 	local shop = world:WaitForChild("Shop") :: BasePart
 	local shopPrompt = makePrompt(shop, L.t("prompt.open"), L.t("prompt.shop"))
-	shopPrompt.Triggered:Connect(callbacks.onShopOpen)
+	shopPrompt.Triggered:Connect(function()
+		callbacks.onShopOpen(nil)
+	end)
 	-- Close the shop when the player walks away.
 	shopPrompt.PromptHidden:Connect(callbacks.onShopClose)
+
+	-- Display tables in front of the market: "Buy" opens the shop with that ingredient picked.
+	-- (Buying itself still goes through the shop panel and is validated by the server.)
+	local displays = world:WaitForChild("ShopDisplays", 30)
+	if displays then
+		local function watchDisplay(inst: Instance)
+			if not inst:IsA("BasePart") then
+				return
+			end
+			local id = inst:GetAttribute("DisplayIngredient")
+			if type(id) ~= "string" or not Catalog.isIngredient(id) then
+				return
+			end
+			local prompt = makePrompt(inst, L.t("prompt.buy"), L.ingredient(id))
+			prompt.MaxActivationDistance = 8
+			prompt.Triggered:Connect(function()
+				callbacks.onShopOpen(id)
+			end)
+		end
+		for _, inst in displays:GetDescendants() do
+			watchDisplay(inst)
+		end
+		displays.DescendantAdded:Connect(watchDisplay)
+	end
 end
 
 return Prompts

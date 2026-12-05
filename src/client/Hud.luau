@@ -429,6 +429,9 @@ function Hud.create(callbacks: Callbacks)
 		buy.Activated:Connect(function()
 			callbacks.onBuy(id)
 		end)
+		local selectedStroke = Ui.stroke(row, Ui.Colors.accent, 3)
+		selectedStroke.Name = "Selected"
+		selectedStroke.Enabled = false
 		shopBuyButtons[id] = buy
 	end
 
@@ -809,9 +812,23 @@ function Hud.create(callbacks: Callbacks)
 		end
 	end)
 
-	function hud.openShop()
+	-- Opens the shop; with an ingredient id, that row is highlighted and scrolled into view.
+	function hud.openShop(selectedIngredient: string?)
 		renderShop()
 		showPanel(shopPanel)
+		for id, button in shopBuyButtons do
+			local row = button.Parent :: Frame
+			local stroke = row:FindFirstChild("Selected") :: UIStroke?
+			if stroke then
+				stroke.Enabled = id == selectedIngredient
+			end
+			if id == selectedIngredient then
+				shopList.CanvasPosition = Vector2.new(
+					0,
+					math.max(0, row.AbsolutePosition.Y - shopList.AbsolutePosition.Y + shopList.CanvasPosition.Y - 10)
+				)
+			end
+		end
 	end
 
 	function hud.closeShop()

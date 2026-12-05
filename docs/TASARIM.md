@@ -36,7 +36,11 @@
 ## Dünya ve kazan
 - **Malzeme noktaları:** Sayı oyuncu sayısına göre ölçeklenir: oyuncu başına 2, en az 10, en fazla haritadaki yuva sayısı (23). Noktalar dört bölgeye sırayla dağıtılır ve her bölgede yalnızca o bölgenin malzemeleri doğar (bkz. Harita). Toplanan nokta 5 saniye sonra bölgesinden rastgele bir malzemeyle yenilenir.
 - **Kazan:** Pişirme durumu oyuncu başınadır. Aynı kazanı birden fazla oyuncu aynı anda kullanabilir, ama her oyuncunun aynı anda tek bir pişirmesi olabilir. Pişme 5 saniye sürer. En az bir oyuncu pişirirken kazan daha hızlı kaynar (bkz. Oyun Hissi).
-- **Dükkân:** Malzemeler coin ile alınır. Yeni oyuncu 20 coin ile başlar.
+- **Dükkân (Ingredient Market):** Malzemeler coin ile alınır. Yeni oyuncu 20 coin ile başlar.
+  - **Bina:** Oyuncak Pazarı'nda, kapısı meydana bakan küçük büyücü marketi: taş duvarlar, mor sivri çatı, çizgili tente, iki büyük vitrin, açık kapı ve kapı üstünde uzaktan okunan tabela.
+  - **Vitrin:** Kapının iki yanındaki tezgâhlarda her malzemenin modeli ve fiyat etiketi (ikon + coin) duruyor. Yaklaşınca "Buy" istemi çıkar ve dükkân paneli o malzeme seçili açılır. Satın alma yine panelden yapılır ve sunucuda doğrulanır.
+  - **Atmosfer ve satıcı:** fıçılar, çiçek saksıları, iki fener, sallanan küçük tabela ve içeride raflarla sıcak ışık (≤ 2). Tezgâhın arkasında büyücü şapkalı R15 satıcı ("Shopkeeper") arada el sallar. Ana etkileşim noktası tezgâhtır.
+  - **Model:** Bina yaklaşık 110 parça (10 vitrin modeli ve satıcı dahil). `ShopStall` Studio modeli gelirse binanın yerini alır; tezgâh, vitrin ve satıcı kalır.
 - **Etkileşim mesafesi:** İstemcide 12 stud. Sunucu gecikme payıyla 18 stud'a kadar kabul eder ve konumu her zaman kendi `HumanoidRootPart` kaydından okur.
 - **Sonuçlar:** Pet ve Gear'lar 10 slotluk malzeme envanterinden ayrı bir koleksiyonda adet olarak tutulur. Bir tanesi kuşanılabilir: Pet omzun yanında süzülür, Gear önde tutulur (karakter başına tek Part).
 

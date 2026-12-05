@@ -4,8 +4,11 @@
 -- ReplicatedStorage.Assets.Models[ID], it is placed at the same spot instead of the Parts.
 -- Part count is kept low for mobile (about 170 static parts).
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local Models = require(ReplicatedStorage.Shared.Models)
 
@@ -515,39 +518,345 @@ local function buildZonesAndPaths(root: Folder)
 	end
 end
 
-local function buildShop(root: Folder): Vector3
-	local x, z = MapLayout.getShop()
-	local facing = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.new(0, 0, 0))
-	-- The counter is always created: it is the "Shop" part the client prompt and the server
-	-- distance check use. A ShopStall model replaces the look.
-	local counter = part(root, {
-		Name = "Shop",
-		Size = Vector3.new(8, 3.5, 3),
-		CFrame = facing + Vector3.new(0, 1.75, 0),
-		Color = Color3.fromRGB(190, 140, 90),
-		Material = Enum.Material.WoodPlanks,
+-- Ingredient Market (G10d): a small wizard shop in the Toy Market with its door facing the plaza,
+-- display tables with every ingredient and a price tag left and right of the door, a counter
+-- with a shopkeeper inside. The counter is the "Shop" part the prompt and the server distance
+-- check use. A "ShopStall" Studio model replaces the building (counter and displays stay).
+-- About 110 parts including the ten display models and the shopkeeper rig.
+local SHOP_STONE = Color3.fromRGB(205, 190, 170)
+local SHOP_WOOD = Color3.fromRGB(150, 105, 75)
+local SHOP_ROOF = Color3.fromRGB(140, 85, 225)
+
+local function buildShopBuilding(root: Folder, base: CFrame)
+	local w, d = MapLayout.SHOP_SIZE[1], MapLayout.SHOP_SIZE[2]
+	local wallH = 8
+	local door = 5
+	local function wall(name: string, size: Vector3, offset: Vector3, color: Color3, material: Enum.Material)
+		part(root, {
+			Name = name,
+			Size = size,
+			CFrame = base * CFrame.new(offset),
+			Color = color,
+			Material = material,
+		})
+	end
+	wall("ShopFloor", Vector3.new(w, 0.4, d), Vector3.new(0, 0.2, 0), SHOP_WOOD, Enum.Material.WoodPlanks)
+	wall(
+		"ShopWallBack",
+		Vector3.new(w, wallH, 1),
+		Vector3.new(0, wallH / 2, d / 2 - 0.5),
+		SHOP_STONE,
+		Enum.Material.Slate
+	)
+	for _, side in { -1, 1 } do
+		wall(
+			"ShopWallSide",
+			Vector3.new(1, wallH, d),
+			Vector3.new(side * (w / 2 - 0.5), wallH / 2, 0),
+			SHOP_STONE,
+			Enum.Material.Slate
+		)
+		-- Front wall left/right of the door, each with a big shop window.
+		local sideWidth = (w - door) / 2
+		local cx = side * (door / 2 + sideWidth / 2)
+		wall(
+			"ShopWallFront",
+			Vector3.new(sideWidth, wallH, 1),
+			Vector3.new(cx, wallH / 2, -d / 2 + 0.5),
+			SHOP_STONE,
+			Enum.Material.Slate
+		)
+		part(root, {
+			Name = "ShopWindow",
+			Size = Vector3.new(sideWidth - 2, 3.5, 0.3),
+			CFrame = base * CFrame.new(cx, 4, -d / 2 - 0.05),
+			Color = Color3.fromRGB(170, 215, 240),
+			Material = Enum.Material.Glass,
+			Transparency = 0.35,
+		})
+		-- Interior shelves along the side walls.
+		wall(
+			"ShopShelf",
+			Vector3.new(1.4, 4, d - 4),
+			Vector3.new(side * (w / 2 - 1.7), 2, 1),
+			SHOP_WOOD,
+			Enum.Material.WoodPlanks
+		)
+		-- Barrels and flower pots outside, next to the windows.
+		local outside = base * CFrame.new(side * (w / 2 + 1.5), 0, -d / 2 + 1.5)
+		part(root, {
+			Name = "ShopBarrel",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(2.6, 2, 2),
+			CFrame = outside * CFrame.new(0, 1.3, 0) * UPRIGHT,
+			Color = Color3.fromRGB(135, 90, 60),
+			Material = Enum.Material.Wood,
+		})
+		part(root, {
+			Name = "FlowerPot",
+			Size = Vector3.new(1.4, 1.2, 1.4),
+			CFrame = outside * CFrame.new(0, 0.6, -2.6),
+			Color = Color3.fromRGB(190, 100, 70),
+		})
+		part(root, {
+			Name = "Flowers",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(1.6, 1.3, 1.6),
+			CFrame = outside * CFrame.new(0, 1.7, -2.6),
+			Color = if side < 0 then Color3.fromRGB(255, 120, 170) else Color3.fromRGB(255, 200, 80),
+			CanCollide = false,
+		})
+		local lanternSpot = base * CFrame.new(side * (door / 2 + 1), 0, -d / 2 - 1.2)
+		lantern(root, lanternSpot.X, lanternSpot.Z)
+	end
+	wall(
+		"ShopWallTop",
+		Vector3.new(door, wallH - 6, 1),
+		Vector3.new(0, 6 + (wallH - 6) / 2, -d / 2 + 0.5),
+		SHOP_STONE,
+		Enum.Material.Slate
+	)
+	-- Pointed roof: two slopes and a ridge.
+	for _, side in { -1, 1 } do
+		part(root, {
+			Name = "ShopRoof",
+			Size = Vector3.new(w / 2 + 1.6, 0.6, d + 2),
+			CFrame = base
+				* CFrame.new(side * (w / 4 + 0.2), wallH + 2.2, 0)
+				* CFrame.Angles(0, 0, side * -math.rad(25)),
+			Color = SHOP_ROOF,
+		})
+	end
+	part(root, {
+		Name = "ShopRoofRidge",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(d + 2.2, 0.8, 0.8),
+		CFrame = base * CFrame.new(0, wallH + 4.4, 0) * CFrame.Angles(0, math.rad(90), 0),
+		Color = Color3.fromRGB(255, 200, 60),
 	})
-	if Models.place("ShopStall", facing, 10, root, true) then
-		counter.Transparency = 1
-	else
-		for _, side in { -1, 1 } do
-			part(root, {
-				Name = "ShopPole",
-				Size = Vector3.new(0.5, 7, 0.5),
-				CFrame = facing * CFrame.new(3.8 * side, 3.5, 1.2),
-				Color = Color3.fromRGB(110, 70, 140),
-			})
-		end
-		for i = 0, 1 do
-			part(root, {
-				Name = "ShopAwning",
-				Size = Vector3.new(9, 0.4, 2),
-				CFrame = facing * CFrame.new(0, 7.2 - i * 0.5, 0.2 + i * 2) * CFrame.Angles(-0.25, 0, 0),
-				Color = if i == 0 then Color3.fromRGB(140, 85, 225) else Color3.fromRGB(225, 220, 230),
-			})
+	-- Striped awning over the front.
+	for i = 0, 5 do
+		part(root, {
+			Name = "ShopAwning",
+			Size = Vector3.new(w / 6, 0.3, 3),
+			CFrame = base
+				* CFrame.new(-w / 2 + w / 12 + i * w / 6, 6.6, -d / 2 - 1.3)
+				* CFrame.Angles(math.rad(20), 0, 0),
+			Color = if i % 2 == 0 then SHOP_ROOF else Color3.fromRGB(235, 230, 240),
+			CanCollide = false,
+		})
+	end
+	-- Big sign above the door, readable from the plaza (localized on each client).
+	local signBoard = part(root, {
+		Name = "ShopSign",
+		Size = Vector3.new(12, 2.4, 0.4),
+		CFrame = base * CFrame.new(0, wallH + 0.4, -d / 2 - 0.3) * CFrame.Angles(0, math.pi, 0),
+		Color = Color3.fromRGB(70, 50, 105),
+	})
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 30
+	gui.LightInfluence = 0
+	gui.Parent = signBoard
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(255, 220, 90)
+	label.Text = ""
+	label:SetAttribute("TextKey", "world.shop")
+	label.Parent = gui
+	-- Small hanging sign by the door that swings gently.
+	local hanger = part(root, {
+		Name = "ShopHangingSign",
+		Size = Vector3.new(2.4, 1.4, 0.2),
+		CFrame = base * CFrame.new(door / 2 + 2.5, 5.2, -d / 2 - 2),
+		Color = Color3.fromRGB(255, 200, 60),
+		CanCollide = false,
+	})
+	local hangerBase = hanger.CFrame
+	local swing = TweenService:Create(
+		hanger,
+		TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ CFrame = hangerBase * CFrame.Angles(math.rad(12), 0, 0) }
+	)
+	hanger.CFrame = hangerBase * CFrame.Angles(math.rad(-12), 0, 0)
+	swing:Play()
+	-- Warm light inside (G8: brightness <= 2).
+	local lamp = part(root, {
+		Name = "ShopLamp",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(1, 1, 1),
+		CFrame = base * CFrame.new(0, wallH - 1, 0),
+		Color = Color3.fromRGB(240, 190, 110),
+		Material = Enum.Material.Neon, -- small accent only
+		CanCollide = false,
+	})
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 200, 130)
+	light.Range = 16
+	light.Brightness = 1.5
+	light.Parent = lamp
+end
+
+-- Shopkeeper: a simple R15 rig in a wizard hat behind the counter, waving now and then.
+local function buildShopkeeper(root: Folder, cframe: CFrame)
+	local ok, rig = pcall(function()
+		local description = Instance.new("HumanoidDescription")
+		description.HeadColor = Color3.fromRGB(240, 200, 170)
+		description.TorsoColor = Color3.fromRGB(110, 70, 170)
+		description.LeftArmColor = Color3.fromRGB(110, 70, 170)
+		description.RightArmColor = Color3.fromRGB(110, 70, 170)
+		description.LeftLegColor = Color3.fromRGB(70, 50, 105)
+		description.RightLegColor = Color3.fromRGB(70, 50, 105)
+		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+	end)
+	if not ok or not rig then
+		warn("[MapBuilder] shopkeeper rig failed: " .. tostring(rig))
+		return
+	end
+	local model = rig :: Model
+	model.Name = "Shopkeeper"
+	model:PivotTo(cframe)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = d.Name == "HumanoidRootPart"
+			d.CanCollide = false
 		end
 	end
-	billboard(counter, "world.shop", UDim2.fromScale(8, 2.5), 6.5, 300)
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+	local head = model:FindFirstChild("Head") :: BasePart?
+	if head then
+		part(model, {
+			Name = "HatBrim",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.2, 2.4, 2.4),
+			CFrame = head.CFrame * CFrame.new(0, 0.65, 0) * UPRIGHT,
+			Color = SHOP_ROOF,
+			CanCollide = false,
+			Anchored = false,
+		})
+		part(model, {
+			Name = "HatTop",
+			Size = Vector3.new(1.2, 1.6, 1.2),
+			CFrame = head.CFrame * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, math.rad(45), math.rad(8)),
+			Color = SHOP_ROOF,
+			CanCollide = false,
+			Anchored = false,
+		})
+		for _, name in { "HatBrim", "HatTop" } do
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = head
+			weld.Part1 = model:FindFirstChild(name) :: BasePart
+			weld.Parent = head
+		end
+		billboard(head, "world.shopkeeper", UDim2.fromScale(6, 1.4), 3.2, 60)
+	end
+	model.Parent = root
+	-- Friendly wave every few seconds (Roblox's built-in R15 wave emote).
+	if humanoid then
+		task.spawn(function()
+			local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoid)
+			local animation = Instance.new("Animation")
+			animation.AnimationId = "rbxassetid://507770239"
+			local loaded, track = pcall(function()
+				return (animator :: Animator):LoadAnimation(animation)
+			end)
+			if not loaded then
+				return
+			end
+			while model.Parent do
+				track:Play()
+				task.wait(6)
+			end
+		end)
+	end
+end
+
+-- Display tables left and right of the door; every ingredient stands on one with a price tag.
+local function buildShopDisplays(root: Folder, facing: CFrame)
+	local displays = Instance.new("Folder")
+	displays.Name = "ShopDisplays"
+	displays.Parent = root
+	local perTable = math.ceil(#Catalog.Ingredients / #MapLayout.SHOP_DISPLAY_LOCAL)
+	for t, spot in MapLayout.SHOP_DISPLAY_LOCAL do
+		local x, z = MapLayout.toWorld(MapLayout.MARKET_ZONE, spot[1], spot[2])
+		local tableCFrame = CFrame.new(x, 0, z) * facing.Rotation
+		part(displays, {
+			Name = "DisplayTable",
+			Size = Vector3.new(4.5, 2.4, 4.5),
+			CFrame = tableCFrame * CFrame.new(0, 1.2, 0),
+			Color = SHOP_WOOD,
+			Material = Enum.Material.WoodPlanks,
+		})
+		for k = 1, perTable do
+			local id = Catalog.Ingredients[(t - 1) * perTable + k]
+			if not id then
+				break
+			end
+			-- Five spots on the table: four corners and the middle.
+			local spots = { { -1.3, -1.3 }, { 1.3, -1.3 }, { -1.3, 1.3 }, { 1.3, 1.3 }, { 0, 0 } }
+			local s = spots[k]
+			local item = Models.place(id, tableCFrame * CFrame.new(s[1], 2.4, s[2]), 1.4, displays, false)
+			if item then
+				item.Name = "Display_" .. id
+				-- Anchor part for the client "Buy" prompt and the price tag.
+				local anchor = part(item, {
+					Name = "DisplayAnchor",
+					Size = Vector3.new(1, 1, 1),
+					CFrame = tableCFrame * CFrame.new(s[1], 3.1, s[2]),
+					Transparency = 1,
+					CanCollide = false,
+					CanQuery = false,
+					CanTouch = false,
+				})
+				anchor:SetAttribute("DisplayIngredient", id)
+				local tag = Instance.new("BillboardGui")
+				tag.Name = "PriceTag"
+				tag.Size = UDim2.fromScale(2.4, 0.9)
+				tag.StudsOffset = Vector3.new(0, 1.3, 0)
+				tag.MaxDistance = 40
+				tag.LightInfluence = 0
+				tag.Parent = anchor
+				local text = Instance.new("TextLabel")
+				text.Size = UDim2.fromScale(1, 1)
+				text.BackgroundColor3 = Color3.fromRGB(34, 32, 52)
+				text.BackgroundTransparency = 0.2
+				text.Font = Enum.Font.FredokaOne
+				text.TextScaled = true
+				text.TextColor3 = Color3.fromRGB(255, 205, 60)
+				text.Text =
+					string.format("%s %d 🪙", Catalog.IngredientInfo[id].icon, Catalog.IngredientInfo[id].price)
+				text.Parent = tag
+			end
+		end
+	end
+end
+
+local function buildShop(root: Folder): Vector3
+	local x, z = MapLayout.getShop()
+	-- The door (local -Z) faces the plaza.
+	local facing = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.new(0, 0, 0))
+	local d = MapLayout.SHOP_SIZE[2]
+	-- The counter is always created: it is the "Shop" part the client prompt and the server
+	-- distance check use.
+	local counter = part(root, {
+		Name = "Shop",
+		Size = Vector3.new(8, 3.2, 2),
+		CFrame = facing * CFrame.new(0, 2, -d / 2 + 4.5),
+		Color = SHOP_WOOD,
+		Material = Enum.Material.WoodPlanks,
+	})
+	if not Models.place("ShopStall", facing, 22, root, true) then
+		buildShopBuilding(root, facing)
+	end
+	buildShopkeeper(root, facing * CFrame.new(0, 3, -d / 2 + 6.5) * CFrame.Angles(0, math.pi, 0))
+	buildShopDisplays(root, facing)
 	return counter.Position
 end
 

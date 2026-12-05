@@ -396,3 +396,24 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 3. Karıştır: çantadaki malzemelerin küçük modelleri kazana uçmalı.
 4. Bir sonucu giy: iki malzemenin birleşimi görünmeli (ör. AstroKitty: tepesinde küçük roket olan kedi).
 5. `ReplicatedStorage.Assets.Models` içine `Kitten` adlı bir model koy. Noktalarda o modeli yaklaşık 2,5 stud boyunda görmelisin. Çok büyük ya da küçük bir model de aynı boyuta gelmeli.
+
+## G10d – Dükkân gerçek bir market gibi (2026-12-05)
+
+**Yapılanlar** (ayrıntılar `docs/TASARIM.md` → Dünya ve kazan → Dükkân)
+- **Bina:** Oyuncak Pazarı'nda, kapısı meydana bakan büyücü marketi. Taş duvarlar, mor sivri çatı ve altın mahya, 6 şeritli tente, iki cam vitrin, açık kapı ve kapı üstünde yerelleştirilen "🧪 Ingredient Market" tabelası.
+- **Vitrin:**
+  - Kapının iki yanında tezgâh var. Her malzemenin modeli (G10c şekli ya da Studio modeli) üstünde duruyor; fiyat etiketinde ikon ve fiyat yazıyor.
+  - "Buy" istemi dükkân panelini o malzeme seçili ve vurgulu açıyor. Satın alma yine panelden yapılıyor ve sunucuda doğrulanıyor.
+- **Atmosfer:** Fıçılar, çiçek saksıları, kapıda iki fener, sallanan küçük tabela, içeride raflar ve sıcak ışık (Brightness 1,5).
+- **Satıcı:** Tezgâhın arkasında büyücü şapkalı R15 satıcı var; üstünde "Shopkeeper" yazıyor ve 6 sn'de bir el sallıyor (Roblox'un R15 Wave animasyonu).
+  - Ana etkileşim noktası hâlâ tezgâh ("Shop" parçası).
+- **Parça sayısı:** Yaklaşık 110 (vitrin modelleri ve satıcı dahil).
+- **Lint:** luau-lsp artık kurulu. İlk çalıştırmada çıkan hataların hepsi ayrı bir commit'te düzeltildi; `scripts/analyze.sh` hatasız geçiyor.
+- **Testler:** 101 test geçiyor.
+
+**Studio'da elle test**
+1. Meydandan güneye bak. Pembe zeminli bölgede mor çatılı market ve tabelası okunmalı.
+2. Kapının iki yanındaki tezgâhlarda 10 malzeme ve fiyat etiketleri olmalı. Bir malzemeye yaklaşınca "Buy" çıkmalı; dükkân paneli o malzeme sarı çerçeveyle seçili açılmalı.
+3. İçeri gir: tezgâhın arkasında şapkalı satıcı el sallamalı. Tezgâhta "Open" ile dükkân açılmalı, uzaklaşınca kapanmalı.
+4. Satıcı animasyonu oynamazsa (animasyon ID'si yüklenemezse) Output'ta hata olmamalı; satıcı sadece durmalı.
+5. View → Stats ile toplam parça sayısına bak; harita ve dükkânla birlikte yaklaşık 300 parça olmalı.
