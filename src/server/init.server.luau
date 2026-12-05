@@ -5,12 +5,14 @@ local AssetAudit = require(script.AssetAudit)
 local DataService = require(script.DataService)
 local GameService = require(script.GameService)
 local SecretService = require(script.SecretService)
+local SpawnAudit = require(script.SpawnAudit)
 local SpawnService = require(script.SpawnService)
 local World = require(script.World)
 
 -- Wrong asset ids in hand-placed or Studio models are cleared before anything is cloned.
 AssetAudit.run()
 World.start()
+SpawnAudit.run() -- only MixWorld.PlayerSpawn may spawn players
 SecretService.start(World.getRoot())
 SpawnService.start()
 GameService.start()

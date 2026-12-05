@@ -393,3 +393,11 @@ Her madde ayrı commit'te. Push yapılmadı.
   - Tüm malzemelerin, özel elementlerin ve 40 sonucun (çanta, panel ve uçuşta temel malzemenin ikonunu kullanıyorlar) ikonu var mı?
   - İkonlarda Emoji 13 ve sonrası bir karakter var mı? Varsa test kırmızı yanıyor.
 - **Not:** Slime'ın 🟢 ve İnci'nin 🦪 ikonları Emoji 12. 🟢 sorunsuz göründüğü için Emoji 12'yi destekli saydım. Studio'da 🦪 boş görünürse 🐚 yapılır.
+
+### 3. Şablondan kalan SpawnLocation
+- **Çözüm:** Yeni `Server.SpawnAudit`, sunucu açılışında harita kurulduktan hemen sonra çalışıyor.
+  - `Workspace.MixWorld.PlayerSpawn` dışındaki bütün SpawnLocation'ları `Enabled = false` yapıyor.
+  - Kapattığı her birini Output'a `[SpawnAudit] disabled stray SpawnLocation …` diye, sonunda da toplam sayıyı yazıyor.
+  - Sonradan eklenen SpawnLocation'lar da kapatılıyor.
+  - Bunlar `print` ile yazılıyor, uyarı (`warn`) değil.
+- **Testler:** İzin verilen yol, harita kurulduktan sonra çalışması, harita spawn'ının adı ve yeri.

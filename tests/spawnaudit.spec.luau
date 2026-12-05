@@ -1,0 +1,23 @@
+local fs = require("@lune/fs")
+local T = require("./TestLib")
+local SpawnAudit = require("../src/server/SpawnAudit")
+
+return T.describe("SpawnAudit", function()
+	T.it("only MixWorld.PlayerSpawn stays enabled", function()
+		T.expectTrue(SpawnAudit.isAllowed("Workspace.MixWorld.PlayerSpawn"))
+		T.expectTrue(not SpawnAudit.isAllowed("Workspace.SpawnLocation"))
+		T.expectTrue(not SpawnAudit.isAllowed("Workspace.MixWorld.Plaza.SpawnLocation"))
+		T.expectTrue(not SpawnAudit.isAllowed("Workspace.PlayerSpawn"))
+	end)
+
+	T.it("runs at server start, after the map is built", function()
+		local source = fs.readFile("src/server/init.server.luau")
+		local built = string.find(source, "World.start()", 1, true)
+		local audit = string.find(source, "SpawnAudit.run()", 1, true)
+		T.expectTrue(built ~= nil and audit ~= nil and audit > built)
+		-- The map's own spawn is named and parented as the audit expects.
+		local builder = fs.readFile("src/server/MapBuilder.luau")
+		T.expectTrue(string.find(builder, 'spawn.Name = "PlayerSpawn"', 1, true) ~= nil)
+		T.expectTrue(string.find(builder, 'root.Name = "MixWorld"', 1, true) ~= nil)
+	end)
+end)
