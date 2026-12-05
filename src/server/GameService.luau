@@ -15,6 +15,7 @@ local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local DailyGift = require(ReplicatedStorage.Shared.DailyGift)
 local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
+local KarDedeGift = require(ReplicatedStorage.Shared.KarDedeGift)
 local SnowService = require(script.Parent.SnowService)
 local TreeService = require(script.Parent.TreeService)
 
@@ -67,6 +68,11 @@ local NOTICE_CODES: { [string]: boolean } = {
 	SnowStashed = true, -- G18e: bag full, the Snowflake waits for room
 	NoSnowballs = true, -- G18e: take snow from a pile first
 	FriendBonus = true, -- G18g: played with a friend
+	GiftWorn = true, -- G18i: Kar Dede gifts
+	GiftLastCopy = true,
+	GiftLimit = true,
+	GiftThanks = true,
+	EpicSnow = true,
 }
 
 local remotes: { [string]: RemoteEvent } = {}
@@ -619,6 +625,58 @@ local function onThrowSnowball(player: Player, _data: Data, dx: any, dy: any, dz
 	remotes.SnowballThrown:FireAllClients({ from = player.UserId, origin = origin, point = point, target = targetId })
 end
 
+-- A gift for Kar Dede (G18i): only in winter, next to him. The show is for everyone; an Epic
+-- gives everyone here a Snowflake and goes up on the billboard; creatures hang on the tree.
+local function onGiveKarDede(player: Player, data: Data, source: any, value: any)
+	local giver = DailyGiftService.giverPosition()
+	local character = player.Character
+	local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not SnowService.isOn() or not giver or not rootPart then
+		return
+	end
+	local offset = rootPart.Position - giver
+	if Vector3.new(offset.X, 0, offset.Z).Magnitude > DailyGiftService.reach() + Config.RANGE_TOLERANCE then
+		notify(player, "TooFar")
+		return
+	end
+	local news = PlayerData.newNews()
+	local gift, err = PlayerData.giveToKarDede(data, news, source, value, DailyGift.dayOf(os.time()))
+	if not gift then
+		notify(player, err)
+		sendState(player, data)
+		return
+	end
+	print(("[KarDede] user %d gave %s (%s)"):format(player.UserId, gift.itemId, gift.tier))
+	settleProgress(player, data, news)
+	TreeService.contribute(player, gift.tree)
+	notifyUnlocked(player, PlayerData.unlockAchievements(data))
+	player:SetAttribute("Title", PlayerData.titleOf(data))
+	sendState(player, data)
+	notify(player, "GiftThanks", { snowflakes = gift.snowflakes, xp = gift.xp })
+	remotes.KarDedeShow:FireAllClients({ tier = gift.tier, itemId = gift.itemId, userId = player.UserId })
+	if gift.tier == "Common" or gift.tier == "Rare" or gift.tier == "Epic" then
+		local tier: KarDedeGift.Tier = gift.tier :: any
+		task.spawn(function()
+			TreeService.addOrnament(player.UserId, TextFilter.playerName(player), gift.itemId, tier)
+		end)
+	end
+	if gift.tier == "Epic" then
+		task.spawn(Billboard.addGift, player, gift.itemId)
+		for _, other in Players:GetPlayers() do
+			local otherData = DataService.getData(other)
+			if otherData then
+				for _ = 1, KarDedeGift.EPIC_SHARE do
+					PlayerData.collectSnowflake(otherData)
+				end
+				notifyUnlocked(other, PlayerData.unlockAchievements(otherData))
+				other:SetAttribute("Title", PlayerData.titleOf(otherData))
+				sendState(other, otherData)
+				notify(other, "EpicSnow")
+			end
+		end
+	end
+end
+
 local function onSetNoSnowballs(player: Player, data: Data, value: any)
 	PlayerData.setNoSnowballs(data, value)
 	sendState(player, data)
@@ -724,6 +782,7 @@ function GameService.start()
 	bind(Config.Remotes.CollectSnow, onCollectSnow)
 	bind(Config.Remotes.ThrowSnowball, onThrowSnowball)
 	bind(Config.Remotes.SetNoSnowballs, onSetNoSnowballs)
+	bind(Config.Remotes.GiveKarDede, onGiveKarDede)
 	Monetization.start({
 		onGranted = function(player: Player, key: string)
 			local data = DataService.getData(player)

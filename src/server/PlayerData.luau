@@ -16,6 +16,9 @@ local Inventory: typeof(require(game.ReplicatedStorage.Shared.Inventory)) = if s
 local SoundCatalog: typeof(require(game.ReplicatedStorage.Shared.SoundCatalog)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.SoundCatalog)
 	else (require :: any)("../shared/SoundCatalog")
+local KarDedeGift: typeof(require(game.ReplicatedStorage.Shared.KarDedeGift)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.KarDedeGift)
+	else (require :: any)("../shared/KarDedeGift")
 local FriendBonus: typeof(require(game.ReplicatedStorage.Shared.FriendBonus)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.FriendBonus)
 	else (require :: any)("../shared/FriendBonus")
@@ -113,6 +116,7 @@ export type Data = {
 	snowflakes: number, -- Snowflakes ever picked up (G18e; the winter reward path counts them)
 	noSnowballs: boolean, -- settings: snowballs pass through me (G18e)
 	friendBonusAt: number, -- os.time() of the last playing-with-a-friend bonus (G18g), 0 = never
+	karGifts: { day: number, count: number }, -- gifts given to Kar Dede today (G18i, Shared.KarDedeGift)
 	progress: Progress,
 }
 
@@ -154,6 +158,7 @@ function PlayerData.newTemplate(): Data
 		snowflakes = 0,
 		noSnowballs = false,
 		friendBonusAt = 0,
+		karGifts = KarDedeGift.newDaily(),
 		progress = PlayerData.newProgress(),
 	}
 end
@@ -336,6 +341,7 @@ function PlayerData.sanitize(data: Data)
 	data.snowflakes = if isCount(data.snowflakes) then math.floor(data.snowflakes) else 0
 	data.noSnowballs = data.noSnowballs == true
 	data.friendBonusAt = if isCount(data.friendBonusAt) then data.friendBonusAt else 0
+	data.karGifts = KarDedeGift.sanitize(data.karGifts)
 
 	-- A pending egg must still point at a real recipe that is not discovered yet.
 	local egg = data.pendingEgg
@@ -914,6 +920,82 @@ function PlayerData.collectSnowflake(data: Data): boolean
 	return false
 end
 
+export type KarGift = {
+	tier: string, -- Shared.KarDedeGift tier: ingredient, Gloop, Common, Rare, Epic
+	itemId: string,
+	snowflakes: number,
+	xp: number,
+	tree: number, -- community tree steps
+	left: number, -- gifts left today
+}
+
+-- Gives Kar Dede one thing (G18i). `source` "bag" gives the ingredient in bag slot `value`;
+-- "result" gives one spare copy of the creature/gear `value` (never the last one, never worn).
+-- Pays Snowflakes (bag or stash, counted for the reward path) and XP. Returns the gift or nil
+-- and a notice code.
+function PlayerData.giveToKarDede(
+	data: Data,
+	news: ProgressNews,
+	source: unknown,
+	value: unknown,
+	today: number
+): (KarGift?, string?)
+	local itemId: string
+	if source == "bag" then
+		if type(value) ~= "number" or value % 1 ~= 0 then
+			return nil, "InvalidSlot"
+		end
+		local id = data.inventory[value]
+		if id == nil or KarDedeGift.tierOf(id) ~= "ingredient" then
+			return nil, "InvalidSlot"
+		end
+		itemId = id
+	elseif source == "result" then
+		if not Catalog.isResult(value) then
+			return nil, "NotOwned"
+		end
+		itemId = value :: string
+		local worn = false
+		for _, w in data.wearing do
+			if w == itemId then
+				worn = true
+			end
+		end
+		local problem = KarDedeGift.resultProblem(data.collection[itemId] or 0, worn)
+		if problem then
+			return nil, problem
+		end
+	else
+		return nil, "InvalidSlot"
+	end
+	local tier = KarDedeGift.tierOf(itemId)
+	if not tier then
+		return nil, "InvalidSlot"
+	end
+	if not KarDedeGift.use(data.karGifts, today) then
+		return nil, "GiftLimit"
+	end
+	if source == "bag" then
+		table.remove(data.inventory, value :: number)
+	else
+		data.collection[itemId] -= 1
+	end
+	local reward = KarDedeGift.REWARDS[tier]
+	for _ = 1, reward.snowflakes do
+		PlayerData.collectSnowflake(data)
+	end
+	addXp(data, news, reward.xp)
+	return {
+		tier = tier,
+		itemId = itemId,
+		snowflakes = reward.snowflakes,
+		xp = reward.xp,
+		tree = reward.tree,
+		left = KarDedeGift.left(data.karGifts, today),
+	},
+		nil
+end
+
 -- Playing with a friend (G18g): records the bonus if it is due. The caller then gives the XP.
 function PlayerData.takeFriendBonus(data: Data, since: { [number]: number }, now: number): boolean
 	if not FriendBonus.isDue(since, data.friendBonusAt, now) then
@@ -1103,6 +1185,7 @@ function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 		daily = PlayerData.dailyState(data, os.time()),
 		snowflakes = data.snowflakes,
 		noSnowballs = data.noSnowballs,
+		karGiftsLeft = KarDedeGift.left(data.karGifts, DailyGift.dayOf(os.time())),
 	}
 end
 

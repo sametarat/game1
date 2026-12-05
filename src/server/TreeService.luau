@@ -6,11 +6,13 @@
 -- card and celebrate when Stage goes up. The star gives everyone here a small gift. Memory only:
 -- a new server starts bare.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Billboard = require(script.Parent.Billboard)
 local CommunityTree = require(ReplicatedStorage.Shared.CommunityTree)
+local KarDedeGift = require(ReplicatedStorage.Shared.KarDedeGift)
 local EventService = require(script.Parent.EventService)
 local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
 local WinterTree = require(script.Parent.WinterTree)
@@ -26,6 +28,8 @@ function TreeService.setGiftGiver(fn: (Player, number, number, string) -> ())
 end
 
 local state: CommunityTree.State? = nil
+local ornaments: { KarDedeGift.Ornament } = {} -- named ornaments from Kar Dede gifts (G18i)
+local ornamentSeq = 0
 local tree: WinterTree.Tree? = nil
 
 local function publish()
@@ -65,6 +69,20 @@ function TreeService.contribute(player: Player, amount: number)
 	end
 end
 
+-- Hangs a named ornament for a creature given to Kar Dede (G18i). `name` is already filtered
+-- (TextFilter.playerName). Clients draw them from the tree's "Ornaments" attribute.
+function TreeService.addOrnament(userId: number, name: string, itemId: string, tier: KarDedeGift.Tier)
+	if not tree then
+		return
+	end
+	ornamentSeq += 1
+	KarDedeGift.addOrnament(
+		ornaments,
+		{ seq = ornamentSeq, userId = userId, name = name, itemId = itemId, tier = tier }
+	)
+	tree.model:SetAttribute("Ornaments", HttpService:JSONEncode(ornaments))
+end
+
 function TreeService.isOn(): boolean
 	return state ~= nil
 end
@@ -85,6 +103,7 @@ function TreeService.start(root: Instance)
 			-- The model went with the event folder.
 			tree = nil
 			state = nil
+			table.clear(ornaments)
 		end
 	end)
 end

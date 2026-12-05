@@ -661,6 +661,26 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
       - Ayarlar → "Bana kartopu atılmasın" (`data.noSnowballs`, kayıtlı): top içinden geçip arkaya düşer.
       - Atma düğmesi `UiLayout.hud` içindeki `snowball` (64 px, çantanın üstünde, zıplama düğmesinin solunda) ve sadece kartopu varken görünür.
   - **Ödül yolu:** ücretsiz; en iyi ödüller de ücretsiz. Robux ile Kış Seti satılır: sadece etkinlik boyunca, fiyatı açık, şans yok.
+  - **Kar Dede'ye hediye (G18i):** `Shared.KarDedeGift` saf ve testli. Sunucuda `GameService.onGiveKarDede`, istemcide `Client.KarDedeGiftView`.
+    - **Nasıl:** Kışta Kar Dede'nin yanına gelince çantanın üstünde "Verebileceklerin" şeridi açılıyor (KarDedeHediye.png).
+      - Kartlar: çantadaki malzemeler (Kar Tanesi hariç) ve koleksiyondaki yaratık/eşyalar, önce nadirler.
+      - Karta bir dokunuş seçiyor, ikinci dokunuş veriyor. Yanlışlıkla hediye olmuyor.
+      - Son kopya ve giyili eşya soluk görünüyor ve nedeni yazıyor ("Son kopyan", "Giyiyorsun").
+      - "?" düğmesi "Ne olur?" notunu açıyor.
+    - **Ödül:** malzeme 1❄️ +5 XP, Gloop 1❄️ +10 XP, Common 2❄️ +15 XP, Rare 3❄️ +30 XP, Epic 5❄️ +60 XP. Kar taneleri çantaya ya da zula'ya gidiyor ve ödül yoluna sayılıyor.
+      - Ağaca da aynı sayıda adım ekleniyor (malzeme 1 … Epic 5).
+      - Günde 15 hediye (UTC günü, kayıtta `data.karGifts`). Sınır dolunca "Yarın yine gel!".
+    - **Şov (herkes görür):** Her hediye önce verenden Kar Dede'ye uçuyor ve konuşma balonu çıkıyor.
+      - Malzeme: "Hmm! 😋" ve küçük parıltı.
+      - Common: kalpler ve pembe yanaklar, yaratık ağaca uçuyor.
+      - Rare: "Yaşasın!", şapka havaya uçup dönüyor, ağacın ışıkları dalgalanıyor.
+      - Epic: yaratık meydanın üstüne fırlıyor, havai fişek ve kar yağmuru. Sunucudaki herkes +1 ❄️ alıyor. Billboard'da "Ayşe, Kar Dede'ye Frost Dragon verdi!" (süzgeçten geçmiş ad).
+      - Gloop: hapşırık, etrafa kar ve burun-havuç düşüp geri takılıyor.
+    - **İsimli süsler:** Common, Rare ve Epic yaratıklar ağaçta süs oluyor (Common alt katlarda 1,3, Rare ortada 1,9, Epic tepede 3 stud).
+      - En fazla 40; fazlası en eskinin yerine geçiyor.
+      - Sunucu listeyi ağacın `Ornaments` niteliğinde tutuyor. Adlar `TextFilter.playerName` ile süzülüyor. İstemci süsleri çiziyor, ad 40 stud'dan yakında okunuyor.
+      - Sunucu kapanınca liste gidiyor.
+    - **Kurallar:** Sunucu şunları kontrol ediyor: kış açık mı, Kar Dede'ye mesafe, sahiplik ve kopya sayısı, giyili mi, günlük sınır, hız sınırı (2 kapasite, 0,5/sn).
   - **Kış ödül yolu (G18f):** `Products.WINTER_PATH`. Toplanan kar taneleri `data.snowflakes` içinde sayılır, kalıcıdır.
     - 10 → Kar İzi (`SnowTrail`), 25 → Kar Şapkası (`SnowHat`, yeni "beanie" şapka), 50 → "Kış Büyücüsü" unvanı, 100 → Kış Pelerini (`WinterCape`).
     - Eşyalar başarım ödülü olarak açılıyor (`Snow10/25/100`). Robux ile satılmazlar, butikte ilerlemeleriyle görünürler.

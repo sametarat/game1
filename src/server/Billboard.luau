@@ -70,6 +70,12 @@ function Billboard.addUnlock(player: Player, zone: string)
 	publish()
 end
 
+-- An Epic creature given to Kar Dede (G18i): "Ayşe gave Kar Dede a Frost Dragon!". Yields.
+function Billboard.addGift(player: Player, resultId: string)
+	DiscoveryFeed.add(feed, "gift", player.UserId, TextFilter.playerName(player), resultId, "Epic")
+	publish()
+end
+
 -- The community tree reached a stage (G18c): a whole-server moment, no player name.
 function Billboard.addTree(stage: string)
 	DiscoveryFeed.add(feed, "tree", 0, "", nil, "Epic", nil, stage)

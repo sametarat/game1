@@ -26,6 +26,7 @@ export type ClientState = {
 	progress: Progress, -- G16 (PlayerData.progressState)
 	snowflakes: number, -- Snowflakes ever picked up (G18e)
 	noSnowballs: boolean, -- settings: snowballs pass through me (G18e)
+	karGiftsLeft: number, -- gifts Kar Dede still takes from you today (G18i)
 	daily: { day: number, ready: boolean, wait: number }, -- daily gift (G18d): next row day, ready today, seconds to the next UTC day
 }
 

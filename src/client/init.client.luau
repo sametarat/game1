@@ -39,6 +39,7 @@ local SkyController = require(script.SkyController)
 local DailyGiftView = require(script.DailyGiftView)
 local SnowView = require(script.SnowView)
 local InviteView = require(script.InviteView)
+local KarDedeGiftView = require(script.KarDedeGiftView)
 local EventsClient = require(script.EventsClient)
 local Products = require(ReplicatedStorage.Shared.Products)
 local TreeView = require(script.TreeView)
@@ -82,6 +83,7 @@ local function setReduceEffects(on: boolean)
 	CosmeticLod.setReduceEffects(on)
 	WinterView.setReduceEffects(on)
 	SnowView.setReduceEffects(on)
+	KarDedeGiftView.setReduceEffects(on)
 end
 
 local hud
@@ -444,6 +446,7 @@ end
 local lastCoins: number? = nil
 local volumesApplied = false
 local treeView: TreeView.View? = nil -- set below, once the world is ready (G18f path)
+local karGift: KarDedeGiftView.View? = nil -- set below (G18i)
 remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	if type(state) ~= "table" or type(state.inventory) ~= "table" then
 		return
@@ -501,6 +504,10 @@ remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
 	hud.setState(state)
 	boutique.setState(state)
 	dailyGift.setState(if type(state.daily) == "table" then state.daily else nil)
+	local kg = karGift
+	if kg then
+		kg.setState(state)
+	end
 	local tv = treeView
 	if tv then
 		tv.setSnowflakes(if type(state.snowflakes) == "number" then state.snowflakes else 0)
@@ -648,6 +655,16 @@ treeView = TreeView.start({ -- the tree card, its celebrations and the reward pa
 		return hud.isPanelOpen() or (boutique ~= nil and boutique.isOpen())
 	end,
 })
+karGift = KarDedeGiftView.create({ -- gifts for Kar Dede and their show (G18i)
+	world = world,
+	give = function(source: string, value: any)
+		remote(R.GiveKarDede):FireServer(source, value)
+	end,
+	isPanelOpen = function(): boolean
+		return hud.isPanelOpen() or (boutique ~= nil and boutique.isOpen()) or dailyGift.isOpen()
+	end,
+})
+remote(R.KarDedeShow).OnClientEvent:Connect((karGift :: KarDedeGiftView.View).show)
 InviteView.start(function(): boolean -- invite friends (G18g), only where allowed
 	return hud.isPanelOpen() or (boutique ~= nil and boutique.isOpen())
 end)
