@@ -677,6 +677,20 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
     - Yumurtası herhangi bir açık bölgeye düşebiliyor (iki malzemenin de bölgesi yok).
     - Görseli kendi şekli (`Shapes.Specials.SnowBuddy`): 3 kar topu, havuç burun, kömür gözler ve düğmeler.
     - Sunucuda ilk bulan, normal keşif akışıyla billboard'a büyük çıkıyor.
+  - **Geyikler ve uçan kızak (G18k):** `Shared.Sleigh` saf ve testli (rota, döngü, binme kuralı, parça tarifleri). Sunucuda `Server.SleighService`, istemcide `Client.SleighView`.
+    - **Geyikler:** Ağacın meydana bakan yanında 3 tıknaz geyik (21,−30), (16,−19), (34,−37). Renkli atkılar, büyük yuvarlak gözler, kahverengi burun (kırmızı burun yok). Geyik başına 23 parça.
+      - İstemcide CFrame/Weld tween'iyle canlanıyorlar, fizik yok: kafa sallama, kulak oynatma, ara sıra zıplama. 18 stud yakındaki oyuncuya dönüp bakıyorlar.
+      - Sen 80 stud'dan uzaktayken animasyon durur. Dokununca sevinç zıplaması + `kis.bellShake`.
+    - **Kızak:** Kırmızı-altın kızak, küçük kardan adam sürücü, önde iki sade geyik. 27 parça, 4 koltuk.
+      - **Kızak Durağı** meydanın dışında, Slime Lab ile Oyuncak Pazarı arasındaki çimende (−32, 24). Meydandan bakan tabela: "🛷 Kızak Durağı", gerçek kalkış ve sonraki kızak süresi.
+      - Sabit döngü: 70 sn ada üstünde tur (boş), 20 sn durakta bekleme, 40 sn manzaralı tur (4 bölgenin üstünden, kilitliler dahil), sonra durağa dönüş.
+      - Sunucu kızağı AlignPosition/AlignOrientation ile uçuruyor; ağ sahibi sunucu, oyuncular koltuğa kaynaklanıyor. Arkada kar parıltısı izi (Trail, LightEmission 0,4).
+      - Telefonda 150 stud'dan uzakta küçük parçalar gizleniyor.
+    - **Binme:** Bekleme sırasında "Kızağa bin" (en fazla 4, 14 stud). Tur sırasında binilemez.
+      - "🛷 İn" düğmesi (`sleighLeave` rect) her an çalışıyor. Havadayken inen ya da atlayan durağın yanına konuyor.
+      - Tur bitince herkes (AFK olanlar dahil) durakta indiriliyor. Hız sınırı: BoardSleigh/LeaveSleigh 2 jeton, 0,5/sn.
+    - Rota testleri: meydanın, bölgelerin (≥ 20 stud), ağacın ve Kar Dede'nin üstünden alçaktan geçmiyor. Sinematik kamera ve billboard görüş çizgilerine 10–12 stud'dan fazla yaklaşmıyor. Hiç zemin altına inmiyor.
+    - **Kar Dede çıngırağı:** 12–20 sn'de bir `kis.jingle`, Kar Dede'nin üstünde 3B (rollOff 15–90). Kendi mix gösterin sırasında çalmıyor. `kis.motif` yok (G18l'de siliniyor).
   - **Kardan Kanka büyür (G18j):** `Shared.SnowBuddy` saf ve testli. Kayıtta `data.buddyPoints` tutuluyor, kalıcı.
     - Kanka seni takip ederken (Follower yuvası) ve kartopun varken atma düğmesinin solunda "⛄ Ver" düğmesi çıkıyor.
     - Her kartopu topun boyuna göre puan veriyor: küçük 1, orta 2, dev 4.

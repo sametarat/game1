@@ -246,6 +246,8 @@ function UiLayout.hud(w: number, h: number, bagSlots: number): { [string]: Rect 
 	put("snowball", jump.x - ball - 8, by - ball - 8, ball, ball, true)
 	-- Give the snowball to your Snow Buddy (G18j, only while it follows you): left of it.
 	put("buddyFeed", jump.x - 2 * ball - 16, by - ball - 8, ball, ball, true)
+	-- Get off the flying sleigh (G18k, only while riding): left of those.
+	put("sleighLeave", jump.x - 3 * ball - 24, by - ball - 8, ball, ball, true)
 	for i = 1, cols do
 		put("slot" .. i, bx + H.bagPad + (i - 1) * (H.slot + H.slotGap), by + H.bagPad, H.slot, H.slot, true)
 	end
@@ -292,6 +294,7 @@ function UiLayout.problems(w: number, h: number, scale: number, rects: { [string
 		"eventCard2",
 		"snowball",
 		"buddyFeed",
+		"sleighLeave",
 		"invite",
 	}
 	for i, a in top do

@@ -18,6 +18,7 @@ local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
 local KarDedeGift = require(ReplicatedStorage.Shared.KarDedeGift)
 local KarDedeGrowth = require(ReplicatedStorage.Shared.KarDedeGrowth)
 local SnowService = require(script.Parent.SnowService)
+local SleighService = require(script.Parent.SleighService)
 local KarDedeGrowthService = require(script.Parent.KarDedeGrowthService)
 local TreeService = require(script.Parent.TreeService)
 
@@ -85,6 +86,9 @@ local NOTICE_CODES: { [string]: boolean } = {
 	KarDedeGift5 = true,
 	KarDedeGift5Coins = true,
 	KarDedeHelper = true,
+	SleighRiding = true, -- G18k: the flying sleigh
+	SleighNotHere = true,
+	SleighFull = true,
 }
 
 local remotes: { [string]: RemoteEvent } = {}
@@ -626,6 +630,18 @@ local function onGiveSnowballKarDede(player: Player, _data: Data)
 end
 
 -- A snowball for the Snow Buddy that follows you (G18j): bigger rolled balls count more.
+-- The flying sleigh (G18k): get on at the stop, get off any time.
+local function onBoardSleigh(player: Player, _data: Data)
+	local problem = SleighService.board(player)
+	if problem then
+		notify(player, problem)
+	end
+end
+
+local function onLeaveSleigh(player: Player, _data: Data)
+	SleighService.leave(player)
+end
+
 local function onFeedBuddy(player: Player, data: Data)
 	if not PlayerData.canFeedBuddy(data) then
 		notify(player, "BuddyNotOut")
@@ -919,6 +935,8 @@ function GameService.start()
 	bind(Config.Remotes.GiveKarDede, onGiveKarDede)
 	bind(Config.Remotes.CollectWinterSecret, onCollectWinterSecret)
 	bind(Config.Remotes.FeedBuddy, onFeedBuddy)
+	bind(Config.Remotes.BoardSleigh, onBoardSleigh)
+	bind(Config.Remotes.LeaveSleigh, onLeaveSleigh)
 	bind(Config.Remotes.GiveSnowballKarDede, onGiveSnowballKarDede)
 	Monetization.start({
 		onGranted = function(player: Player, key: string)

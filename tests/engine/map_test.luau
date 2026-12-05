@@ -14,6 +14,8 @@ local MapBuilder = require(ServerScriptService.Server.MapBuilder)
 local CommunityTree = require(ReplicatedStorage.Shared.CommunityTree)
 local KarDede = require(ServerScriptService.Server.KarDede)
 local SnowService = require(ServerScriptService.Server.SnowService)
+local Sleigh = require(ReplicatedStorage.Shared.Sleigh)
+local SleighService = require(ServerScriptService.Server.SleighService)
 local WinterDecor = require(ServerScriptService.Server.WinterDecor)
 local WinterLook = require(ReplicatedStorage.Shared.WinterLook)
 local WinterTree = require(ServerScriptService.Server.WinterTree)
@@ -46,6 +48,10 @@ SnowService.buildPiles(root, winterFolder) -- (G18e) snow piles in every zone
 SnowService.buildSecrets(root, winterFolder) -- (G18j) hidden Carrots and Coal
 local winterSecrets = winterFolder:FindFirstChild("WinterSecrets") :: Folder
 local snowPiles = winterFolder:FindFirstChild("SnowPiles") :: Folder
+-- (G18k) reindeer by the tree, the Sleigh Stop and the sleigh parked at it (anchored here).
+local reindeer = SleighService.buildReindeer(root, winterFolder)
+local sleighStop = SleighService.buildStop(root, winterFolder)
+local sleigh = SleighService.buildSleigh(winterFolder, SleighService.stopGround(root), true)
 task.wait(1) -- let the navigation mesh catch up with the new geometry
 
 local floorY = MapLayout.ZONE_FLOOR_TOP
@@ -135,6 +141,12 @@ do
 			ground = true,
 		})
 	end
+	-- The Sleigh Stop (G18k): where riders get on and are put down again.
+	table.insert(targets, {
+		name = "Kızak Durağı (iniş noktası)",
+		pos = Vector3.new(Sleigh.EXIT[1], SleighService.stopGround(root) + 3, Sleigh.EXIT[2]),
+		ground = true,
+	})
 	local c = built.computer.Position
 	table.insert(
 		targets,
@@ -273,6 +285,9 @@ do
 			and not d:IsDescendantOf(karDede)
 			and not d:IsDescendantOf(snowPiles)
 			and not d:IsDescendantOf(winterSecrets)
+			and not d:IsDescendantOf(reindeer)
+			and not d:IsDescendantOf(sleighStop)
+			and not d:IsDescendantOf(sleigh)
 		then
 			winterParts += 1
 		end
@@ -336,6 +351,49 @@ do
 		end
 	end
 	check("Kış: Kar Dede parça bütçesi ≤ 20", karParts <= 20, karParts .. " parça")
+	-- (G18k) Reindeer: at most 25 parts each, standing on the ground; the sleigh at most 30.
+	local deerProblems, deerCount = {}, 0
+	for _, m in reindeer:GetChildren() do
+		deerCount += 1
+		local parts, lowest = 0, math.huge
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				parts += 1
+				lowest = math.min(lowest, d.Position.Y - d.Size.Y / 2)
+			end
+		end
+		local body = (m :: Model).PrimaryPart :: BasePart
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { winterFolder }
+		local hit = workspace:Raycast(body.Position + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), params)
+		local ground = if hit then hit.Position.Y else -999
+		if parts > 25 or math.abs(lowest - ground) > 0.6 then
+			table.insert(
+				deerProblems,
+				string.format("%s: %d parça, %.1f", tostring(m:GetAttribute("Reindeer")), parts, lowest - ground)
+			)
+		end
+	end
+	check(
+		"Kış: 3 geyik yerde, geyik başına ≤ 25 parça",
+		deerCount == #Sleigh.REINDEER and #deerProblems == 0,
+		deerCount .. " geyik " .. table.concat(deerProblems, ", ")
+	)
+	local sleighParts, seats = 0, 0
+	for _, d in sleigh:GetDescendants() do
+		if d:IsA("BasePart") then
+			sleighParts += 1
+		end
+		if d:IsA("Seat") then
+			seats += 1
+		end
+	end
+	check(
+		"Kış: kızak ≤ 30 parça, " .. Sleigh.SEATS .. " koltuk",
+		sleighParts <= 30 and seats == Sleigh.SEATS,
+		sleighParts .. " parça, " .. seats .. " koltuk"
+	)
 end
 -- Every winter Beam ends where it belongs: light strings on an awning edge, the tree's lights
 -- and garland around the tree (an attachment placed before its parent lands far away).

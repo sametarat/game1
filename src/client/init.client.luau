@@ -38,6 +38,7 @@ local Ui = require(script.Ui)
 local SkyController = require(script.SkyController)
 local DailyGiftView = require(script.DailyGiftView)
 local SnowView = require(script.SnowView)
+local SleighView = require(script.SleighView)
 local InviteView = require(script.InviteView)
 local KarDedeGiftView = require(script.KarDedeGiftView)
 local EventsClient = require(script.EventsClient)
@@ -83,6 +84,7 @@ local function setReduceEffects(on: boolean)
 	CosmeticLod.setReduceEffects(on)
 	WinterView.setReduceEffects(on)
 	SnowView.setReduceEffects(on)
+	SleighView.setReduceEffects(on)
 	KarDedeGiftView.setReduceEffects(on)
 end
 
@@ -231,6 +233,7 @@ remote(R.DailyGift).OnClientEvent:Connect(dailyGift.showClaim)
 ------------------------------------------------------------------ the mixing show
 local showId = 0
 local lastMix: { a: string, b: string }? = nil
+local brewingUntil = 0 -- your own mix show: Kar Dede's jingle waits (G18k)
 
 remote(R.BrewStarted).OnClientEvent:Connect(function(info: any)
 	if type(info) ~= "table" or not Catalog.isIngredient(info.a) or not Catalog.isIngredient(info.b) then
@@ -238,6 +241,7 @@ remote(R.BrewStarted).OnClientEvent:Connect(function(info: any)
 	end
 	local seconds = if type(info.seconds) == "number" then info.seconds else Config.BREW_SECONDS
 	Sfx.duckFor(seconds + 1) -- ambience softens for the whole mixing show
+	brewingUntil = os.clock() + seconds + 3
 	hud.beginShow() -- the mix panel stays shut until the show is over
 	showId += 1
 	local myShow = showId
@@ -694,6 +698,18 @@ local snow = SnowView.start({ -- snow piles and snowballs (G18e)
 	end,
 })
 remote(R.SnowCollected).OnClientEvent:Connect(snow.scatter)
+SleighView.start({ -- reindeer, the flying sleigh and Kar Dede's jingle (G18k)
+	world = world,
+	board = function()
+		remote(R.BoardSleigh):FireServer()
+	end,
+	leave = function()
+		remote(R.LeaveSleigh):FireServer()
+	end,
+	isBusy = function()
+		return os.clock() < brewingUntil
+	end,
+})
 remote(R.WinterSecretTaken).OnClientEvent:Connect(snow.secretTaken)
 remote(R.SnowballThrown).OnClientEvent:Connect(snow.drawThrow)
 EggHunt.start(world, function()

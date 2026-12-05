@@ -22,6 +22,7 @@ export type PlayOptions = {
 	volume: number?, -- multiplies the base volume
 	at: (BasePart | Vector3)?, -- 3D position for spatial sounds
 	otherDistance: number?, -- caused by another player's equipment this far away (20 studs, half volume)
+	rollOff: { number }?, -- spatial: {min, max} distance (default 10-120)
 }
 
 local groups: { [string]: SoundGroup } = {}
@@ -199,8 +200,9 @@ function Sfx.play(key: string, options: PlayOptions?)
 			holder = at
 		end
 		sound.RollOffMode = Enum.RollOffMode.InverseTapered
-		sound.RollOffMinDistance = 10
-		sound.RollOffMaxDistance = 120
+		local roll = opts.rollOff or { 10, 120 }
+		sound.RollOffMinDistance = roll[1]
+		sound.RollOffMaxDistance = roll[2]
 	end
 	sound.Parent = holder or SoundService
 	sound:Play()
