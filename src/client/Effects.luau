@@ -15,7 +15,9 @@ local Effects = {}
 
 local SPARKLE_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
 local SMOKE_TEXTURE = "rbxasset://textures/particles/smoke_main.dds"
-local LIQUID_GREEN = Color3.fromRGB(90, 255, 110)
+local LIQUID_GREEN = Color3.fromRGB(80, 210, 100)
+-- Brightness rules (docs/GORSEL.md, G8): PointLight <= 2, particle LightEmission <= 0.5.
+local MAX_LIGHT = 2
 
 local body: BasePart
 local liquid: BasePart
@@ -52,7 +54,7 @@ end
 local function setIntensity(active: boolean)
 	bubbles.Rate = if active then 40 else 8
 	steam.Rate = if active then 12 else 3
-	light.Brightness = if active then 4 else 2
+	light.Brightness = if active then MAX_LIGHT else 1.2
 end
 
 -- Adds light and particles to the server-built cauldron.
@@ -64,8 +66,8 @@ function Effects.setupCauldron(cauldronBody: BasePart, cauldronLiquid: BasePart)
 
 	light = Instance.new("PointLight")
 	light.Color = LIQUID_GREEN
-	light.Range = 30
-	light.Brightness = 2
+	light.Range = 22
+	light.Brightness = 1.2
 	light.Shadows = false
 	light.Parent = liquid
 
@@ -87,7 +89,7 @@ function Effects.setupCauldron(cauldronBody: BasePart, cauldronLiquid: BasePart)
 	bubbles.SpreadAngle = Vector2.new(25, 25)
 	bubbles.Shape = Enum.ParticleEmitterShape.Disc
 	bubbles.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-	bubbles.LightEmission = 0.7
+	bubbles.LightEmission = 0.3
 	bubbles.EmissionDirection = Enum.NormalId.Top
 	bubbles.Parent = top
 
@@ -117,18 +119,19 @@ function Effects.setupCauldron(cauldronBody: BasePart, cauldronLiquid: BasePart)
 	confetti.SpreadAngle = Vector2.new(70, 70)
 	confetti.Acceleration = Vector3.new(0, -30, 0)
 	confetti.RotSpeed = NumberRange.new(-200, 200)
-	confetti.LightEmission = 0.5
+	confetti.LightEmission = 0.2
 	confetti.EmissionDirection = Enum.NormalId.Top
 	confetti.Rate = 0
 	confetti.Parent = top
 
 	flash = Instance.new("ParticleEmitter")
 	flash.Texture = SPARKLE_TEXTURE
-	flash.Color = ColorSequence.new(Color3.new(1, 1, 0.85))
-	flash.Size = NumberSequence.new(6, 0)
+	flash.Color = ColorSequence.new(Color3.fromRGB(255, 225, 150))
+	flash.Transparency = NumberSequence.new(0.3, 1)
+	flash.Size = NumberSequence.new(4, 0)
 	flash.Lifetime = NumberRange.new(0.4, 0.6)
 	flash.Speed = NumberRange.new(0, 2)
-	flash.LightEmission = 1
+	flash.LightEmission = 0.4
 	flash.Rate = 0
 	flash.Parent = top
 
@@ -153,7 +156,7 @@ function Effects.flyIngredient(ingredientId: string, delaySeconds: number)
 		orb.Shape = Enum.PartType.Ball
 		orb.Size = Vector3.new(1.4, 1.4, 1.4)
 		orb.Color = rgb(info.color)
-		orb.Material = Enum.Material.Neon
+		orb.Material = Enum.Material.SmoothPlastic
 		orb.Anchored = true
 		orb.CanCollide = false
 		orb.CanQuery = false
@@ -235,10 +238,10 @@ function Effects.reveal(resultId: string)
 	light.Color = LIQUID_GREEN
 	setIntensity(body:GetAttribute("Active") == true)
 
-	confetti:Emit(80)
-	flash:Emit(4)
-	light.Brightness = 10
-	tween(light, 1, { Brightness = 2 })
+	confetti:Emit(45)
+	flash:Emit(2)
+	light.Brightness = MAX_LIGHT
+	tween(light, 1, { Brightness = 1.2 })
 
 	local info = Catalog.Results[resultId]
 	if not info then

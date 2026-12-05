@@ -276,3 +276,17 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 2. Paket içeriği "10 malzemeden birer adet" olsun mu? Kiler (pantry) yaklaşımı uygun mu?
 3. Satın alma butonları sadece dükkân panelinde mi olsun, yoksa ana ekranda da küçük bir "⭐ Extras" butonu olsun mu?
 4. Bu plan veri kaydına (`purchaseIds`, `pantry`) yeni alanlar ekliyor. CLAUDE.md gereği uygulamadan önce onay gerekiyor.
+
+## G8 – Parlaklık düzeltmesi (2026-12-05)
+
+**Yapılanlar** (kurallar `docs/GORSEL.md` → "Parlaklık kuralları")
+- **Lighting:** Bloom 0.3 / 2 / 18, ExposureCompensation −0.15, Brightness 2.2. ColorCorrection'daki ek parlaklık sıfırlandı.
+- **Neon kaldırılan büyük yüzeyler:** şelaleler (Glass), kazan sıvısı (Glass), mantar şapkaları, lav havuzu, doğma noktası ve uçan malzeme küreleri.
+- **Işıklar:** Kazan ışığı en fazla 2 (pişirmede de), sonuç açılışındaki 10'luk ışık patlaması kaldırıldı. Meşale, fener, mantar ve lav ışıkları 1–1,5 arasında.
+- **Parçacıklar:** LightEmission değerleri düşürüldü (kabarcık 0.3, konfeti 0.2, flaş 0.4) ve rehber ışını 0.4 oldu.
+- **Renkler:** Meydan, yollar, buz ve pazar zeminleri, bulutlar ve pano bir ton koyulaştırıldı.
+
+**Studio'da elle test**
+1. Gündüz meydanına bak: beyaz parlama ya da "yanmış" yüzey olmamalı, kazan yeşili seçilebilmeli.
+2. Bir karışım yap: patlama anında ekran beyaza boğulmamalı.
+3. Lav bölgesine ve şelalelere yaklaş: yüzeyler parlamamalı.

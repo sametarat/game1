@@ -35,7 +35,7 @@ MapLayout.Zones = {
 		displayName = "Ice Corner",
 		direction = { 1, 0 },
 		ingredients = { "Ice", "Ghost" },
-		floorColor = { 225, 240, 255 },
+		floorColor = { 185, 210, 232 },
 		floorMaterial = "Snow",
 	},
 	{
@@ -43,7 +43,7 @@ MapLayout.Zones = {
 		displayName = "Market Corner",
 		direction = { 0, 1 },
 		ingredients = { "Pizza", "Banana", "Cat" },
-		floorColor = { 242, 227, 198 },
+		floorColor = { 210, 192, 160 },
 		floorMaterial = "Cobblestone",
 	},
 	{

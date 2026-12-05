@@ -44,7 +44,7 @@ function Guide.start(
 	beam.TextureSpeed = 1.5
 	beam.Width0 = 1.6
 	beam.Width1 = 1.6
-	beam.LightEmission = 1
+	beam.LightEmission = 0.4
 	beam.FaceCamera = true
 	beam.Color = ColorSequence.new(Color3.fromRGB(255, 220, 80))
 	beam.Transparency = NumberSequence.new(0.2)

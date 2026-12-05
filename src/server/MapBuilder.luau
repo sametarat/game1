@@ -110,14 +110,14 @@ local function lantern(parent: Instance, x: number, z: number)
 			Shape = Enum.PartType.Ball,
 			Size = Vector3.new(1.6, 1.6, 1.6),
 			Position = Vector3.new(x, 6.6, z),
-			Color = Color3.fromRGB(255, 210, 120),
-			Material = Enum.Material.Neon,
+			Color = Color3.fromRGB(240, 190, 110),
+			Material = Enum.Material.Neon, -- small accent only
 			CanCollide = false,
 		})
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 200, 120)
-		light.Range = 14
-		light.Brightness = 1.5
+		light.Range = 12
+		light.Brightness = 1.2
 		light.Parent = head
 	end)
 end
@@ -136,13 +136,14 @@ local function mushroomLamp(parent: Instance, x: number, z: number)
 			Shape = Enum.PartType.Ball,
 			Size = Vector3.new(3, 1.6, 3),
 			Position = Vector3.new(x, 3.2, z),
-			Color = Color3.fromRGB(155, 92, 255),
-			Material = Enum.Material.Neon,
+			Color = Color3.fromRGB(140, 85, 225),
+			Material = Enum.Material.SmoothPlastic,
 			CanCollide = false,
 		})
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(170, 110, 255)
 		light.Range = 10
+		light.Brightness = 1
 		light.Parent = cap
 	end)
 end
@@ -172,12 +173,13 @@ end
 local function zoneDecor(parent: Instance, zoneId: string, cx: number, cz: number)
 	local spots = { { 13, -9 }, { -13, -9 }, { 0, 15 } }
 	if zoneId == "Lava" then
-		local pool = disc(parent, "LavaPool", cx, cz, 4, 0.3, 0.35, Color3.fromRGB(255, 120, 30), Enum.Material.Neon)
+		local pool =
+			disc(parent, "LavaPool", cx, cz, 4, 0.3, 0.35, Color3.fromRGB(230, 100, 30), Enum.Material.SmoothPlastic)
 		pool.CanCollide = false
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 130, 40)
-		light.Range = 20
-		light.Brightness = 2
+		light.Range = 16
+		light.Brightness = 1.5
 		light.Parent = pool
 		local sparks = Instance.new("Sparkles")
 		sparks.SparkleColor = Color3.fromRGB(255, 160, 60)
@@ -267,9 +269,9 @@ local function buildIsland(root: Folder)
 			Name = "Waterfall",
 			Size = Vector3.new(8, 40, 1),
 			CFrame = CFrame.lookAt(Vector3.new(x, -20, z), Vector3.new(0, -20, 0)),
-			Color = Color3.fromRGB(150, 210, 255),
-			Material = Enum.Material.Neon,
-			Transparency = 0.35,
+			Color = Color3.fromRGB(120, 185, 235),
+			Material = Enum.Material.Glass,
+			Transparency = 0.3,
 			CanCollide = false,
 		})
 	end
@@ -281,9 +283,9 @@ local function buildIsland(root: Folder)
 			Shape = Enum.PartType.Ball,
 			Size = Vector3.new(30, 12, 22),
 			Position = Vector3.new(math.cos(angle) * r, -10 + i * 8, math.sin(angle) * r),
-			Color = Color3.new(1, 1, 1),
+			Color = Color3.fromRGB(232, 230, 242),
 			Material = Enum.Material.SmoothPlastic,
-			Transparency = 0.1,
+			Transparency = 0.15,
 			CanCollide = false,
 		})
 	end
@@ -295,7 +297,7 @@ local function buildIsland(root: Folder)
 end
 
 local function buildPlaza(root: Folder): (Part, Vector3)
-	local stone = Color3.fromRGB(242, 227, 198)
+	local stone = Color3.fromRGB(205, 190, 165)
 	local top = MapLayout.PLAZA_HEIGHT
 	disc(root, "Plaza", 0, 0, MapLayout.PLAZA_RADIUS, top + 1, top, stone, Enum.Material.Slate)
 
@@ -345,6 +347,7 @@ local function buildPlaza(root: Folder): (Part, Vector3)
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 170, 90)
 		light.Range = 12
+		light.Brightness = 1.2
 		light.Parent = head
 	end
 
@@ -364,8 +367,8 @@ local function buildPlaza(root: Folder): (Part, Vector3)
 		Shape = Enum.PartType.Cylinder,
 		Size = Vector3.new(0.4, CAULDRON_DIAMETER - 1.5, CAULDRON_DIAMETER - 1.5),
 		CFrame = CFrame.new(position + Vector3.new(0, CAULDRON_HEIGHT / 2, 0)) * UPRIGHT,
-		Color = Color3.fromRGB(90, 255, 110),
-		Material = Enum.Material.Neon,
+		Color = Color3.fromRGB(80, 210, 100),
+		Material = Enum.Material.Glass,
 		CanCollide = false,
 	})
 	-- A Studio model replaces the iron body; the body stays as an invisible hitbox and the
@@ -414,7 +417,7 @@ local function buildZonesAndPaths(root: Folder)
 			Name = zone.id .. "Path",
 			Size = Vector3.new(8, 0.3, to - from + 2),
 			CFrame = CFrame.lookAt(Vector3.new(dx * mid, 0.15, dz * mid), Vector3.new(dx * to, 0.15, dz * to)),
-			Color = Color3.fromRGB(242, 227, 198),
+			Color = Color3.fromRGB(196, 180, 155),
 			Material = Enum.Material.Cobblestone,
 		})
 		local sx, sz = -dz, dx -- sideways
@@ -455,7 +458,7 @@ local function buildShop(root: Folder): Vector3
 				Name = "ShopAwning",
 				Size = Vector3.new(9, 0.4, 2),
 				CFrame = facing * CFrame.new(0, 7.2 - i * 0.5, 0.2 + i * 2) * CFrame.Angles(-0.25, 0, 0),
-				Color = if i == 0 then Color3.fromRGB(155, 92, 255) else Color3.new(1, 1, 1),
+				Color = if i == 0 then Color3.fromRGB(140, 85, 225) else Color3.fromRGB(225, 220, 230),
 			})
 		end
 	end
@@ -472,7 +475,7 @@ local function buildBoard(root: Folder): ({ string }) -> ()
 		Name = "DiscoveryBoard",
 		Size = Vector3.new(9, 6, 0.4),
 		CFrame = facing * CFrame.new(0, 5.5, 0) * CFrame.Angles(math.rad(-15), 0, 0),
-		Color = Color3.fromRGB(250, 240, 215),
+		Color = Color3.fromRGB(225, 212, 185),
 		Material = Enum.Material.SmoothPlastic,
 	})
 	local textParent: Instance = page
@@ -531,8 +534,8 @@ local function buildPlayerSpawn(root: Folder, cauldronPosition: Vector3)
 	spawn.Neutral = true
 	spawn.Duration = 0
 	spawn.Color = Color3.fromRGB(155, 92, 255)
-	spawn.Material = Enum.Material.Neon
-	spawn.Transparency = 0.3
+	spawn.Material = Enum.Material.SmoothPlastic
+	spawn.Transparency = 0.2
 	spawn.Parent = root
 end
 

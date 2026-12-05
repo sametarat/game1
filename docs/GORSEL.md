@@ -96,3 +96,10 @@ Modeller `ReplicatedStorage.Assets.Models` klasörüne, aşağıdaki **kimlik (I
 - Rojo, `Workspace` ve `ReplicatedStorage.Assets` altındaki Studio içeriğini silmemeli (`$ignoreUnknownInstances: true`).
 - Kod, sonucun görselini `ReplicatedStorage.Assets.Models[ID]` içinde arar; bulamazsa eski basit Part görseline döner. Böylece modeller tek tek eklenebilir.
 - Mobil performans: Her model mümkün olduğunca az parça; haritada toplam parça sayısı düşük tutulur, tekrar eden objeler aynı modelin kopyasıdır.
+
+## 5. Parlaklık kuralları (G8)
+- Bloom: Intensity 0.3, Threshold 2, Size 18. Lighting.ExposureCompensation −0.15.
+- Neon sadece küçük vurgular için: rün çizgileri, fener başları, küçük kristaller. Büyük yüzeylerde SmoothPlastic, Glass, Ice veya Slate kullanılır. Kazan sıvısı da Glass.
+- PointLight Brightness ≤ 2 (kazan ışığı dahil, pişirme sırasında da); Range ≤ 22.
+- Parçacıkların LightEmission değeri ≤ 0.5.
+- Büyük beyaz, krem ve sarı yüzeyler bir ton koyu tutulur: meydan, yollar, buz ve pazar zeminleri, bulutlar.
