@@ -81,6 +81,15 @@ Kullanıcı isteği: Dükkân çok düz görünüyor; gerçek bir market gibi ol
 - **Performans:** Toplam ~150 parçayı geçme; tekrar eden objeler aynı modelin kopyası.
 - harita-testci ile kontrol et (okunabilirlik, parça sayısı, sergi ile yol çakışması).
 
+## G10e – Sonuç gerçek ve merak uyandırıcı olsun, patlama göz almasın (G11'den önce yap)
+Kullanıcı isteği: Karışımdan çıkan şey daha belirgin ve gerçek görünsün; sonuçlar merak uyandırsın. Patlama efekti beğenildi ama parlaklık "patlıyor".
+- **Gerçek görünüm:** Sonuçlar da Models registry'den gelsin (`ReplicatedStorage.Assets.Models[sonuçID]`, AI ile üretilecek; istemler GORSEL.md'de). Model yokken top/tek parça yerine, iki malzemenin G10c şekillerini birleştiren tanınabilir bir ara görsel kullan (ör. Astro Cat = kedi şekli + şeffaf kask; Lava Pizza = pizza dilimi + turuncu akıntı; Rocket Board = kaykay + arkada roket).
+- **Merak anı (siluet → açılış):** Patlamadan sonra sonuç önce 0.6 sn simsiyah siluet + büyük "?" olarak görünsün, sonra renkli haline "açılsın" (ölçek zıplaması + isim harf harf yazılsın). Nadirlik rengi siluetin kenarında hafif bir halo olarak ipucu versin.
+- **Sahne:** Sonuç kazanın üstünde, ışıklı küçük bir kaide üzerinde, yavaşça dönerek ~3 sn büyük gösterilsin; sonra oyuncunun yanına (pet) / eline (gear) uçsun.
+- **Keşif Defteri merakı:** Keşfedilmemiş sonuçlar "???" kutusu yerine sonucun siyah silueti olarak görünsün (adı gizli). Oyuncu neyi aradığını görsün ama ne olduğunu bilmesin.
+- **Parlaklık düzeltmesi (patlama):** Patlama parçacıklarında LightEmission ≤ 0.5, Brightness ≤ 2, parçacık sayısı ve süresi azaltılsın; beyaz yerine renkli konfeti ağırlıklı. Ekran flaşı varsa (ColorCorrection/Bloom anlık artışı) çok kısa ve yumuşak olsun (Brightness artışı ≤ 0.1, 0.2 sn). G8 değerleri patlama sırasında da aşılmasın.
+- harita-testci kontrol listesine "patlama/açılış sırasında aşırı parlama" maddesi eklensin; sonucu raporda belirt.
+
 ## G11 → DUR
 - ILERLEME.md'ye G8–G10 özeti ve harita raporunun kısa özetini yaz. DUR ve kullanıcıya özet ver.
 - Not: Malzeme temalarının yenilenmesi (trend öğeler) ve para kazanma kararları kullanıcıdan gelecek; şimdilik dokunma.
