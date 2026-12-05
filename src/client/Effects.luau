@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Models = require(ReplicatedStorage.Shared.Models)
 local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
+local QualityView = require(script.Parent.QualityView)
 local Ui = require(script.Parent.Ui)
 
 local RARITY_COLORS = Ui.RarityColors
@@ -58,9 +59,10 @@ local function backOut(x: number): number
 end
 
 local function setIntensity(active: boolean)
-	bubbles.Rate = if active then 40 else 8
-	steam.Rate = if active then 12 else 3
-	light.Brightness = if active then MAX_LIGHT else 1.2
+	-- Rates go through the quality budget (Shared.Quality: capped, fewer on low graphics).
+	bubbles.Rate = QualityView.rate(if active then 40 else 8)
+	steam.Rate = QualityView.rate(if active then 12 else 3)
+	light.Brightness = QualityView.light(if active then MAX_LIGHT else 1.2)
 end
 
 -- Adds light and particles to the server-built cauldron.
@@ -140,6 +142,11 @@ function Effects.setupCauldron(cauldronBody: BasePart, cauldronLiquid: BasePart)
 	flash.LightEmission = 0.4
 	flash.Rate = 0
 	flash.Parent = top
+	-- These rates and the cauldron light are set here on the fly; QualityView leaves them alone.
+	local managedList: { Instance } = { bubbles, steam, confetti, flash, light }
+	for _, managed in managedList do
+		managed:SetAttribute("QualityManaged", true)
+	end
 
 	setIntensity(body:GetAttribute("Active") == true)
 	body:GetAttributeChangedSignal("Active"):Connect(function()
@@ -179,7 +186,7 @@ function Effects.flyIngredient(ingredientId: string, delaySeconds: number)
 			if t >= 1 then
 				conn:Disconnect()
 				orb:Destroy()
-				flash:Emit(2)
+				flash:Emit(QualityView.burst(2))
 			end
 		end)
 	end)
@@ -269,7 +276,7 @@ function Effects.pipeFlow(computerRoot: Instance, ingredientId: string, pipeInde
 			if t >= 1 then
 				conn:Disconnect()
 				orb:Destroy()
-				flash:Emit(1)
+				flash:Emit(QualityView.burst(1))
 			end
 		end)
 	end)
@@ -404,11 +411,11 @@ function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?, qui
 		spot.Parent = workspace.Terrain
 		local burst = confetti:Clone()
 		burst.Parent = spot
-		burst:Emit(30)
+		burst:Emit(QualityView.burst(30))
 		Debris:AddItem(spot, 3)
 	else
-		confetti:Emit(30)
-		flash:Emit(1)
+		confetti:Emit(QualityView.burst(30))
+		flash:Emit(QualityView.burst(1))
 	end
 	softFlash()
 

@@ -1,57 +1,66 @@
 --!strict
--- Makes the ingredient models at spawn points float up and down and spin slowly (local only;
--- the server keeps them still). Purely visual.
+-- Makes the ingredient models at spawn points float up and down and sway (local only; the
+-- server keeps them still). Purely visual. TweenService does the motion (7d): each model's parts
+-- are welded locally to one main part, and only that part is tweened, so no Lua runs per frame.
 
-local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local IngredientBob = {}
 
 local BOB_HEIGHT = 0.35
-local BOB_SPEED = 2
-local SPIN_SPEED = 0.9 -- radians per second
--- Only models near the camera move (cheap on phones: most of the 23 are far away).
-local ACTIVE_DISTANCE = 80
+local BOB_SECONDS = 1.6 -- one way; the tween reverses and repeats forever
+local SWAY_DEGREES = 35
 
-type Entry = { model: Model, base: CFrame, phase: number }
+local function animate(model: Model)
+	local main = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+	if not main then
+		return
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d ~= main then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = main
+			weld.Part1 = d
+			weld.Parent = d
+			d.Anchored = false
+		end
+	end
+	local base = main.CFrame
+	-- Different start phases so the spawns do not all bob in step.
+	local tween = TweenService:Create(
+		main,
+		TweenInfo.new(
+			BOB_SECONDS,
+			Enum.EasingStyle.Sine,
+			Enum.EasingDirection.InOut,
+			-1,
+			true,
+			math.random() * BOB_SECONDS
+		),
+		{ CFrame = base * CFrame.new(0, BOB_HEIGHT, 0) * CFrame.Angles(0, math.rad(SWAY_DEGREES), 0) }
+	)
+	tween:Play()
+	model.Destroying:Once(function()
+		tween:Cancel()
+	end)
+end
 
 function IngredientBob.start(spawnFolder: Instance)
-	local entries: { [Instance]: Entry } = {}
-
 	local function track(spawnPart: Instance)
-		local function refresh()
-			local model = spawnPart:FindFirstChild("IngredientModel")
-			if model and model:IsA("Model") then
-				entries[spawnPart] = { model = model, base = model:GetPivot(), phase = math.random() * math.pi * 2 }
-			else
-				entries[spawnPart] = nil
+		local function onChild(child: Instance)
+			if child.Name == "IngredientModel" and child:IsA("Model") then
+				task.delay(0.2, animate, child) -- let its parts replicate first
 			end
 		end
-		spawnPart.ChildAdded:Connect(refresh)
-		spawnPart.ChildRemoved:Connect(refresh)
-		refresh()
+		spawnPart.ChildAdded:Connect(onChild)
+		for _, child in spawnPart:GetChildren() do
+			onChild(child)
+		end
 	end
-
 	for _, child in spawnFolder:GetChildren() do
 		track(child)
 	end
 	spawnFolder.ChildAdded:Connect(track)
-	spawnFolder.ChildRemoved:Connect(function(child)
-		entries[child] = nil
-	end)
-
-	RunService.RenderStepped:Connect(function()
-		local t = os.clock()
-		local camera = workspace.CurrentCamera
-		local eye = if camera then camera.CFrame.Position else Vector3.zero
-		for key, e in entries do
-			if not e.model.Parent then
-				entries[key] = nil
-			elseif (e.base.Position - eye).Magnitude <= ACTIVE_DISTANCE then
-				local y = (math.sin(t * BOB_SPEED + e.phase) + 1) / 2 * BOB_HEIGHT
-				e.model:PivotTo(e.base * CFrame.new(0, y, 0) * CFrame.Angles(0, t * SPIN_SPEED + e.phase, 0))
-			end
-		end
-	end)
 end
 
 return IngredientBob

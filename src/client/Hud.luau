@@ -1285,6 +1285,13 @@ function Hud.create(callbacks: Callbacks)
 		end
 		if newState.isBrewing then
 			brewEndsAt = os.clock() + newState.brewSecondsLeft
+			-- The bar fills by a tween (no per-frame code): from where it is now to full.
+			local total = Config.BREW_SECONDS
+			local left = math.max(0, newState.brewSecondsLeft)
+			brewFill.Size = UDim2.fromScale(math.clamp(1 - left / total, 0, 1), 1)
+			TweenService
+				:Create(brewFill, TweenInfo.new(left, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(1, 1) })
+				:Play()
 		end
 		render()
 	end
@@ -1780,19 +1787,21 @@ function Hud.create(callbacks: Callbacks)
 		end)
 	end
 
-	-- Brew progress bar and countdown (display only; the server decides when it is done).
-	RunService.Heartbeat:Connect(function()
-		PanelGate.update(panelGate, os.clock(), resultFrame.Visible or announcing)
-		local brewing = state ~= nil and state.isBrewing
-		cauldronPanel.Visible = PanelGate.canOpen(panelGate, nearCauldron) and not brewing and openPanel == nil
-		brewBar.Visible = brewing
-		if brewing then
-			local total = Config.BREW_SECONDS
-			local left = math.max(0, brewEndsAt - os.clock())
-			brewFill.Size = UDim2.fromScale(1 - left / total, 1)
-			statusLabel.Text = if left > 0
-				then L.t("status.brewing", { seconds = math.ceil(left) })
-				else L.t("status.almostDone")
+	-- Panel gate and the brew countdown text, ten times a second (not every frame: the bar itself
+	-- fills by a tween, see hud.setState). Display only; the server decides when a brew is done.
+	task.spawn(function()
+		while gui.Parent do
+			PanelGate.update(panelGate, os.clock(), resultFrame.Visible or announcing)
+			local brewing = state ~= nil and state.isBrewing
+			cauldronPanel.Visible = PanelGate.canOpen(panelGate, nearCauldron) and not brewing and openPanel == nil
+			brewBar.Visible = brewing
+			if brewing then
+				local left = math.max(0, brewEndsAt - os.clock())
+				statusLabel.Text = if left > 0
+					then L.t("status.brewing", { seconds = math.ceil(left) })
+					else L.t("status.almostDone")
+			end
+			task.wait(0.1)
 		end
 	end)
 

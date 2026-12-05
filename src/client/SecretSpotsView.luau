@@ -14,6 +14,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local SecretSpots = require(ReplicatedStorage.Shared.SecretSpots)
 local L = require(script.Parent.L)
+local QualityView = require(script.Parent.QualityView)
 local Sfx = require(script.Parent.Sfx)
 
 local SecretSpotsView = {}
@@ -52,7 +53,9 @@ local function refresh(anchor: BasePart)
 	end
 	local glint = anchor:FindFirstChild("Glint") :: ParticleEmitter?
 	if glint then
-		glint.Rate = if done then 0.5 else 3
+		local base = if done then 0.5 else 3
+		glint:SetAttribute("QualityBaseRate", base) -- QualityView re-applies from this base
+		glint.Rate = QualityView.rate(base)
 	end
 	local model = anchor:FindFirstChild("ElementModel")
 	if model then

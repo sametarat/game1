@@ -464,3 +464,27 @@ Bu sayılara malzeme noktaları (oyuncu sayısına göre 10–23 nokta, her biri
 
 - **Test:** `tests/partrules.spec.luau`. Görünmez çit korumasının oyuncuyu hâlâ durdurduğunu da kontrol ediyor.
 - **Motor içi test:** Harita değişti; yine 2. adımda 403 verdi.
+
+### 7d. Her karede çalışan döngüler, parçacıklar, kalite seviyesi
+**Her karede çalışan bağlantılar (RenderStepped, Heartbeat, Stepped, BindToRenderStep)**
+
+| Yer | Öncesi | Sonrası |
+|---|---|---|
+| `IngredientBob`: malzemelerin süzülüp dönmesi | Sürekli RenderStepped (23 model) | **Yok**: her model kendi ana parçasına yerel olarak kaynaklı, sonsuz Sine tween ile süzülüp sallanıyor |
+| `Hud`: demleme çubuğu, panel kapısı, geri sayım yazısı | Sürekli Heartbeat | **Yok**: çubuk tween ile doluyor; kapı ve yazı saniyede 10 kez kontrol ediliyor |
+| `EggHunt`: ekran dışındaki yumurtayı gösteren ok | RenderStepped, sadece yumurta varken | Aynı (ok kamerayla birlikte dönmeli) |
+| `Effects`: malzeme düşüşü, yumurta uçuşu, boru akışı, kazan sarsıntısı, açılış | 5 adet, kısa süreli; iş bitince kendini kapatıyor | Aynı |
+| `Hud`: sonuç kartındaki modelin dönmesi | Kısa süreli; kart açıkken | Aynı |
+| `IntroTourView`: tur | Tur boyunca bekleme döngüsü | Aynı. Kamera kavisi tween ile |
+
+**Özet:** Sürekli çalışan döngü sayısı 3'ten 1'e indi (sadece yumurta varken çalışan ok kaldı). Kısa süreli 7 döngü aynı kaldı. `tests/quality.spec.luau` bu bütçeyi dosya dosya sayıyor; yeni bir kalıcı döngü eklenirse test kırmızı yanar.
+
+**Parçacık sınırı ve grafik kalitesi (`Shared.Quality`, `Client.QualityView`)**
+- **Sınır:** Her parçacık yayıcısı saniyede en fazla 20 parçacık, tek seferde en fazla 30 parçacık üretebiliyor.
+- **Düşük kalitede:** Oyuncunun grafik kalitesi 1–3 ise (`UserGameSettings.SavedQualityLevel`) şunlar oluyor:
+  - Parçacıklar %40'a iniyor.
+  - Eski tip efektler (Sparkles, Fire, Smoke) kapanıyor.
+  - Işıklar yarı parlaklığa iniyor ve gölge düşürmüyor.
+- **"Otomatik" kalite:** Normal sayılıyor, çünkü Roblox orada ayrıntıyı zaten kendisi düşürüyor.
+- **Ayar değişince:** Oyuncu oyun sırasında kaliteyi değiştirirse hemen yeniden uygulanıyor.
+- **Kendi hızını ayarlayan efektler:** Kazan kabarcıkları, buhar, konfeti, parlama ve gizli nokta ışıltısı hızlarını aynı bütçeden alıyor.
