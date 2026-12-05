@@ -657,3 +657,59 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
   - `Boutique` hunisi: açıldı → denendi → satın alma başladı → tamamlandı.
   - Ayrıca `Purchase` özel olayı.
 - **Testler:** 273 test geçiyor. Yeni test dosyaları: `purchases`, `cosmetics` ve `boutiquecards`; `playerdata` ve `petequip` güncellendi.
+
+### G12b – İnceleme
+- Raporlar `docs/INCELEME_RAPORU.md` dosyasında: kıdemli inceleme ve harita incelemesi.
+- KRİTİK bulgu yok.
+- Düzeltilen ÖNEMLİ bulgular:
+  - Game Pass doğrulaması.
+  - Bayat ekranda iki kez ödeme kilidi.
+  - Testli makbuz kararı.
+  - Dürüst manken etiketleri.
+  - Okunaklı fiyat etiketleri.
+  - İçeride yol ve kamera sorunu.
+- Testler: 274 geçti, analiz temiz, motor testi 20/20.
+
+## G13 – Üçüncü tur özeti (2026-12-05) – DURDUM
+**Yapılanlar:**
+- G12a: Pet kök nedeni bulundu; Takipçi yuvası boşken yeni pet kendiliğinden giyiliyor.
+- G12: Butik ve satışlar eklendi:
+  - 7 yuva.
+  - 3 set × 5 parça, 9 coin ürünü, 3 başarı ödülü.
+  - Hızlı Kazan ve Malzeme Paketi.
+  - Karakter ekranı ve butik paneli.
+  - "Dene".
+  - Mix Efekti.
+  - Fiziksel butik.
+  - Analitik hunisi.
+- G12b: İnceleme yapıldı ve düzeltmeler commit'lendi.
+- Push yapılmadı.
+
+**Pet kök nedeni:** Kodla kurulan pet gerçek motorda R15 ve R6'da kuruluyor, görünüyor ve takibe hazır. Studio'da görünmemesinin nedeni, place'teki `Assets.Models` şablonlarının mesh'lerinin (7430071xxx) ağda NetFail ile yüklenememesi. Bu durumda artık yerine renkli küre ve isim etiketi çıkıyor (`Client.PetFallback`).
+
+**Studio'da elle test listesi (Play, mümkünse telefon emülatörüyle de):**
+1. **Pet:** İlk peti bul. Takipçi yuvası boşken pet kendiliğinden yanına gelmeli. Output'ta `[PetEquip] ... follow check: ... following` satırı olmalı. Koşunca pet arkandan gelmeli.
+2. **Karakter ekranı (sol ortada "🧍 Ben"):**
+   - Kartı sürükle: uyan yuva parlamalı, diğerleri soluklaşmalı.
+   - Yuvaya yaklaşınca kart çekilmeli. Bırakınca pop sesi ve parıltı olmalı.
+   - Yanlış yuvaya bırakınca yuva sallanmalı.
+   - Dokunmatikte: karta dokun, sonra yuvaya dokun.
+   - Dolu yuvaya dokun, sonra "Çıkar".
+3. **Butik paneli:**
+   - Sekmeler çalışmalı.
+   - ID'si olmayan ürünlerde "Yakında" yazmalı ve basınca hiçbir şey olmamalı.
+   - Coin ürünü onay sormalı. Para yetmiyorsa uyarı çıkmalı ve coin değişmemeli.
+   - Başarı ödüllerinde kilit ve ilerleme ("3/40") görünmeli.
+4. **"Dene":** Şapka, pelerin, aura ve iz 20 sn boyunca karakterinde görünmeli. "Denemeyi bitir" çalışmalı. Mix Efekti denemesi önünde patlamalı.
+5. **Harita:**
+   - Butik, doğma noktasından telefon ekranında görünmeli (kenarda kalıyorsa bana söyle).
+   - Ayna "Dene" ve mankenler paneli açmalı.
+   - Etiketler okunmalı. Set etiketinde "Yakında" yazmalı.
+   - Butiğe girince kamera sıçramamalı.
+6. **Giyilen eşyalar:** Giydiğin eşyayı ikinci bir test oyuncusu da görmeli (Test → 2 oyuncu). 60 stud'dan uzakta auralar azalmalı.
+7. **Efektleri azalt (Ayarlar):** Açınca auralar ve Mix patlaması küçülmeli. Yeniden girince ayar kayıtlı kalmalı.
+8. **Mix Efekti:** Bir Mix Efekti giy (önce coin ile `BubbleMix` al), karıştır. Kazanda renkli patlama olmalı; diğer oyuncu da görmeli.
+9. **Kayıt göçü:** Eski bir kayıtla gir. Önceden kuşanılmış pet Takipçi yuvasında olmalı.
+10. **Robux:** ID'ler girildikten sonra her ürünü Studio test satın almasıyla dene. Ürün gelmeli; sahip olunan parça ikinci kez alınamamalı (düğme "Sahipsin"). Malzeme Paketi'nde çantaya sığmayanlar sonradan gelmeli. Hızlı Kazan'da karışım süresi yarıya inmeli.
+
+**Senin yapacakların:** `docs/URUNLER.md` listesindeki ürünleri oluştur: 19 Developer Product ve 1 Game Pass. ID'leri bana ver; `Config.ProductIds` ve `Config.GamePassIds`'e yazacağım.
