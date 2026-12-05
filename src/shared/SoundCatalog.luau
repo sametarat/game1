@@ -19,6 +19,7 @@ export type Entry = {
 	loop: boolean,
 	pitchJitter: number, -- random pitch +/- this fraction on each play
 	gain: number, -- loudness normalisation from the meter (SoundCatalog.GAINS; 1 = not measured)
+	tonal: boolean, -- from the one-key tonal kit (KIT_PEAK): its pitch is never changed
 }
 
 SoundCatalog.GROUPS = { "Music", "SFX", "UI", "Ambience" } :: { Group }
@@ -44,6 +45,43 @@ SoundCatalog.AMBIENCE = { maxVolume = 0.08, rollOffMin = 15, rollOffMax = 60, fa
 SoundCatalog.LOOP_SPEED = {} :: { [string]: number }
 SoundCatalog.PITCH_JITTER = 0.05
 
+-- The tonal kit (G14d): every pitched sound comes from one family in one key, C major
+-- pentatonic (scripts/ses-seti/uret.py -> assets/sesler, ids in ~/oyunlar/ses-idleri.json,
+-- bound by scripts/ses-idlerini-bagla.py). Value: the file's peak level (generator's PEAK).
+-- These never get random or scripted pitch changes, so they always stay in key.
+SoundCatalog.KIT_PEAK = {
+	["ui.click"] = 0.45,
+	["ui.pop"] = 0.45,
+	["ui.open"] = 0.45,
+	["ui.close"] = 0.45,
+	["ui.boop"] = 0.45,
+	["coin.small"] = 0.55,
+	["coin.big"] = 0.55,
+	["purchase"] = 0.6,
+	["mix.beep"] = 0.5,
+	["mix.tick"] = 0.5,
+	["rarity.Common"] = 0.65,
+	["rarity.Rare"] = 0.8,
+	["rarity.Epic"] = 0.8,
+	["discovery.reward"] = 0.7,
+	["billboard.drop"] = 0.5,
+	["gloop"] = 0.42,
+	["egg.hint"] = 0.38,
+	["egg.crack1"] = 0.55,
+	["egg.crack2"] = 0.55,
+	["egg.crack3"] = 0.55,
+	["equip.on"] = 0.5,
+	["equip.off"] = 0.5,
+} :: { [string]: number }
+
+-- The shared "glue" on the SFX and UI groups (not ambience): a light small-room reverb and an
+-- EQ that softens harsh highs; the Master compressor stays on top of everything.
+SoundCatalog.GLUE = {
+	groups = { SFX = true, UI = true },
+	reverb = { DecayTime = 0.6, Density = 0.8, Diffusion = 0.8, DryLevel = 0, WetLevel = -16 },
+	eq = { HighGain = -4, MidGain = 0, LowGain = 0 },
+}
+
 -- Measured gains (Client.SoundMeter in Studio -> docs/SES_SEVIYELERI.md). Keys not listed: 1.
 SoundCatalog.GAINS = {} :: { [string]: number }
 -- Ambience with a melody (chimes, music boxes) clashes with the tonal kit: half level (G14c).
@@ -67,6 +105,7 @@ local function entry(
 		-- Loops (music, ambience) keep their pitch.
 		pitchJitter = if loop then 0 else SoundCatalog.PITCH_JITTER,
 		gain = 1,
+		tonal = false,
 	}
 end
 
@@ -84,7 +123,7 @@ SoundCatalog.Sounds = {
 	["ingredient.BubbleTea"] = entry("SFX", 0.7, { "rbxassetid://140468384563217" }, false, 0.15, false),
 	["ingredient.Rocket"] = entry(
 		"SFX",
-		0.6,
+		0.4,
 		{ "rbxassetid://9126010351", "rbxassetid://9126009951" },
 		false,
 		0.15,
@@ -92,7 +131,7 @@ SoundCatalog.Sounds = {
 	),
 	["ingredient.DinoEgg"] = entry(
 		"SFX",
-		0.7,
+		0.45,
 		{ "rbxassetid://9113959343", "rbxassetid://9113959332" },
 		false,
 		0.15,
@@ -116,24 +155,24 @@ SoundCatalog.Sounds = {
 		0.15,
 		false
 	),
-	["mix.beep"] = entry("SFX", 0.25, { "rbxassetid://140006631574809" }, false, 0.3, false),
+	["mix.beep"] = entry("SFX", 0.25, { "rbxassetid://139269642352374" }, false, 0.3, false),
 	["mix.pipe"] = entry("SFX", 0.6, { "rbxassetid://9113604979" }, false, 0.2, false),
 	["mix.bubble"] = entry("SFX", 0.6, { "rbxassetid://9120308662" }, false, 0.5, false),
-	["mix.tick"] = entry("SFX", 0.6, { "rbxassetid://134410911353980" }, false, 0.1, false),
+	["mix.tick"] = entry("SFX", 0.5, { "rbxassetid://125928053976374" }, false, 0.1, false),
 	["mix.riser"] = entry("SFX", 0.45, { "rbxassetid://132381858621446" }, false, 1, false),
 	["mix.drumroll"] = entry("SFX", 0.45, { "rbxassetid://1840444182" }, false, 1, false),
 	["mix.explode"] = entry("SFX", 0.25, { "rbxassetid://9116406610", "rbxassetid://9116405618" }, false, 0.5, false),
 	-- A worn Mix Effect's burst: replaces mix.explode, never on top of it (SoundMixer.burstKey).
 	["mix.effect"] = entry("SFX", 0.25, { "rbxassetid://9116405618" }, false, 0.5, false),
-	["rarity.Common"] = entry("SFX", 0.7, { "rbxassetid://9116395089" }, false, 0.5, false),
-	["rarity.Rare"] = entry("SFX", 0.75, { "rbxassetid://1840076509" }, false, 0.5, false),
-	["rarity.Epic"] = entry("SFX", 0.8, { "rbxassetid://1844584698" }, false, 0.5, false),
+	["rarity.Common"] = entry("SFX", 0.8, { "rbxassetid://77666493714433" }, false, 0.5, false),
+	["rarity.Rare"] = entry("SFX", 0.75, { "rbxassetid://114241729666925" }, false, 0.5, false),
+	["rarity.Epic"] = entry("SFX", 0.8, { "rbxassetid://120662265359505" }, false, 0.5, false),
 	["crowd.wow"] = entry("SFX", 0.45, { "rbxassetid://126615573673174" }, false, 1, false),
-	["gloop"] = entry("SFX", 0.7, { "rbxassetid://2772396665" }, false, 0.5, false),
+	["gloop"] = entry("SFX", 0.7, { "rbxassetid://105438390342339" }, false, 0.5, false),
 	["mix.other"] = entry("SFX", 0.4, { "rbxassetid://9120308662" }, true, 1, false),
-	["coin.small"] = entry("SFX", 0.5, { "rbxassetid://135483737426662" }, false, 0.04, false),
-	["coin.big"] = entry("SFX", 0.6, { "rbxassetid://133570405319995" }, false, 0.3, false),
-	["purchase"] = entry("SFX", 0.6, { "rbxassetid://134810204798705" }, false, 0.2, false),
+	["coin.small"] = entry("SFX", 0.6, { "rbxassetid://124858150141496" }, false, 0.04, false),
+	["coin.big"] = entry("SFX", 0.6, { "rbxassetid://128160158311966" }, false, 0.3, false),
+	["purchase"] = entry("SFX", 0.6, { "rbxassetid://94609764467827" }, false, 0.2, false),
 	-- Special elements (Hidden Discovery Spots): a bright ping on pickup, a soft sparkle hint
 	-- nearby, and a fanfare the first time a type is found.
 	["ingredient.Pearl"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
@@ -143,15 +182,15 @@ SoundCatalog.Sounds = {
 	["ingredient.CloudPuff"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
 	["secret.hint"] = entry("SFX", 0.25, { "rbxasset://sounds/electronicpingshort.wav" }, true, 2, false),
 	["secret.found"] = entry("SFX", 0.45, { "rbxasset://sounds/victory.wav" }, false, 1, false),
-	["discovery.reward"] = entry("SFX", 0.7, { "rbxassetid://105193542038988" }, false, 1, false),
-	["billboard.drop"] = entry("SFX", 0.5, { "rbxassetid://17669542615" }, false, 0.5, false),
-	["ui.click"] = entry("UI", 0.5, { "rbxassetid://15675059323" }, false, 0.05, false),
-	["ui.open"] = entry("UI", 0.25, { "rbxassetid://82845990304289" }, false, 0.1, false),
-	["ui.close"] = entry("UI", 0.25, { "rbxassetid://116271631941040" }, false, 0.1, false),
-	["ui.pop"] = entry("UI", 0.6, { "rbxasset://sounds/clickfast.wav" }, false, 0.05, false),
+	["discovery.reward"] = entry("SFX", 0.65, { "rbxassetid://114856598544941" }, false, 1, false),
+	["billboard.drop"] = entry("SFX", 0.5, { "rbxassetid://107736536055589" }, false, 0.5, false),
+	["ui.click"] = entry("UI", 0.4, { "rbxassetid://106850143734768" }, false, 0.05, false),
+	["ui.open"] = entry("UI", 0.25, { "rbxassetid://129480761868929" }, false, 0.1, false),
+	["ui.close"] = entry("UI", 0.25, { "rbxassetid://122079322691370" }, false, 0.1, false),
+	["ui.pop"] = entry("UI", 0.4, { "rbxassetid://96535046335795" }, false, 0.05, false),
 	-- Soft, quiet "+1" flight whoosh (0.5: never sudden or loud).
 	["ui.whoosh"] = entry("UI", 0.35, { "rbxasset://sounds/swoosh.wav" }, false, 0.08, false),
-	["ui.boop"] = entry("UI", 0.25, { "rbxassetid://17208204604" }, false, 0.3, false),
+	["ui.boop"] = entry("UI", 0.25, { "rbxassetid://86065787319739" }, false, 0.3, false),
 	-- Natural sound per zone (3D at the zone, see AMBIENCE): the plaza's here (birds + a light
 	-- breeze, id to be chosen); every zone's own comes from its zone file (added below).
 	["ambience.Plaza"] = entry("Ambience", 0.08, {}, false, 0, true),
@@ -163,14 +202,17 @@ SoundCatalog.Sounds = {
 	["egg.fly"] = entry("SFX", 0.6, { "rbxassetid://15675024286" }, false, 1, false),
 	-- Its first id was not a sound ("Asset type does not match", docs/SES.md); the fallback is used.
 	["egg.land"] = entry("SFX", 0.5, { "rbxassetid://17208204604" }, true, 1, false),
-	["egg.hint"] = entry("SFX", 0.45, { "rbxassetid://6011559008" }, false, 0.15, false),
-	["egg.crack"] = entry("SFX", 0.7, { "rbxassetid://9113959071", "rbxassetid://9113958797" }, false, 0.1, false),
+	["egg.hint"] = entry("SFX", 0.6, { "rbxassetid://133679436468463" }, false, 0.15, false),
+	-- Three hits, three rising notes of the tonal kit (G14d).
+	["egg.crack1"] = entry("SFX", 0.5, { "rbxassetid://121769202670512" }, true, 0.1, false),
+	["egg.crack2"] = entry("SFX", 0.5, { "rbxassetid://119401039456808" }, true, 0.1, false),
+	["egg.crack3"] = entry("SFX", 0.5, { "rbxassetid://114752714138246" }, true, 0.1, false),
 	["egg.break"] = entry("SFX", 0.7, { "rbxassetid://9125640290" }, false, 0.5, false),
 	-- Equipment (G14c): one short soft sound for your own wear / take off; never for items
 	-- put on by themselves (join, respawn, save load). Trail: a quiet whoosh when you start
 	-- running (at most every 3 s); auras and capes are silent.
-	["equip.on"] = entry("SFX", 0.4, { "rbxasset://sounds/clickfast.wav" }, false, 0.15, false),
-	["equip.off"] = entry("SFX", 0.35, { "rbxasset://sounds/clickfast.wav" }, false, 0.15, false),
+	["equip.on"] = entry("SFX", 0.4, { "rbxassetid://108960809501218" }, false, 0.15, false),
+	["equip.off"] = entry("SFX", 0.35, { "rbxassetid://72364090370203" }, false, 0.15, false),
 	["equip.trail"] = entry("SFX", 0.15, { "rbxasset://sounds/swoosh.wav" }, false, 3, false),
 } :: { [string]: Entry }
 
@@ -193,6 +235,14 @@ for _, zone in Zones.list do
 	end
 	if #zone.ambience.ids == 0 then
 		SoundCatalog.OPTIONAL[key] = true
+	end
+end
+
+for key in SoundCatalog.KIT_PEAK do
+	local e = SoundCatalog.Sounds[key]
+	if e then
+		e.tonal = true
+		e.pitchJitter = 0
 	end
 end
 

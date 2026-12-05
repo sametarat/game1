@@ -127,7 +127,7 @@ local function hunt(egg: BasePart, arrowGui: ScreenGui, onBreak: () -> ()): () -
 			local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local distance = if rootPart then (rootPart.Position - egg.Position).Magnitude else 200
 			local closeness = 1 - math.clamp(distance / 120, 0, 1)
-			Sfx.play("egg.hint", { pitch = 0.8 + closeness * 0.6, volume = 0.4 + closeness * 0.6 })
+			Sfx.play("egg.hint", { volume = 0.4 + closeness * 0.6 }) -- tonal: closer = louder and more often
 			if distance < 15 then
 				Sfx.haptic(0.2, 0.08)
 			end
@@ -183,6 +183,8 @@ local function hunt(egg: BasePart, arrowGui: ScreenGui, onBreak: () -> ()): () -
 	end
 end
 
+local CRACK_KEYS = { "egg.crack1", "egg.crack2", "egg.crack3" }
+
 -- Cracks grow and the egg shakes with every hit (seen by everyone).
 local function onHit(egg: BasePart)
 	local hits = egg:GetAttribute("Hits") :: number? or 0
@@ -190,7 +192,8 @@ local function onHit(egg: BasePart)
 		return
 	end
 	local mine = egg:GetAttribute("OwnerId") == player.UserId
-	Sfx.play("egg.crack", { pitch = 0.9 + hits * 0.12, at = egg, volume = if mine then 1 else 0.5 })
+	-- Three hits, three rising notes (egg.crack1-3, tonal kit).
+	Sfx.play(CRACK_KEYS[math.clamp(hits, 1, 3)], { at = egg, volume = if mine then 1 else 0.5 })
 	for i = 1, hits do
 		local crack = egg:FindFirstChild("Crack" .. i)
 		if not crack then

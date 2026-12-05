@@ -1152,7 +1152,7 @@ function Hud.create(callbacks: Callbacks)
 				return
 			end
 			selected = Selection.toggle(selected, i, 2)
-			Sfx.play("ui.pop", { pitch = if #selected == 2 then 1.15 else 1 })
+			Sfx.play("ui.pop")
 			renderSlots()
 			renderStatus()
 		end)
@@ -1563,7 +1563,7 @@ function Hud.create(callbacks: Callbacks)
 				t:Play()
 				t.Completed:Once(function()
 					coin:Destroy()
-					Sfx.play("coin.small", { pitch = 1 + k * 0.05 })
+					Sfx.play("coin.small")
 				end)
 			end)
 		end

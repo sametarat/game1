@@ -286,6 +286,10 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
 - Developer Product: "Ingredient Pack" (içeriği sabit ve önceden belli, şansa dayalı değil). Artık "Malzeme Paketi".
 - Ücretsiz oyuncu her tarifi keşfedebilir; para sadece hızlandırır.
 
+## Ses kimliği (G14d)
+- Bütün tonlu sesler tek aileden ve tek tondan: Do majör pentatonik. Perdeleri hiç değişmiyor. Yumurta kırma 3 adım (yükselen notalar).
+- SFX ve UI aynı reverb + EQ zincirinden geçiyor; ortam geçmiyor. Ayrıntı `docs/SES.md` → "Ses kimliği".
+
 ## Ses dengesi (G14c)
 - Kurallar `Shared.SoundMixer`'da (saf, testli); ayrıntı `docs/SES.md` → "Ses dengesi".
 - **Öncelik ve sınır:** Aynı anda en fazla 12 ses. Sıra: nadirlik > mix/ödül > ekipman > malzeme > UI > ortam. Sınır dolunca en önemsiz ses kesilir.
@@ -345,7 +349,7 @@ Kurallar: CLAUDE.md, "Para kazanma kuralları" ve "Satın almalar". Hiçbir ür�
 - Panel açıkken üst kenarda, kapalıyken çantanın hemen üstünde. Koyu zemin ve kırmızı kenarla okunur; uzun mesajlar biraz daha uzun kalır (2,5–5 sn).
 - **Yetersiz coin:** "Yeterli coin yok: {fiyat} lazım, sende {coin} var. Haritadan ücretsiz malzeme topla!" Sunucu fiyatı bildirimle birlikte gönderir.
 - Parası yetmeyen malzemenin ve coin ürününün düğmesi gri ve "🔒 {fark} coin eksik" yazar. Tıklanınca aynı mesaj çıkar; sunucuya istek gitmez.
-- `ui.boop` sesi: 17208204604 (yumuşak; Studio'da denenmiş).
+- `ui.boop` sesi: ton setinden (G14d).
 
 ## Ölçüm (AnalyticsService)
 - **Onboarding hunisi** (sadece hiç karışım yapmamış yeni oyuncular):

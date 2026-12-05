@@ -65,6 +65,21 @@ local function ensureStarted()
 		group.Volume = SoundCatalog.groupVolume(name, settings, false)
 		group.Parent = master
 		groups[name] = group
+		-- The glue (G14d): one small room and one gentle EQ for every effect and UI sound.
+		if SoundCatalog.GLUE.groups[name] then
+			local reverb = Instance.new("ReverbSoundEffect")
+			for prop, value in SoundCatalog.GLUE.reverb do
+				(reverb :: any)[prop] = value
+			end
+			reverb.Priority = 1
+			reverb.Parent = group
+			local eq = Instance.new("EqualizerSoundEffect")
+			for prop, value in SoundCatalog.GLUE.eq do
+				(eq :: any)[prop] = value
+			end
+			eq.Priority = 2
+			eq.Parent = group
+		end
 	end
 	-- Check once that sounds with a fallback load; if not, the fallback plays instead.
 	task.spawn(function()
@@ -158,7 +173,8 @@ function Sfx.play(key: string, options: PlayOptions?)
 			v.sound:Stop()
 		end
 	end
-	local sound = makeSound(key, entry, id, pitch * (opts.pitch or 1), volume)
+	-- Tonal kit sounds keep their exact pitch (they must stay in key).
+	local sound = makeSound(key, entry, id, if entry.tonal then 1 else pitch * (opts.pitch or 1), volume)
 	local holder: Instance? = nil
 	local at = opts.at
 	if entry.spatial and at then

@@ -180,7 +180,7 @@ remote(R.BrewStarted).OnClientEvent:Connect(function(info: any)
 		task.delay(math.max(0, seconds - n), function()
 			if showId == myShow then
 				hud.showCountdown(n)
-				Sfx.play("mix.tick", { pitch = 1 + (3 - n) * 0.15 })
+				Sfx.play("mix.tick")
 			end
 		end)
 	end
