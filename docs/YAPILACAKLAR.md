@@ -256,3 +256,58 @@ Amaç: Haritayı gerçek Roblox motorunda, sen hiçbir şeye dokunmadan test etm
 ## G11 → DUR
 - ILERLEME.md'ye G8–G10 özeti ve harita raporunun kısa özetini yaz. DUR ve kullanıcıya özet ver.
 - Not: Malzeme temalarının yenilenmesi (trend öğeler) ve para kazanma kararları kullanıcıdan gelecek; şimdilik dokunma.
+
+
+---
+
+# Üçüncü tur (kullanıcı onayladı, 2026-12-05) – sırayla, onay beklemeden yap; G13'te dur
+
+## G12a – Pet gelmiyor (kullanıcı playtest'te bildirdi, önce bunu yap)
+Kullanıcı: "pet hâlâ gelmiyor". Mix'ten sonra pet karakterin yanında görünmüyor/takip etmiyor.
+- Kök nedeni bul; tahminle düzeltme yapma. İncelenecekler: `GameService.onEquip` → `EquipVisuals.apply` → `Models.attach` zinciri; Studio'dan gelen `Assets.Models` şablonlarında (AI mesh) PrimaryPart/Anchored/WeldConstraint durumu; `ScaleTo` sonrası ofset; karakter yeniden doğunca (`CharacterAdded`) yeniden takma; R6/R15 farkı; istemcinin yanlış remote'a ateşlemesi; sonuç kartındaki "Hemen giy" düğmesinin gerçekten Equip remote'unu çağırması; Rare/Epic ilk keşifte sonucun yumurta kırılana kadar gelmemesi (bu beklenen davranış, ama oyuncuya açıkça söylenmeli).
+- **Otomatik giyme:** Oyuncu bir Pet kazandığında ve takipçi yuvası boşsa pet otomatik giyilsin (ilk petin her zaman hemen görünmesi için). Bunu PlayerData'da saf mantık + test olarak yaz.
+- Pet omuzda sabit kaynak yerine karakteri yumuşakça takip etsin: istemci tarafında hafif süzülme/gecikmeli takip (AlignPosition/AlignOrientation ya da RenderStepped lerp), yere gömülmesin, duvardan geçerken titremesin. Diğer oyuncular da görsün (sunucuda tek model, ağ sahipliği oyuncuda).
+- Motor testine ekle: bir test karakteri (Dummy) oluştur, `EquipVisuals.apply` çağır, modelin karakterin 6 stud içinde ve görünür (Transparency < 1, parça sayısı > 0) olduğunu doğrula.
+- `docs/ILERLEME.md`'ye kök nedeni bir cümleyle yaz.
+
+## G12 – Butik ve satışlar (kullanıcı onayladı)
+Kurallar CLAUDE.md "Para kazanma kuralları" ve "Satın almalar" bölümleri. Önce TASARIM.md'ye "Butik ve satışlar" bölümü ekle.
+
+**Yuvalar (karakter ekranı, sürükle-bırak):** 🎩 Şapka, 🦸 Sırt (pelerin), ✨ Aura, 💨 İz, 💥 Mix Efekti, 🐾 Takipçi (pet), 🤚 El (gear).
+- Takipçi ve El yuvaları **sadece mix ile bulunan** sonuçlara açık; parayla alınamaz.
+- Şapka, Sırt, Aura, İz ve Mix Efekti butikten gelir.
+- Karakter ekranı: ortada döndürülebilir 3D karakter önizlemesi (ViewportFrame), etrafında yuvarlak yuvalar, altta envanter şeridi. Kart sürüklenince uyan yuvalar parlar, uymayanlar soluklaşır; yuvaya yaklaşınca mıknatıs hissi; bırakınca "pop" sesi ve parıltı; yanlış yuvada kart sallanıp geri döner. Mobilde ikinci yol: karta dokun → uyan yuvalar parlar → yuvaya dokun.
+- Mix sonrası sonuç kartında uyan yuva yanında parlar: "Hemen giy!".
+- Hangi eşyanın hangi yuvaya girdiği saf bir tabloda (`Slots.luau`) ve testli. Sunucu giydirirken sahipliği ve yuva uyumunu doğrular.
+
+**Butik ürünleri – 3 set × 5 parça = 15 Robux ürünü:**
+- Setler: **Galaksi**, **Gökkuşağı**, **Slime**. Her sette Şapka, Pelerin, Aura, İz, Mix Efekti.
+- Fiyatlar (Robux, kalıcı sahiplik): Şapka 29, İz 39, Pelerin 49, Aura 69, Mix Efekti 79. **Tam set 179** (tek tek 265; indirim gerçek ve açıkça yazılı: "265 yerine 179").
+- Setin 5 parçasını birden giyen oyuncuda parçalar uyumlu parlar (sadece görsel).
+- **Coin ile alınanlar (ücretsiz oyuncu):** Her yuvadan düz renkli, efektsiz sade versiyonlar, 500–3000 coin. En az 8 ürün.
+- **Başarı ödülleri (parayla alınamaz):** Kâşif Tacı (30 tarifin hepsi), Epic Aurası (6 Epic'in hepsi), Yumurta Avcısı İzi (10 yumurta kırma). Butikte kilitli görünür ve nasıl kazanılacağı yazar.
+- Mix Efekti: kazandaki patlamanın renk/şeklini değiştirir. Herkes görür. G8 parlaklık sınırlarına uyar.
+- Efektler mobilde hafif: uzaktaki (>60 stud) oyuncuların aura/iz parçacıkları azaltılır; ayarlara "Efektleri azalt" seçeneği.
+
+**Diğer satışlar:**
+- **Hızlı Kazan** (Game Pass, 99 R$): mix bekleme süresi kısalır (mevcut `getBrewDuration` mantığı).
+- **Malzeme Paketi** (Developer Product, 25 R$, tekrar alınabilir): her malzemeden 1 adet (10 malzeme). Paneldeki açıklama tam olarak ne verildiğini yazar.
+
+**Fiziksel butik (haritada):** Malzeme marketinin yanında "✨ Butik" binası. Kapı önünde 3 mankende 3 set (meydandan görünür). İçeride reyonlar: pelerin askıları, şapka rafları, aura kürsüleri; her ürün standında fiyat etiketi (coin ve Robux simgeleri ve renkleri farklı). **Deneme aynası:** ProximityPrompt "Dene" → karakter ekranı deneme modunda açılır; oyuncu ürünleri satın almadan üzerinde görür, 360° döndürür. ≤150 parça. harita-testci ve motor testi butiği de kontrol etsin.
+
+**Satış ekranı:** Sekmeler yuvalara göre. Kartta fiyat, "Sahipsin" etiketi. "Dene" ve "Satın Al" ayrı ve yan yana değil (yanlış dokunma olmasın). Sahte indirim, sahte geri sayım, "son 2 tane", dönen günlük dükkân YOK. Satın alma düğmeleri sadece butik panelinde; oyun sırasında açılır pencere ile satış teklifi yok.
+
+**Teknik:**
+- Ürün tanımları tek yerde (`Products.luau`, saf veri): id, yuva, set, fiyat türü (coin/robux/başarı), Roblox ürün ID'si. Robux ürün ID'leri `Config` içinde boş başlar; boşken düğme "yakında" görünür ve satın alma denenmez.
+- `ProcessReceipt` idempotent: işlenen `PurchaseId`'ler profilde saklanır (sınırlı liste), `PurchaseGranted` sadece profil kaydı başarılı olduktan sonra döner. Oyuncu sunucuda değilse `NotProcessedYet`.
+- Game Pass sahipliği `UserOwnsGamePassAsync` (pcall + önbellek) ve `PromptGamePassPurchaseFinished` ile; kalıcı ürünler profilde de işaretlenir.
+- Coin satın alma sadece sunucuda, bakiye kontrolüyle; testli.
+- Analitik: butik açıldı, ürün denendi, satın alma başlatıldı/tamamlandı (Funnel'a ekle).
+- Testler: fiyat tablosu (set fiyatı < parça toplamı, başarı ürünleri satın alınamaz, coin ürünleri doğru fiyatlı), yuva uyumu, sahiplik/giyme, idempotent makbuz durumu (aynı PurchaseId iki kez → bir kez ödül).
+- **Kullanıcı için liste:** `docs/URUNLER.md` dosyasına Creator Dashboard'da oluşturulacak 15 Developer Product/Game Pass + Hızlı Kazan + Malzeme Paketi'ni isim, fiyat ve açıklamalarıyla tablo olarak yaz. Kullanıcı oluşturup ID'leri verince `Config`'e girilecek.
+
+## G12b – Kıdemli inceleme (satın alma odaklı)
+- `kidemli-inceleyici`'yi G12a–G12 commit'leri için çalıştır; özellikle satın alma, makbuz idempotentliği, coin harcama yarışları ve çocuk güvenliği kurallarına baksın. Raporu `docs/INCELEME_RAPORU.md`'ye yeni bölüm olarak ekle, KRİTİK'leri düzelt.
+
+## G13 → DUR
+- ILERLEME.md'ye özet yaz, kullanıcıya: pet sorununun kök nedeni, Studio'da elle test listesi ve URUNLER.md'deki oluşturulacak ürünler.
