@@ -183,7 +183,8 @@ return T.describe("Map layout", function()
 	T.it("the cinematic camera frames the cauldron and the billboard, with a clear view", function()
 		local cam = MapLayout.CINEMATIC_CAMERA
 		local halfFov = cam.fov / 2 - 5 -- keep a margin from the frame edge
-		local resultTop = { 0, MapLayout.PLAZA_HEIGHT + 9, 0 }
+		-- The reveal plinth sits about 6 studs above the liquid; the result spins on top (up to ~17.7).
+		local resultTop = { 0, 17.7, 0 }
 		local cauldron = { 0, MapLayout.PLAZA_HEIGHT + 3, 0 }
 		local b = MapLayout.BILLBOARD
 		local screen = { b[1], MapLayout.BILLBOARD_BOTTOM + MapLayout.BILLBOARD_SIZE[2] / 2, b[2] }
@@ -191,6 +192,14 @@ return T.describe("Map layout", function()
 			T.expectTrue(viewAngle(target) < halfFov, name .. " outside the camera view")
 		end
 		local p = cam.position
+		-- In the picture, the top of the result must stay below the billboard's bottom edge
+		-- (otherwise it covers the avatar and name of the discoverer).
+		local function elevation(target: { number }): number
+			local dx, dz = target[1] - p[1], target[3] - p[3]
+			return math.deg(math.atan2(target[2] - p[2], math.sqrt(dx * dx + dz * dz)))
+		end
+		local boardBottom = { b[1], MapLayout.BILLBOARD_BOTTOM, b[2] }
+		T.expectTrue(elevation(resultTop) < elevation(boardBottom), "the result covers the billboard")
 		for _, o in MapLayout.getObstacles() do
 			if o.tall and o.name ~= "Cauldron" and o.name ~= "BillboardLeg" then
 				T.expectTrue(

@@ -12,7 +12,9 @@ local Strings = require(game:GetService("ReplicatedStorage").Shared.Strings)
 
 type Data = PlayerData.Data
 
-local STORE_NAME = "PlayerData_v2" -- v2: trend ingredient set (G10g); v1 ids are gone
+-- v2: trend ingredient set (G10g); v1 ids are gone. The engine-test build (scripts/engine-test.sh)
+-- marks Workspace with IsTestPlace: it shares the universe, so it must never touch real profiles.
+local STORE_NAME = if workspace:GetAttribute("IsTestPlace") == true then "PlayerData_test" else "PlayerData_v2"
 
 local DataService = {}
 

@@ -15,7 +15,6 @@ local EggHunt = {}
 
 EggHunt.HITS_TO_BREAK = 3
 EggHunt.EXPIRE_SECONDS = 10 * 60 -- an egg older than this opens by itself on rejoin
-EggHunt.HINT_AFTER_SECONDS = 60 -- stronger hints after this long
 
 export type PendingEgg = {
 	resultId: string,
@@ -49,15 +48,56 @@ function EggHunt.zonesFor(recipeKey: string): { number }
 	return zones
 end
 
--- Picks the landing zone and hide spot from two random numbers in [0, 1).
-function EggHunt.pickSpot(recipeKey: string, rollZone: number, rollSpot: number): (number, number)
+-- Key of a hide spot in the `occupied` sets ("zone:spot").
+function EggHunt.spotKey(zone: number, spot: number): string
+	return zone .. ":" .. spot
+end
+
+-- First free spot in `zone`, starting at `spot` and going round; nil when the zone is full.
+local function freeIn(zone: number, spot: number, occupied: { [string]: boolean }): number?
+	for k = 0, MapLayout.EGG_SPOT_COUNT - 1 do
+		local candidate = (spot - 1 + k) % MapLayout.EGG_SPOT_COUNT + 1
+		if not occupied[EggHunt.spotKey(zone, candidate)] then
+			return candidate
+		end
+	end
+	return nil
+end
+
+-- Picks the landing zone and hide spot from two random numbers in [0, 1), skipping spots where
+-- another player's egg already lies (`occupied`). If every spot is taken it shares one.
+function EggHunt.pickSpot(
+	recipeKey: string,
+	rollZone: number,
+	rollSpot: number,
+	occupied: { [string]: boolean }?
+): (number, number)
 	local zones = EggHunt.zonesFor(recipeKey)
 	if #zones == 0 then
 		zones = { 1 }
 	end
-	local zone = zones[math.clamp(math.floor(rollZone * #zones) + 1, 1, #zones)]
+	local first = math.clamp(math.floor(rollZone * #zones) + 1, 1, #zones)
 	local spot = math.clamp(math.floor(rollSpot * MapLayout.EGG_SPOT_COUNT) + 1, 1, MapLayout.EGG_SPOT_COUNT)
-	return zone, spot
+	local taken = occupied or {}
+	for k = 0, #zones - 1 do
+		local zone = zones[(first - 1 + k) % #zones + 1]
+		local free = freeIn(zone, spot, taken)
+		if free then
+			return zone, free
+		end
+	end
+	return zones[first], spot
+end
+
+-- A free spot in the same zone for an egg that lands again (rejoin); its own spot if free or
+-- if the zone is full.
+function EggHunt.relocate(egg: PendingEgg, occupied: { [string]: boolean }): number
+	return freeIn(egg.zone, egg.spot, occupied) or egg.spot
+end
+
+-- Seconds until the egg opens by itself (also during the session, so nobody stays stuck).
+function EggHunt.secondsLeft(egg: PendingEgg, now: number): number
+	return math.max(0, egg.createdAt + EggHunt.EXPIRE_SECONDS - now)
 end
 
 function EggHunt.positionOf(egg: PendingEgg): (number, number)

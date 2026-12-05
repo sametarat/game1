@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EggHunt = require(script.Parent.EggHunt)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
+local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
 
 local EggService = {}
 
@@ -39,8 +40,7 @@ function EggService.place(player: Player, egg: EggHunt.PendingEgg, rarity: strin
 	EggService.remove(player)
 	local part = Instance.new("Part")
 	part.Name = "MysteryEgg"
-	part.Shape = Enum.PartType.Ball
-	part.Size = Vector3.new(3, 3.8, 3)
+	Shapes3D.makeRound(part, Vector3.new(3, 3.8, 3)) -- egg-shaped, not a sphere
 	part.CFrame = CFrame.new(EggService.positionOf(egg))
 	part.Color = RARITY_COLORS[rarity] or RARITY_COLORS.Rare
 	part.Material = Enum.Material.SmoothPlastic
@@ -52,6 +52,7 @@ function EggService.place(player: Player, egg: EggHunt.PendingEgg, rarity: strin
 	part:SetAttribute("OwnerName", player.DisplayName)
 	part:SetAttribute("Rarity", rarity)
 	part:SetAttribute("Hits", 0)
+	part:SetAttribute("SpotKey", EggHunt.spotKey(egg.zone, egg.spot))
 	local light = Instance.new("PointLight")
 	light.Color = part.Color
 	light.Range = 10
@@ -67,6 +68,20 @@ function EggService.remove(player: Player)
 		part:Destroy()
 		eggs[player] = nil
 	end
+end
+
+-- Hide spots taken by eggs on the map (EggHunt.spotKey), optionally ignoring one player's egg.
+function EggService.occupied(except: Player?): { [string]: boolean }
+	local set = {}
+	for owner, part in eggs do
+		if owner ~= except then
+			local key = part:GetAttribute("SpotKey")
+			if type(key) == "string" then
+				set[key] = true
+			end
+		end
+	end
+	return set
 end
 
 function EggService.get(player: Player): BasePart?

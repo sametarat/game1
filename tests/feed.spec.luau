@@ -2,14 +2,14 @@ local T = require("./TestLib")
 local DiscoveryFeed = require("../src/shared/DiscoveryFeed")
 
 return T.describe("DiscoveryFeed", function()
-	T.it("keeps the last 5 entries, newest first, with increasing seq", function()
+	T.it("keeps the last RECENT_COUNT (3) entries, newest first, with increasing seq", function()
 		local f = DiscoveryFeed.new()
 		for i = 1, 7 do
 			DiscoveryFeed.add(f, "discovery", i, "P" .. i, "Unicorn", "Epic")
 		end
-		T.expectEqual(#f.recent, 5)
+		T.expectEqual(#f.recent, DiscoveryFeed.RECENT_COUNT)
 		T.expectEqual(f.recent[1].seq, 7)
-		T.expectEqual(f.recent[5].seq, 3)
+		T.expectEqual(f.recent[DiscoveryFeed.RECENT_COUNT].seq, 8 - DiscoveryFeed.RECENT_COUNT)
 	end)
 
 	T.it("ranks the top 3 by count, ties to whoever started first", function()

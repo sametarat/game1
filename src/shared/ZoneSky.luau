@@ -73,7 +73,7 @@ ZoneSky.Themes = {
 		saturation = 0.1,
 		cloudCover = 0.35,
 		cloudColor = { 190, 170, 230 },
-		clockTime = 18.3,
+		clockTime = 17.8, -- dusk, but the sun is still up so the dark floor stays readable
 	},
 	-- Cotton-candy pink and peach pastel.
 	ToyMarket = {

@@ -16,7 +16,7 @@ local Ui = require(script.Parent.Ui)
 
 local EggHunt = {}
 
-local HINT_AFTER_SECONDS = 60
+local HINT_AFTER_SECONDS = Config.EGG_HINT_AFTER_SECONDS
 local player = Players.LocalPlayer
 
 local function makeLabel(egg: BasePart, mine: boolean)
@@ -135,7 +135,18 @@ local function hunt(egg: BasePart, arrowGui: ScreenGui, onBreak: () -> ()): () -
 				strong = true
 				pillar.Size = Vector3.new(90, 4, 4)
 				pillar.Transparency = 0.45
-				if rootPart then
+			end
+			-- The trail is tied to the current body (made again after a respawn).
+			local trailFrom = beam and beam.Attachment0
+			if strong and rootPart and (not trailFrom or not trailFrom:IsDescendantOf(rootPart)) then
+				if beam then
+					beam:Destroy()
+					beam = nil
+				end
+				if trailFrom then
+					trailFrom:Destroy()
+				end
+				do
 					local from = Instance.new("Attachment")
 					from.Name = "EggTrail"
 					from.Position = Vector3.new(0, -2.5, 0)

@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Catalog = require(script.Parent.Catalog)
 local Fit = require(script.Parent.Fit)
 local Shapes = require(script.Parent.Shapes)
+local Shapes3D = require(script.Parent.Shapes3D)
 
 local Models = {}
 
@@ -51,14 +52,16 @@ local function buildParts(model: Model, specs: { Shapes.PartSpec }, offset: CFra
 			part = Instance.new("WedgePart")
 		else
 			local p = Instance.new("Part")
-			p.Shape = if spec.kind == "Ball"
-				then Enum.PartType.Ball
-				elseif spec.kind == "Cylinder" then Enum.PartType.Cylinder
-				else Enum.PartType.Block
+			p.Shape = if spec.kind == "Cylinder" then Enum.PartType.Cylinder else Enum.PartType.Block
 			part = p
 		end
 		local s, c, r = spec.size, spec.pos, spec.rot or { 0, 0, 0 }
-		part.Size = Vector3.new(s[1], s[2], s[3]) * scale
+		local size = Vector3.new(s[1], s[2], s[3]) * scale
+		if spec.kind == "Ball" then
+			Shapes3D.makeRound(part :: Part, size) -- ellipsoids stay ellipsoids
+		else
+			part.Size = size
+		end
 		part.CFrame = offset
 			* CFrame.new(c[1] * scale, c[2] * scale, c[3] * scale)
 			* CFrame.Angles(math.rad(r[1]), math.rad(r[2]), math.rad(r[3]))

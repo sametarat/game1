@@ -14,6 +14,7 @@ Config.SPAWN_RESPAWN_SECONDS = 5
 
 -- Brewing
 Config.BREW_SECONDS = 5
+Config.EGG_HINT_AFTER_SECONDS = 60 -- Mystery Egg: stronger hints after this long
 Config.CAULDRON_PANEL_RANGE = 10 -- studs from the Mix Computer; the big mix panel opens within this distance
 
 -- Economy
@@ -28,13 +29,13 @@ Config.Remotes = {
 	SellResult = "SellResult",
 	Equip = "Equip",
 	RequestState = "RequestState",
+	SetVolume = "SetVolume", -- (group, 0-1) from the settings panel
+	BreakEgg = "BreakEgg", -- one hit on the player's own Mystery Egg
 	-- server -> client
 	StateUpdate = "StateUpdate",
 	BrewStarted = "BrewStarted", -- {a, b, seconds} so the client can play the mixing show
 	BrewResult = "BrewResult",
 	Announcement = "Announcement",
-	SetVolume = "SetVolume", -- (group, 0-1) from the settings panel
-	BreakEgg = "BreakEgg", -- one hit on the player's own Mystery Egg
 	EggBroken = "EggBroken", -- the result inside, sent to the owner when it breaks
 	MixNearby = "MixNearby", -- {userId, phase, rarity?} so others hear mixes in 3D
 	Notice = "Notice", -- short feedback for one player ("Inventory full!")

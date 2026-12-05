@@ -148,6 +148,7 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
 - **Akış:** Mix'e basınca ekran yanıp söner, iki malzeme borulardan kazana akar, kazan kaynar ve geri sayım başlar.
 - **Sinematik kamera:**
   - Sonuç gelince kamera `MapLayout.CINEMATIC_CAMERA` açısına süzülür: önde kazan ve kaidedeki sonuç, arkada dev billboard. Yeni keşifte billboard'da oyuncunun avatarı ve adı görünür.
+  - Açı: kamera yüksekten bakar, `{10, 24, 26}` → `{0, 13, −14}`. Böylece sonuç billboard'un altında kalır, avatarı örtmez.
   - Süre: ilk 3 karıştırmada yaklaşık 3 sn, sonrasında 1,5 sn (ayrıca 0,6 sn siluet).
   - Dokunma, tıklama veya tuşla atlanır.
   - Sadece o oyuncunun kamerasıdır. Kadraj ve görüş çizgisi Lune ile test ediliyor.
@@ -157,7 +158,7 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
   - Meydan: nötr öğleden sonra.
   - Volkan: turuncu-pembe gün batımı ve pus.
   - Okyanus: berrak mavi, kabarık bulutlar.
-  - Slime Lab: mor-yeşil alacakaranlık ve yıldızlar.
+  - Slime Lab: mor-yeşil alacakaranlık (saat 17,8, güneş henüz batmamış; koyu zemin okunur kalır).
   - Oyuncak Pazarı: pamuk şeker pembe-şeftali.
 - **Geçiş:** İstemci her 0,25 sn'de oyuncunun konumuna göre ağırlıkları hesaplar. Bölge yarıçapının dışında 14 stud boyunca iki tema karışır. Atmosphere, ColorCorrection, Clouds ve ClockTime 1,5 sn'de yumuşakça geçer. Ağırlık 0,08'den az değişirse yeni geçiş başlamaz (histerezis).
 - **Sınırlar:**
@@ -189,7 +190,9 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
   - Kırma isteğinde sahiplik, mesafe ve hız sınırı (BreakEgg 3/sn) kontrol edilir.
 - **Kalıcılık:**
   - Bekleyen yumurta (sonuç, tarif, bölge, nokta, zaman) profilde saklanır.
-  - Tekrar girişte yumurta yeniden düşer; 10 dakikadan eskiyse kendiliğinden açılır.
+  - Tekrar girişte yumurta yeniden düşer (nokta doluysa aynı bölgede boş bir noktaya); 10 dakikadan eskiyse kendiliğinden açılır.
+  - 10 dakika içinde bulunmazsa oturum sırasında da kendiliğinden açılır; kimse karıştıramadan takılı kalmaz.
+  - İki oyuncunun yumurtası boş nokta varken aynı noktaya düşmez.
   - Ödül ve keşif sadece kırılınca verilir (çift ödül yok, testli).
 - **Sınır:** Aynı anda en fazla 1 yumurta olur; o sırada karıştırma paneli "Önce yumurtanı kır!" der.
 
@@ -226,3 +229,10 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
 
 ## MVP'de olmayacaklar
 Takas, iki kişilik tarifler, reklamlar, şansa dayalı ürünler, tüm sunuculara duyuru.
+
+## Teknik notlar (G10 incelemeleri sonrası)
+- **Elips şekiller:** Roblox'ta Ball parçası her zaman tam küredir. Yumurta, bulut, balon ve malzeme gövdeleri gibi elips şekiller `Shared.Shapes3D.makeRound` ile Sphere `SpecialMesh` kullanan Block'tur.
+- **Ada sınırı:** Alçak çitin üstünde görünmez bir `FenceGuard` duvarı var (2,5–14,5 stud). Zıplayarak adadan düşülemez.
+- **Billboard:** En son 3 keşif ve ilk 3 kâşif gösterilir; yazılar doğma noktasından okunacak büyüklüktedir.
+- **Streaming:** `Workspace.StreamingEnabled` kapalı. Harita küçük ve yumurta gibi uzaktaki nesneler her zaman istemcide olmalı.
+- **Test place:** `IsTestPlace` işaretli derleme ayrı bir DataStore (`PlayerData_test`) kullanır.

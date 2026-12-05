@@ -18,6 +18,9 @@ Cinematic.FULL_FOR_FIRST_MIXES = 3 -- after this many mixes the short version pl
 
 local playing = 0 -- increases per play; older plays stop themselves
 local active = false
+local stopCurrent: (() -> ())? = nil
+-- The player's normal field of view, read once (a skipped cinematic must never leave it at 60).
+local normalFov = if workspace.CurrentCamera then workspace.CurrentCamera.FieldOfView else 70
 
 function Cinematic.isPlaying(): boolean
 	return active
@@ -33,33 +36,43 @@ function Cinematic.play(seconds: number)
 	if not camera then
 		return
 	end
+	-- A new cinematic replaces a running one: stop it cleanly first.
+	if stopCurrent then
+		stopCurrent()
+	end
 	playing += 1
 	local myPlay = playing
 	active = true
 	local spec = MapLayout.CINEMATIC_CAMERA
 	local p, l = spec.position, spec.lookAt
 	local target = CFrame.lookAt(Vector3.new(p[1], p[2], p[3]), Vector3.new(l[1], l[2], l[3]))
-	local oldFov = camera.FieldOfView
+	local oldFov = normalFov
 	camera.CameraType = Enum.CameraType.Scriptable
 	local glide = math.min(0.5, seconds / 3)
-	TweenService:Create(
+	local move = TweenService:Create(
 		camera,
 		TweenInfo.new(glide, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
 		{ CFrame = target, FieldOfView = spec.fov }
-	):Play()
+	)
+	move:Play()
 
 	local skipConn: RBXScriptConnection? = nil
 	local function finish()
+		-- Always drop this play's input connection and tween, even if a newer play took over.
+		if skipConn then
+			skipConn:Disconnect()
+			skipConn = nil
+		end
+		move:Cancel()
 		if playing ~= myPlay or not active then
 			return
 		end
 		active = false
-		if skipConn then
-			skipConn:Disconnect()
-		end
+		stopCurrent = nil
 		camera.FieldOfView = oldFov
 		camera.CameraType = Enum.CameraType.Custom
 	end
+	stopCurrent = finish
 	skipConn = UserInputService.InputBegan:Connect(function(input)
 		local kind = input.UserInputType
 		if

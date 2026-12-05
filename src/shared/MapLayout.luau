@@ -147,7 +147,8 @@ MapLayout.BILLBOARD_SIZE = { 26, 14 } -- width, height of the screen
 MapLayout.BILLBOARD_BOTTOM = 12 -- screen bottom height; high enough to be seen over the cauldron
 MapLayout.BILLBOARD_LEG_OFFSET = 13 -- legs stand left/right of the path
 -- Cinematic result camera (G10f): position and look-at point, 3D.
-MapLayout.CINEMATIC_CAMERA = { position = { 10, 9, 26 }, lookAt = { 0, 12, -14 }, fov = 60 }
+-- High enough that the result above the cauldron shows below the billboard, not over its avatar.
+MapLayout.CINEMATIC_CAMERA = { position = { 10, 24, 26 }, lookAt = { 0, 13, -14 }, fov = 60 }
 
 export type Footprint = { name: string, x: number, z: number, radius: number, tall: boolean }
 

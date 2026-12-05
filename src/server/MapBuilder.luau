@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
+local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
 local Models = require(ReplicatedStorage.Shared.Models)
 
 local MapBuilder = {}
@@ -38,8 +39,15 @@ local function part(parent: Instance, props: { [string]: any }): Part
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Material = Enum.Material.SmoothPlastic
+	local round = props.Shape == Enum.PartType.Ball
 	for key, value in props do
-		(p :: any)[key] = value
+		if not (round and (key == "Shape" or key == "Size")) then
+			(p :: any)[key] = value
+		end
+	end
+	if round then
+		-- Balls with an uneven size become stretched spheres (a Ball is always a sphere).
+		Shapes3D.makeRound(p, props.Size or Vector3.one)
 	end
 	p.Parent = parent
 	return p
@@ -315,6 +323,14 @@ local function buildFence(root: Folder)
 			Color = Color3.fromRGB(150, 105, 75),
 			Material = Enum.Material.Wood,
 		})
+		-- Invisible guard above the low fence: a jump (7.2 studs) must not carry anyone off the island.
+		part(root, {
+			Name = "FenceGuard",
+			Size = Vector3.new(length + 0.3, 12, 0.6),
+			CFrame = CFrame.lookAt(position + Vector3.new(0, 7.25, 0), Vector3.new(0, 8.5, 0)),
+			Transparency = 1,
+			CastShadow = false,
+		})
 	end
 end
 
@@ -476,7 +492,7 @@ local function buildPlaza(root: Folder): (Part, Vector3)
 		body.Transparency = 1
 	end
 	-- Low enough not to cover the giant billboard behind it (seen from the spawn).
-	local sign = billboard(body, "world.cauldron", UDim2.fromScale(14, 3.5), 5, 300)
+	local sign = billboard(body, "world.cauldron", UDim2.fromScale(10, 2.4), 3.6, 300)
 	sign.TextColor3 = Color3.fromRGB(150, 255, 150)
 	return body, position
 end
@@ -820,7 +836,8 @@ local function buildShopDisplays(root: Folder, facing: CFrame)
 				local tag = Instance.new("BillboardGui")
 				tag.Name = "PriceTag"
 				tag.Size = UDim2.fromScale(2.4, 0.9)
-				tag.StudsOffset = Vector3.new(0, 1.3, 0)
+				-- Back rows float higher so the tags do not hide each other.
+				tag.StudsOffset = Vector3.new(0, if s[2] < 0 then 1.3 elseif s[2] == 0 then 2.3 else 3.3, 0)
 				tag.MaxDistance = 40
 				tag.LightInfluence = 0
 				tag.Parent = anchor
@@ -1005,7 +1022,7 @@ local function buildSkyLandmarks(root: Folder)
 				local length = 2 * r * math.sin(math.rad(90 / segments)) * 1.06
 				skyPart(sky, {
 					Name = "RainbowArch",
-					Size = Vector3.new(2, 6, length),
+					Size = Vector3.new(6, 2, length), -- wide side faces the plaza
 					CFrame = CFrame.lookAt(position, position + tangent, Vector3.new(dx, 0, dz)),
 					Color = rgb(color),
 					Transparency = 0.2,

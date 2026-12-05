@@ -555,3 +555,64 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 - **Durum:** Test **çalıştırılamadı**. Anahtar dosyası var ama universe ve test place ID'leri henüz yer tutucu (sayı değil), bu yüzden hiçbir şey yayınlanmadı.
 
 **Kullanıcıdan beklenen:** `~/.config/oyun1/roblox.env` içindeki `ROBLOX_UNIVERSE_ID` ve `ROBLOX_TEST_PLACE_ID` değerlerine gerçek sayısal ID'leri yaz, sonra `scripts/engine-test.sh` çalıştır.
+
+## G10 inceleme düzeltmeleri (harita-testci Tur 2 + G10m kıdemli inceleme) (2026-12-05)
+- **harita-testci Tur 2:** 8 SORUN'un hepsi düzeltildi (ayrıntılar `docs/HARITA_RAPORU.md` → "Tur 2 düzeltmeleri"):
+  - Billboard yazıları okunur hale getirildi.
+  - Sinematik açı yükseltildi; test artık çakışmayı yakalıyor.
+  - Gökkuşağının yönü düzeltildi; yumurtalar çakışmıyor.
+  - Slime Lab saati 17,8 oldu, etiket çakışmaları giderildi.
+  - Elips şekiller gerçekten elips; konfeti yumurtanın yerinde.
+- **Kıdemli inceleme (`docs/INCELEME_RAPORU.md`):**
+  - KRİTİK yok.
+  - 8 ÖNEMLİ bulgunun 7'si düzeltildi. 8.'si (yayınlama uç noktası) resmi dokümanla doğrulandı, değişiklik gerekmedi.
+  - 16 KÜÇÜK bulgunun 13'ü düzeltildi; 3'ü G11 özetinde.
+- **Çit:** Görünmez `FenceGuard` ile zıplayarak adadan düşme engellendi.
+- **Testler:** 130 test geçiyor, lint hatasız. Motor testi atlandı (ID'ler yer tutucu).
+
+**Studio'da elle test**
+1. **Billboard:** Doğma noktasından billboard'daki isim ve son 3 keşif okunabilmeli.
+2. **Sinematik:** Sinematik sırasında sonuç billboard'un altında görünmeli. Patlamadan hemen sonra ekrana dokun: görüş açısı normale dönmeli, dar kalmamalı.
+3. **Çit:** Ada kenarına koşup zıpla; düşmemelisin.
+4. **Şekiller:** Yumurta ve bulutlar yuvarlak değil, uzun ve yassı görünmeli.
+5. **Yumurta süresi:** Yumurtayı 10 dk bulmazsan oturum içinde kendiliğinden açılmalı.
+
+---
+
+## G11 – G8–G10 özeti (2026-12-05)
+
+**Yapılanlar**
+- **G8 Parlaklık:** Bloom 0,3/2/18, Exposure −0,15, ışıklar ≤ 2, Neon sadece küçük vurgularda, parçacıklar ≤ 0,5.
+- **G9 Harita testi altyapısı:** Saf `MapLayout`, geometri testleri, `harita-testci` alt ajanı.
+- **G10 Büyük harita:**
+  - Ada yarıçapı 130; 4 bölge 78 stud uzakta. Doğma noktası kazanın yanında.
+  - Malzeme noktaları bölgelere dağıtılmış, en fazla 23.
+- **G10b Billboard:** Dev keşif billboard'u ve keşif akışı (saf `DiscoveryFeed`).
+- **G10c Malzeme şekilleri:** Malzemeler top değil, kendine benzeyen yer tutucu şekiller. Sonuçlar iki malzemeyi birleştiriyor.
+- **G10d Dükkân:** Büyücü marketi, vitrinler ("Buy" ile seçili açılan panel) ve el sallayan satıcı.
+- **G10e Açılış:** Siluetten renge açılış, harf harf isim, kitapta siluetler, yumuşak patlama.
+- **G10f Mix Bilgisayarı:** Borular ve atlanabilen sinematik kamera.
+- **G10g Malzemeler:** Trend malzeme seti ve 30 tarif.
+- **G10h Dil desteği:** EN/TR altyapısı (`Strings`, `L`).
+- **G10i Gökyüzleri:** Bölge temaları (saf `ZoneSky`) ve gökyüzü işaretleri.
+- **G10j Ses:** Ses haritası (`docs/SES.md`), `SoundCatalog`, kayıtlı grup ses seviyeleri, 3D ve titreşim.
+- **G10k Yumurta avı:** Gizemli Yumurta avı; sunucu otoritesi, kalıcılık, testler.
+- **G10l Motor testi:** Motor içi harita testi altyapısı (Open Cloud).
+- **G10m İnceleme:** Kıdemli inceleme ve düzeltmeler.
+- **Durum:** 130 Lune testi geçiyor, luau-lsp hatasız.
+
+**Harita raporunun kısa özeti** (`docs/HARITA_RAPORU.md`)
+- **Tur 1:** Bölge tabelaları, isim etiketleri, Pazar zemini, kazan etiketi ve çit sorunları bulundu, düzeltildi.
+- **Tur 2:** 13 kontrolün 8'i geçti, 5'inde toplam 8 SORUN çıktı ve hepsi düzeltildi.
+  - Geçenler: mesafeler, yürüme süreleri, malzeme ve yumurta noktaları, ada sınırı, parlaklık, performans.
+  - Parça sayısı: yaklaşık 405 statik, malzemelerle yaklaşık 600; sınır 800.
+
+**Açık kalanlar**
+- **Motor testi hiç çalışmadı:** `~/.config/oyun1/roblox.env` içindeki universe ve test place ID'leri yer tutucu.
+- **Ses ID'leri:** `docs/SES.md` → `SoundCatalog` içinde kullanıcının seçmesi gerekiyor. Şimdilik bazı yerleşik test sesleri var, çoğu sessiz.
+- **İncelemede ertelenenler:**
+  - Kopya `PendingEgg` tipi (luau-lsp sınırı).
+  - Yumurta sunucu akışının Lune testi.
+  - Gerçek parça sayısının motorda ölçülmesi.
+- **Henüz yapılmayanlar:** Butik/ayna; G10l yol testi bunu atlıyor.
+- **Kullanıcı kararı bekleyenler:** Malzeme temalarının yenilenmesi ve para kazanma kararları; bunlara dokunulmadı.

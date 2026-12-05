@@ -226,7 +226,13 @@ end
 -- Safe to call at any time: on timer, on leave, on shutdown, or on load after a crash.
 -- `now` (os.time) and `rolls` (two numbers in [0, 1)) are only used when the result becomes a
 -- Mystery Egg; they default to 0 and fixed rolls so tests stay deterministic.
-function PlayerData.finishBrew(data: Data, now: number?, rolls: { number }?): BrewOutcome?
+-- `occupied` lists hide spots where other players' eggs lie (EggHunt.spotKey).
+function PlayerData.finishBrew(
+	data: Data,
+	now: number?,
+	rolls: { number }?,
+	occupied: { [string]: boolean }?
+): BrewOutcome?
 	local pending = data.pendingBrew
 	if not pending then
 		return nil
@@ -261,7 +267,7 @@ function PlayerData.finishBrew(data: Data, now: number?, rolls: { number }?): Br
 		and EggHunt.isEligible(resultId, true, mixesBefore)
 	then
 		local r = rolls or { 0.5, 0.5 }
-		local zone, spot = EggHunt.pickSpot(recipeKey, r[1], r[2])
+		local zone, spot = EggHunt.pickSpot(recipeKey, r[1], r[2], occupied)
 		local egg: PendingEgg = {
 			resultId = resultId,
 			recipeKey = recipeKey,

@@ -86,7 +86,7 @@ return T.describe("ZoneSky", function()
 			T.expectTrue(theme.density <= 0.4, id .. " too foggy")
 			T.expectTrue(theme.haze <= 2.5, id .. " too hazy")
 			T.expectTrue(theme.saturation <= 0.25, id .. " too saturated")
-			T.expectTrue(theme.clockTime >= 12 and theme.clockTime <= 18.5, id .. " too dark")
+			T.expectTrue(theme.clockTime >= 12 and theme.clockTime <= 17.9, id .. " too dark")
 		end
 	end)
 end)

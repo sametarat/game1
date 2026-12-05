@@ -58,6 +58,7 @@ local function createRemotes()
 	folder.Parent = ReplicatedStorage
 end
 
+local expireLater: (Player, Data, EggHunt.PendingEgg) -> () -- defined below grantEgg
 local EGG_FLIGHT_SECONDS = 1.6 -- the egg lands after the client's flight animation
 
 local function isNear(player: Player, position: Vector3): boolean
@@ -189,9 +190,17 @@ end
 -- Mix sounds for everyone else on the server (display only, no secrets: no ingredients or result).
 local function tellOthers(player: Player, info: { [string]: any })
 	info.userId = player.UserId
+	-- Epic fanfares go to everyone (heard faintly map-wide); the rest only to players who can
+	-- hear the cauldron (the 3D sound fades out at 120 studs).
+	local everyone = info.rarity == "Epic"
+	local cauldron = World.getCauldronPosition()
 	for _, other in Players:GetPlayers() do
 		if other ~= player then
-			remotes.MixNearby:FireClient(other, info)
+			local character = other.Character
+			local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if everyone or (rootPart and (rootPart.Position - cauldron).Magnitude <= 130) then
+				remotes.MixNearby:FireClient(other, info)
+			end
 		end
 	end
 end
@@ -210,7 +219,8 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 	if not pending or pending.id ~= brewId then
 		return
 	end
-	local outcome = PlayerData.finishBrew(data, os.time(), { math.random(), math.random() })
+	local outcome =
+		PlayerData.finishBrew(data, os.time(), { math.random(), math.random() }, EggService.occupied(player))
 	if not outcome then
 		sendState(player, data)
 		return
@@ -229,6 +239,7 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 		task.delay(EGG_FLIGHT_SECONDS, function()
 			if DataService.getData(player) == data and data.pendingEgg == egg then
 				EggService.place(player, egg, rarity)
+				expireLater(player, data, egg)
 			end
 		end)
 		sendState(player, data)
@@ -304,6 +315,16 @@ local function grantEgg(player: Player, data: Data, position: Vector3?)
 	sendState(player, data)
 end
 
+-- An egg nobody breaks opens by itself after EggHunt.EXPIRE_SECONDS, also during the session,
+-- so a child who cannot find it is never stuck without mixing.
+expireLater = function(player: Player, data: Data, egg: EggHunt.PendingEgg)
+	task.delay(EggHunt.secondsLeft(egg, os.time()), function()
+		if DataService.getData(player) == data and data.pendingEgg == egg then
+			grantEgg(player, data, nil)
+		end
+	end)
+end
+
 local function onBreakEgg(player: Player, data: Data)
 	local egg = EggService.get(player)
 	if not data.pendingEgg or not egg then
@@ -311,6 +332,9 @@ local function onBreakEgg(player: Player, data: Data)
 	end
 	if not isNear(player, egg.Position) then
 		notify(player, "TooFar")
+		return
+	end
+	if not movedPlausibly(player, "BreakEgg") then
 		return
 	end
 	if EggService.hit(player) then
@@ -363,8 +387,11 @@ local function onLoaded(player: Player, data: Data)
 				end
 			end)
 		else
+			-- Another player's egg may lie on its old spot now: move to a free one in the zone.
+			egg.spot = EggHunt.relocate(egg, EggService.occupied(player))
 			local info = Catalog.Results[egg.resultId]
 			EggService.place(player, egg, if info then info.rarity else "Rare")
+			expireLater(player, data, egg)
 		end
 	end
 	local function onCharacter(character: Model)

@@ -36,26 +36,20 @@ local spawnPoint = Vector3.new(MapLayout.PLAYER_SPAWN[1], MapLayout.PLAZA_HEIGHT
 local targets = {}
 for i = 1, MapLayout.MAX_SPAWNS do
 	local zone, x, z = MapLayout.getSpawnPlacement(i)
-	table.insert(
-		targets,
-		{
-			name = "malzeme " .. i .. " (" .. MapLayout.Zones[zone].id .. ")",
-			pos = Vector3.new(x, floorY + 3, z),
-			ground = true,
-		}
-	)
+	table.insert(targets, {
+		name = "malzeme " .. i .. " (" .. MapLayout.Zones[zone].id .. ")",
+		pos = Vector3.new(x, floorY + 3, z),
+		ground = true,
+	})
 end
 for zone = 1, #MapLayout.Zones do
 	for spot = 1, MapLayout.EGG_SPOT_COUNT do
 		local x, z = MapLayout.getEggSpot(zone, spot)
-		table.insert(
-			targets,
-			{
-				name = "yumurta " .. MapLayout.Zones[zone].id .. " #" .. spot,
-				pos = Vector3.new(x, floorY + 3, z),
-				ground = true,
-			}
-		)
+		table.insert(targets, {
+			name = "yumurta " .. MapLayout.Zones[zone].id .. " #" .. spot,
+			pos = Vector3.new(x, floorY + 3, z),
+			ground = true,
+		})
 	end
 end
 do

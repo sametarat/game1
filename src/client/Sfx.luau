@@ -25,6 +25,8 @@ local groups: { [string]: SoundGroup } = {}
 local cooldowns = SoundCatalog.newCooldowns()
 local loops: { [string]: Sound } = {}
 local started = false
+local musicLevel = SoundCatalog.DEFAULT_VOLUMES.Music -- the player's setting
+local ducks = 0 -- cinematics currently ducking the music
 
 local function ensureStarted()
 	if started then
@@ -68,6 +70,10 @@ function Sfx.setVolumes(volumes: { [string]: number }?)
 	local clean = SoundCatalog.sanitizeVolumes(volumes)
 	for name, group in groups do
 		group.Volume = clean[name]
+	end
+	musicLevel = clean.Music
+	if ducks > 0 then
+		groups.Music.Volume = musicLevel * 0.3
 	end
 end
 
@@ -171,11 +177,16 @@ end
 -- Music ducks while the cinematic plays, then comes back.
 function Sfx.duckMusic(seconds: number)
 	ensureStarted()
+	-- The duck is a factor on the player's own level, so changing the setting meanwhile (or two
+	-- overlapping cinematics) never leaves the music stuck quiet.
 	local music = groups.Music
-	local level = music.Volume
-	TweenService:Create(music, TweenInfo.new(0.3), { Volume = level * 0.3 }):Play()
+	ducks += 1
+	TweenService:Create(music, TweenInfo.new(0.3), { Volume = musicLevel * 0.3 }):Play()
 	task.delay(seconds, function()
-		TweenService:Create(music, TweenInfo.new(0.8), { Volume = level }):Play()
+		ducks -= 1
+		if ducks == 0 then
+			TweenService:Create(music, TweenInfo.new(0.8), { Volume = musicLevel }):Play()
+		end
 	end)
 end
 

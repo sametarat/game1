@@ -18,3 +18,4 @@ sourcemap.json
 
 # luau-lsp cache (type definitions)
 /.luau-lsp
+.engine-test.project.json

@@ -3,6 +3,7 @@
 -- shifts, the explosion, the spinning result reveal and the short camera zoom.
 -- Nothing here changes game state; the server already decided the result.
 
+local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Models = require(ReplicatedStorage.Shared.Models)
+local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
 local Ui = require(script.Parent.Ui)
 
 local RARITY_COLORS = Ui.RarityColors
@@ -191,8 +193,7 @@ function Effects.eggFlight(to: Vector3, color: Color3, seconds: number)
 	local from = liquid.Position + Vector3.new(0, 2, 0)
 	local egg = Instance.new("Part")
 	egg.Name = "FlyingEgg"
-	egg.Shape = Enum.PartType.Ball
-	egg.Size = Vector3.new(2.4, 3, 2.4)
+	Shapes3D.makeRound(egg, Vector3.new(2.4, 3, 2.4))
 	egg.Color = color
 	egg.Anchored = true
 	egg.CanCollide = false
@@ -393,9 +394,19 @@ function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?)
 	light.Color = LIQUID_GREEN
 	setIntensity(body:GetAttribute("Active") == true)
 
-	-- Colourful confetti, few particles, no white burst.
-	confetti:Emit(30)
-	flash:Emit(1)
+	-- Colourful confetti, few particles, no white burst (at the egg when one broke).
+	if at then
+		local spot = Instance.new("Attachment")
+		spot.WorldPosition = at
+		spot.Parent = workspace.Terrain
+		local burst = confetti:Clone()
+		burst.Parent = spot
+		burst:Emit(30)
+		Debris:AddItem(spot, 3)
+	else
+		confetti:Emit(30)
+		flash:Emit(1)
+	end
 	softFlash()
 
 	local info = Catalog.Results[resultId]

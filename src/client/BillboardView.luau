@@ -16,7 +16,8 @@ local Ui = require(script.Parent.Ui)
 
 local BillboardView = {}
 
-local SHOW_SECONDS = 3 -- minimum time each new entry stays in the spotlight
+local SHOW_SECONDS = 3
+local MAX_QUEUE = 5 -- minimum time each new entry stays in the spotlight
 local PIXELS_PER_STUD = 24
 local SCREEN_COLOR = Color3.fromRGB(28, 22, 42)
 
@@ -68,6 +69,7 @@ function BillboardView.start(screen: BasePart)
 		Position = UDim2.fromScale(0.35, 0.05),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = L.t("billboard.waiting"),
+		MaxTextSize = 90, -- the default 28 px is tiny on a 26-stud screen
 		Parent = spot,
 	})
 	local subline = Ui.label({
@@ -76,6 +78,7 @@ function BillboardView.start(screen: BasePart)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Ui.Colors.accent,
 		Text = "",
+		MaxTextSize = 80,
 		Parent = spot,
 	})
 	-- Confetti emojis around the spotlight frame, only during a new entry.
@@ -91,7 +94,7 @@ function BillboardView.start(screen: BasePart)
 		})
 	end
 
-	-- Bottom left: latest 5. Bottom right: top 3 of this session.
+	-- Bottom left: latest 3. Bottom right: top 3 of this session (big enough to read from the spawn).
 	local function column(x: number, width: number, titleKey: string): { TextLabel }
 		Ui.label({
 			Size = UDim2.new(width, -12, 0.08, 0),
@@ -99,15 +102,17 @@ function BillboardView.start(screen: BasePart)
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = Ui.Colors.textDim,
 			Text = L.t(titleKey),
+			MaxTextSize = 48,
 			Parent = root,
 		})
 		local lines = {}
 		for i = 1, DiscoveryFeed.RECENT_COUNT do
 			lines[i] = Ui.label({
-				Size = UDim2.new(width, -12, 0.064, 0),
-				Position = UDim2.new(x, 12, 0.69 + (i - 1) * 0.062, 0),
+				Size = UDim2.new(width, -12, 0.095, 0),
+				Position = UDim2.new(x, 12, 0.69 + (i - 1) * 0.1, 0),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Text = "",
+				MaxTextSize = 48,
 				Parent = root,
 			})
 		end
@@ -190,6 +195,10 @@ function BillboardView.start(screen: BasePart)
 		end
 		showing = true
 		task.spawn(function()
+			-- A busy server must not leave the board minutes behind: keep only the newest few.
+			while #queue > MAX_QUEUE do
+				table.remove(queue, 1)
+			end
 			while #queue > 0 do
 				celebrate(table.remove(queue, 1) :: DiscoveryFeed.Entry)
 				task.wait(SHOW_SECONDS)

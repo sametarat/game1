@@ -49,6 +49,34 @@ return T.describe("EggHunt", function()
 		end
 	end)
 
+	T.it("two eggs never share a hide spot while another is free", function()
+		local key = "Kitten+Rocket" -- Kitten (Toy Market) and Rocket (Volcano)
+		local occupied = {}
+		local seen = {}
+		local total = #EggHunt.zonesFor(key) * MapLayout.EGG_SPOT_COUNT
+		for i = 1, total do
+			local zone, spot = EggHunt.pickSpot(key, 0.3, 0.3, occupied)
+			local k = EggHunt.spotKey(zone, spot)
+			T.expectTrue(not seen[k], "spot reused while others were free: " .. k)
+			seen[k] = true
+			occupied[k] = true
+		end
+		-- All taken: still returns a valid spot instead of failing.
+		local zone, spot = EggHunt.pickSpot(key, 0.3, 0.3, occupied)
+		T.expectTrue(zone >= 1 and spot >= 1)
+		-- Relocating on rejoin moves off a taken spot within the same zone.
+		local egg = { resultId = "AstroKitty", recipeKey = key, zone = 1, spot = 2, createdAt = 0 }
+		T.expectEqual(EggHunt.relocate(egg, {}), 2)
+		local moved = EggHunt.relocate(egg, { [EggHunt.spotKey(1, 2)] = true })
+		T.expectTrue(moved ~= 2)
+	end)
+
+	T.it("an egg opens by itself after the expiry time, also during the session", function()
+		local egg = { resultId = "AstroKitty", recipeKey = "Kitten+Rocket", zone = 1, spot = 1, createdAt = 100 }
+		T.expectEqual(EggHunt.secondsLeft(egg, 100), EggHunt.EXPIRE_SECONDS)
+		T.expectEqual(EggHunt.secondsLeft(egg, 100 + EggHunt.EXPIRE_SECONDS + 50), 0)
+	end)
+
 	T.it("only first-time Rare/Epic discoveries after the first mix become eggs", function()
 		T.expectTrue(EggHunt.isEligible("AstroKitty", true, 3)) -- Rare
 		T.expectTrue(EggHunt.isEligible("JetShark", true, 3)) -- Epic

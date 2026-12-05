@@ -1,5 +1,6 @@
 """Open Cloud runner for scripts/engine-test.sh (G10l). Standard library only.
 
+0. Refuses to go on if the test place is the experience's start (root) place: the live game.
 1. Publishes the built place to the TEST place (PATCH /assets/v1/assets/{placeId}, scope
    universe:publish) and waits for the operation.
 2. Starts a Luau Execution task with the test script on that place
@@ -22,23 +23,54 @@ UNIVERSE = os.environ["ROBLOX_UNIVERSE_ID"]
 PLACE = os.environ["ROBLOX_TEST_PLACE_ID"]
 
 
-def request(method, url, body=None, content_type=None):
-    headers = {"x-api-key": KEY}
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow redirects: the x-api-key header must not travel to another host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+OPENER = urllib.request.build_opener(NoRedirect)
+
+
+def scrub(text):
+    """Removes the key and the ids from anything that may end up in the committed report."""
+    for secret, name in ((KEY, "<key>"), (UNIVERSE, "<universe>"), (PLACE, "<place>")):
+        text = text.replace(secret, name)
+    return text
+
+
+def request(method, url, body=None, content_type=None, what="", auth=True):
+    headers = {"x-api-key": KEY} if auth else {}
     if content_type:
         headers["Content-Type"] = content_type
     req = urllib.request.Request(url, data=body, method=method, headers=headers)
     for attempt in range(6):
         try:
-            with urllib.request.urlopen(req, timeout=120) as resp:
+            with OPENER.open(req, timeout=120) as resp:
                 text = resp.read().decode("utf-8")
                 return json.loads(text) if text else {}
         except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", "replace")[:500]
+            detail = scrub(e.read().decode("utf-8", "replace")[:300])
             if e.code in (429, 503) and attempt < 5:
                 time.sleep(2 ** attempt)
                 continue
-            raise SystemExit(f"API hatası {e.code} {method} {url.replace(KEY, '***')}: {detail}") from None
-    raise SystemExit("API: çok fazla yeniden deneme")
+            raise SystemExit(f"API hatası {e.code} ({what or method}): {detail}") from None
+    raise SystemExit(f"API: çok fazla yeniden deneme ({what or method})")
+
+
+def guard_not_live_place():
+    """The experience's start place is the live game: never publish there."""
+    info = request(
+        "GET", f"https://games.roblox.com/v1/games?universeIds={UNIVERSE}", what="universe bilgisi", auth=False
+    )
+    data = info.get("data") or []
+    root = str(data[0].get("rootPlaceId")) if data else ""
+    if not root:
+        raise SystemExit("Deneyimin başlangıç place'i okunamadı; güvenlik için yayınlanmadı.")
+    if root == PLACE:
+        print("HATA: ROBLOX_TEST_PLACE_ID deneyimin başlangıç (canlı) place'i. Yayınlanmadı.", file=sys.stderr)
+        sys.exit(2)
 
 
 def publish(place_file):
@@ -52,15 +84,17 @@ def publish(place_file):
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"fileContent\"; filename=\"test.rbxl\"\r\n"
         f"Content-Type: application/octet-stream\r\n\r\n"
     ).encode() + data + f"\r\n--{boundary}--\r\n".encode()
-    op = request("PATCH", f"{API}/assets/v1/assets/{PLACE}", body, f"multipart/form-data; boundary={boundary}")
+    op = request(
+        "PATCH", f"{API}/assets/v1/assets/{PLACE}", body, f"multipart/form-data; boundary={boundary}", "yayınlama"
+    )
     path = op.get("path", "")
     for _ in range(60):
         if op.get("done"):
             break
         time.sleep(2)
-        op = request("GET", f"{API}/assets/v1/{path}")
+        op = request("GET", f"{API}/assets/v1/{path}", what="yayınlama durumu")
     if not op.get("done") or "error" in op:
-        raise SystemExit(f"Yayınlama başarısız: {json.dumps(op.get('error', op))[:300]}")
+        raise SystemExit("Yayınlama başarısız: " + scrub(json.dumps(op.get("error", op))[:300]))
     return op.get("response", {}).get("revisionId", "?")
 
 
@@ -70,16 +104,17 @@ def run_script(script):
         f"{API}/cloud/v2/universes/{UNIVERSE}/places/{PLACE}/luau-execution-session-tasks",
         json.dumps({"script": script, "timeout": "300s"}).encode(),
         "application/json",
+        "Luau Execution görevi",
     )
     path = task["path"]
     for _ in range(200):
         if task.get("state") in ("COMPLETE", "FAILED", "CANCELLED"):
             break
         time.sleep(3)
-        task = request("GET", f"{API}/cloud/v2/{path}")
+        task = request("GET", f"{API}/cloud/v2/{path}", what="görev durumu")
     logs = []
     try:
-        page = request("GET", f"{API}/cloud/v2/{path}/logs?view=FLAT")
+        page = request("GET", f"{API}/cloud/v2/{path}/logs?view=FLAT", what="görev logları")
         for item in page.get("luauExecutionSessionTaskLogs", []):
             logs.extend(item.get("messages", []))
     except SystemExit as e:
@@ -91,6 +126,7 @@ def main():
     place_file, script_file, report_file = sys.argv[1:4]
     with open(script_file, encoding="utf-8") as f:
         script = f.read()
+    guard_not_live_place()
     print("Test place'e yayınlanıyor…")
     version = publish(place_file)
     print(f"Yayınlandı (sürüm {version}). Luau Execution görevi gönderiliyor…")
@@ -122,9 +158,9 @@ def main():
         lines.append(f"| {c.get('name')} | {'✅' if c.get('ok') else '❌'} | {detail} |")
     if state != "COMPLETE":
         err = task.get("error") or {}
-        lines += ["", f"**Görev hatası:** `{err.get('code', '')}` {err.get('message', '')}"]
+        lines += ["", f"**Görev hatası:** `{err.get('code', '')}` " + scrub(str(err.get("message", "")))]
     if logs:
-        lines += ["", "## Log", "", "```"] + [str(l) for l in logs[-200:]] + ["```"]
+        lines += ["", "## Log", "", "```"] + [scrub(str(l)) for l in logs[-200:]] + ["```"]
     with open(report_file, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print(f"Rapor: {report_file} — durum {state}, başarısız {failed}")

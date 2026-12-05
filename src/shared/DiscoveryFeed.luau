@@ -5,7 +5,7 @@
 
 local DiscoveryFeed = {}
 
-DiscoveryFeed.RECENT_COUNT = 5
+DiscoveryFeed.RECENT_COUNT = 3
 DiscoveryFeed.TOP_COUNT = 3
 
 export type Kind = "discovery" | "hunt" -- hunt: a mystery egg is out there (G10k)
