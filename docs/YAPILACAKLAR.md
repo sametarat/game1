@@ -55,6 +55,15 @@ Kullanıcı haritayı oynadı: konsept ve oyuncuların iç içe olması hoşuna 
 - Ada kenarlarına alçak çit/korkuluk.
 - Sonra harita-testci alt ajanını çalıştır; SORUN çıkan maddeleri düzelt, tekrar çalıştır (en fazla 2 tur).
 
+## G10b – Dev Keşif Billboard'u (G11'den önce yap)
+Kullanıcı isteği: Keşif duyurusu sadece ekranda değil, haritanın sabit bir yerinde dev bir billboard'da da görünsün.
+- **Yer:** Kazan meydanının kenarında, doğma noktasına bakan, uzaktan okunabilen dev bir ekran (stadyum/Times Square ekranı gibi). Mevcut "Keşif Panosu/kitap heykeli" fikrinin yerini alabilir ya da onunla birleşebilir; harita her yerinden görünsün.
+- **Üst bölüm (son keşif, büyük):** Oyuncunun avatar fotoğrafı (Players:GetUserThumbnailAsync, HeadShot), adı (DisplayName), sonucun ikonu/adı ve nadirlik rengi. Yeni keşif gelince ekran parlayıp kısa bir animasyonla değişsin (konfeti çerçevesi, ses).
+- **Alt bölüm:** Bu sunucudaki son 5 keşif listesi ve "En çok keşif" ilk 3 oyuncu (bu oturum).
+- **Teknik:** Billboard bir Part üzerinde SurfaceGui; veriyi sunucu belirler ve istemcilere iletir (isimler Roblox'un görünen adları, ayrıca filtre gerekmez; serbest metin gösterilmez). Mobilde okunabilir yazı boyutu, parlaklık G8 kurallarına uygun (Neon yok).
+- **Sonraki adım için not (şimdi yapma):** "World First" (tüm sunucularda ilk bulan) için MessagingService + DataStore planı ILERLEME.md'ye yazılsın.
+- harita-testci kontrol listesine "billboard doğma noktasından ve kazandan okunabiliyor mu" maddesi eklensin.
+
 ## G11 → DUR
 - ILERLEME.md'ye G8–G10 özeti ve harita raporunun kısa özetini yaz. DUR ve kullanıcıya özet ver.
 - Not: Malzeme temalarının yenilenmesi (trend öğeler) ve para kazanma kararları kullanıcıdan gelecek; şimdilik dokunma.
