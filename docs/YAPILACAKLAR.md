@@ -100,6 +100,61 @@ Kullanıcı isteği: Karıştırma oyun içindeki bir bilgisayardan yapılsın; 
 - **Yerleşim kuralı:** Bilgisayar, kazan ve billboard'u kamera açısı tek kadraja alacak şekilde konumlandır; arada görüşü kapatan obje olmasın. Kamera konumu/hedefi yerleşim modülünde (G9) saf veri olsun ve testlensin (kazan ve billboard kamera görüş konisinin içinde).
 - harita-testci: "sinematik kadrajda sonuç ve billboard birlikte görünüyor mu, görüş açık mı" maddesini kontrol etsin.
 
+## G10g – Yeni trend malzeme seti (kullanıcı onayladı, G11'den önce yap)
+Kullanıcı kararı: Malzemeler çocuklar arasında hit olan şeyler olsun. Eski 10 malzeme ve 30 tarif tamamen bu setle değişir. TASARIM.md ve GORSEL.md'yi (mesh prompt listesi dahil) buna göre güncelle.
+
+**10 malzeme (ID → bölge):**
+- Slime Lab (eski Mucit Atölyesi, batı): `Slime`, `Squishy`, `Glitter`
+- Oyuncak Pazarı (güney, dükkân burada): `Plushie`, `BubbleTea`, `Kitten`
+- Okyanus & Gökkuşağı (eski Buz, doğu): `Shark`, `Rainbow`
+- Volkan (kuzey): `DinoEgg`, `Rocket`
+Bölge görsellerini sadece gerektiği kadar yeniden temala (isim tabelası, birkaç dekor); harita düzenini bozma. Malzeme fiyatları eski setteki fiyat kademeleriyle aynı dağılımda olsun; ekonomi kuralları (keşif ödülü > malzeme maliyeti, satış = maliyetin yarısı) korunur ve testlerle doğrulanır.
+
+**30 tarif (sıra önemsiz; geri kalan 15 çift → Gloop):**
+| Çift | Sonuç ID | Tür | Nadirlik |
+|---|---|---|---|
+| Slime + Glitter | GalaxySlime | Pet | Rare |
+| Plushie + DinoEgg | PlushDino | Pet | Common |
+| Shark + Rocket | JetShark | Pet | Epic |
+| BubbleTea + Squishy | BobaSquishy | Pet | Common |
+| Rainbow + Kitten | RainbowKitty | Pet | Rare |
+| Kitten + Slime | GooKitty | Pet | Common |
+| Kitten + Plushie | PlushKitty | Pet | Common |
+| Kitten + Shark | SharkCat | Pet | Rare |
+| Kitten + Rocket | AstroKitty | Pet | Rare |
+| Kitten + DinoEgg | DinoKitty | Pet | Common |
+| Kitten + BubbleTea | BobaCat | Pet | Common |
+| DinoEgg + Rocket | RocketRex | Pet | Epic |
+| DinoEgg + Rainbow | RainbowRaptor | Pet | Epic |
+| DinoEgg + Shark | Megalodon | Pet | Epic |
+| DinoEgg + Glitter | CrystalDragon | Pet | Epic |
+| DinoEgg + Squishy | DinoSquishy | Pet | Common |
+| Shark + Slime | SlimeShark | Pet | Rare |
+| Shark + Plushie | PlushShark | Pet | Common |
+| Shark + Rainbow | RainbowShark | Pet | Rare |
+| Slime + Rainbow | RainbowSlime | Gear | Common |
+| Slime + Squishy | SquishBall | Gear | Common |
+| Slime + BubbleTea | SlimeBoba | Gear | Common |
+| Glitter + Rainbow | Unicorn | Pet | Epic |
+| Glitter + Plushie | SparkleBear | Pet | Rare |
+| Glitter + Rocket | Firework | Gear | Rare |
+| Glitter + BubbleTea | GlitterBoba | Gear | Common |
+| Rainbow + Rocket | RainbowJet | Gear | Rare |
+| Rainbow + BubbleTea | RainbowBoba | Gear | Common |
+| Squishy + Plushie | MochiBun | Pet | Common |
+| Rocket + Plushie | Teddynaut | Pet | Rare |
+(14 Common, 10 Rare, 6 Epic.)
+
+- Recipes, Models kayıtları, ara (çok parçalı) görseller, Keşif Kitabı siluetleri, dükkân vitrini, ses eşlemeleri ve analitik olay adları yeni ID'lere geçsin. Eski ID'ler hiçbir yerde kalmasın (grep ile doğrula).
+- Veri: Oyun henüz yayınlanmadı. `sanitize` bilinmeyen malzeme/sonuç ID'lerini sessizce atsın ve bunun testi olsun; gerekirse store adını `PlayerData_v2` yap.
+- Testler: 45 çiftin hepsi tanımlı (30 tarif + 15 Gloop), çift sırası fark etmez, nadirlik sayıları 14/10/6, her ID'nin Models kaydı ve ara görseli var.
+
+## G10h – Dil desteği altyapısı (G11'den önce yap)
+- Oyuncuya görünen tüm metinler `src/shared/Strings.luau` içinde anahtarlarla dursun (varsayılan `en`, ek olarak `tr`). Kod içinde sabit metin kalmasın; malzeme ve sonuç adları da buradan gelsin.
+- İstemci dili `LocalizationService` ile seçilsin; desteklenmeyen dilde `en`'e düşsün. Saf seçim fonksiyonu (`Strings.get(locale, key, params)`) Lune ile testli olsun: her anahtar `en` ve `tr`'de var, eksik çeviri `en`'e düşer, `{name}` gibi parametreler doğru dolar.
+- Roblox'un otomatik çevirisi diğer diller için açık kalabilsin diye metinleri tam cümle olarak tut, parça parça birleştirme yapma.
+- Malzeme seti bölgeye/dile göre DEĞİŞMEZ: herkes aynı 10 malzeme ve 30 tarifi görür (keşif billboard'u ve arkadaşlarla paylaşım ortak kalsın). Bölgeye özel içerik ileride sınırlı süreli etkinlik olarak düşünülecek; şimdi kodlama.
+
 ## G11 → DUR
 - ILERLEME.md'ye G8–G10 özeti ve harita raporunun kısa özetini yaz. DUR ve kullanıcıya özet ver.
 - Not: Malzeme temalarının yenilenmesi (trend öğeler) ve para kazanma kararları kullanıcıdan gelecek; şimdilik dokunma.
