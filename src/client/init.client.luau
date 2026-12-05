@@ -38,6 +38,7 @@ local Ui = require(script.Ui)
 local SkyController = require(script.SkyController)
 local DailyGiftView = require(script.DailyGiftView)
 local SnowView = require(script.SnowView)
+local InviteView = require(script.InviteView)
 local EventsClient = require(script.EventsClient)
 local Products = require(ReplicatedStorage.Shared.Products)
 local TreeView = require(script.TreeView)
@@ -647,6 +648,9 @@ treeView = TreeView.start({ -- the tree card, its celebrations and the reward pa
 		return hud.isPanelOpen() or (boutique ~= nil and boutique.isOpen())
 	end,
 })
+InviteView.start(function(): boolean -- invite friends (G18g), only where allowed
+	return hud.isPanelOpen() or (boutique ~= nil and boutique.isOpen())
+end)
 -- Event sets (G18f, the Frost set) are shown and sold only while their event runs.
 for _, eventId in Products.EVENT_SETS do
 	EventsClient.watch(eventId, function(on: boolean)

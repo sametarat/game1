@@ -160,6 +160,7 @@ UiLayout.HUD = {
 	slotGap = 6,
 	eventCard = { w = 168, h = 64, gap = 8 }, -- winter cards (KisHUD.png): tree, Kar Dede
 	snowball = 64, -- throw button (G18e), square
+	invite = 48, -- invite friends (G18g), square
 	bagPad = 6,
 }
 
@@ -186,6 +187,8 @@ function UiLayout.hud(w: number, h: number, bagSlots: number): { [string]: Rect 
 	put("coins", x0, 8, H.coins.w, H.coins.h, false)
 	put("level", x0 + H.coins.w + H.topGap, 4, H.level.w, H.level.h, true)
 	put("notice", w / 2 - H.notice.w / 2, H.notice.y, H.notice.w, H.notice.h, false)
+	-- Invite friends (G18g, hidden when not supported or restricted): right of the level pill.
+	put("invite", x0 + row + 8, 4, H.invite, H.invite, true)
 	-- Left: goals under the Roblox menu.
 	local menuZone = zone(w, h, "robloxMenu")
 	local gy = math.max(menuZone.y + menuZone.h + UiLayout.MARGIN, H.notice.y)
@@ -286,6 +289,7 @@ function UiLayout.problems(w: number, h: number, scale: number, rects: { [string
 		"eventCard1",
 		"eventCard2",
 		"snowball",
+		"invite",
 	}
 	for i, a in top do
 		for j = i + 1, #top do

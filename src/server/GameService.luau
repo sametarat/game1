@@ -66,6 +66,7 @@ local NOTICE_CODES: { [string]: boolean } = {
 	SnowSettling = true, -- G18e: this pile is on your cooldown
 	SnowStashed = true, -- G18e: bag full, the Snowflake waits for room
 	NoSnowballs = true, -- G18e: take snow from a pile first
+	FriendBonus = true, -- G18g: played with a friend
 }
 
 local remotes: { [string]: RemoteEvent } = {}

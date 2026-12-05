@@ -16,6 +16,9 @@ local Inventory: typeof(require(game.ReplicatedStorage.Shared.Inventory)) = if s
 local SoundCatalog: typeof(require(game.ReplicatedStorage.Shared.SoundCatalog)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.SoundCatalog)
 	else (require :: any)("../shared/SoundCatalog")
+local FriendBonus: typeof(require(game.ReplicatedStorage.Shared.FriendBonus)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.FriendBonus)
+	else (require :: any)("../shared/FriendBonus")
 local DailyGift: typeof(require(game.ReplicatedStorage.Shared.DailyGift)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.DailyGift)
 	else (require :: any)("../shared/DailyGift")
@@ -109,6 +112,7 @@ export type Data = {
 	daily: { last: number, streak: number, weeks: number }, -- daily gift row (G18d, Shared.DailyGift)
 	snowflakes: number, -- Snowflakes ever picked up (G18e; the winter reward path counts them)
 	noSnowballs: boolean, -- settings: snowballs pass through me (G18e)
+	friendBonusAt: number, -- os.time() of the last playing-with-a-friend bonus (G18g), 0 = never
 	progress: Progress,
 }
 
@@ -149,6 +153,7 @@ function PlayerData.newTemplate(): Data
 		daily = DailyGift.new(),
 		snowflakes = 0,
 		noSnowballs = false,
+		friendBonusAt = 0,
 		progress = PlayerData.newProgress(),
 	}
 end
@@ -330,6 +335,7 @@ function PlayerData.sanitize(data: Data)
 	data.daily = DailyGift.sanitize(data.daily)
 	data.snowflakes = if isCount(data.snowflakes) then math.floor(data.snowflakes) else 0
 	data.noSnowballs = data.noSnowballs == true
+	data.friendBonusAt = if isCount(data.friendBonusAt) then data.friendBonusAt else 0
 
 	-- A pending egg must still point at a real recipe that is not discovered yet.
 	local egg = data.pendingEgg
@@ -906,6 +912,15 @@ function PlayerData.collectSnowflake(data: Data): boolean
 		return true
 	end
 	return false
+end
+
+-- Playing with a friend (G18g): records the bonus if it is due. The caller then gives the XP.
+function PlayerData.takeFriendBonus(data: Data, since: { [number]: number }, now: number): boolean
+	if not FriendBonus.isDue(since, data.friendBonusAt, now) then
+		return false
+	end
+	data.friendBonusAt = now
+	return true
 end
 
 -- The title shown under the level badge (G18f), or nil.

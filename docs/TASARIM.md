@@ -680,6 +680,14 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
   - **Panel:** 7 gün baştan görünüyor. Sonraki hediyeye kalan gerçek süre yazıyor. Açılış gösterisinde kutu sallanıyor, kapak uçuyor, ödül yükseliyor.
   - **Kim veriyor:** Meydandaki hediye kutusu (7.8, −7.8). Kışta kutu kalkıyor ve hediyeyi Kar Dede veriyor (21, −11): 25 stud, el sallıyor, 16 parça.
 - **Günlük hediye:** Art arda giriş günleri 1–7, içerikleri sabit ve önceden görünür. Gün kaçırılırsa seri başa döner ama hiçbir şey kaybedilmez. Kışta hediyeyi Kar Dede verir, etkinlik dışında meydandaki hediye kutusu.
-- **Arkadaş daveti:** `SocialService:PromptGameInvite`; desteklenmiyorsa düğme gizlenir. Arkadaşla aynı sunucuda oynayınca ikisine de küçük XP bonusu verilir (saatte bir).
-- **Politika kontrolü:** `PolicyService` okunamazsa oyuncu kısıtlı sayılır (güvenli taraf). Kısıtlı oyuncuda satış düğmeleri ve sosyal bağlantılar gizlenir.
+- **Arkadaş daveti (G18g, kod):** `Client.InviteView`. Pembe 👋 "Davet et" düğmesi seviye hapının sağında duruyor (`UiLayout.hud` içindeki `invite`, 48 px).
+  - Düğme `SocialService:PromptGameInvite` açıyor.
+  - Sadece `CanSendGameInviteAsync` true döner ve politika sosyal özelliklere izin verirse görünüyor. Herhangi bir çağrı başarısız olursa gizli kalıyor.
+- **Arkadaşla oynama bonusu (G18g):** `Shared.FriendBonus` saf ve testli; sunucuda `Server.FriendService`.
+  - Sunucu 30 sn'de bir aynı sunucudaki Roblox arkadaşlarını buluyor (`IsFriendsWithAsync`, çift başına önbellek; hata "arkadaş değil" sayılıyor).
+  - Bir arkadaş 5 dakikadır buradaysa ikisi de +25 XP alıyor ("Arkadaşınla oynuyorsun").
+  - En fazla saatte bir. Son bonus zamanı kayıtta (`data.friendBonusAt`), çıkıp girmek sıfırlamıyor.
+- **Politika kontrolü (G18g):** `Shared.Policy.fromInfo` saf ve testli. `PolicyService` okunamazsa ya da alan eksikse oyuncu kısıtlı sayılıyor (güvenli taraf).
+  - Sosyal: davet düğmesi ve sosyal bağlantılar sadece `AllowedExternalLinkReferences` varsa, Çin politikası yoksa ve içerik paylaşımı kapalı değilse görünüyor.
+  - Satış: oyun ücretli şans ürünü satmıyor. `paidRandom` kuralı ileride böyle bir ürün olursa diye var. Diğer Robux satışları (kozmetik, şanssız) kısıtlı oyuncuda da görünüyor.
 - **Dashboard adımları (planlayıcı yapar):** sunucu boyutu 14, özel sunucu, Kış Seti ürünleri.
