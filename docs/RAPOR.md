@@ -179,3 +179,55 @@ Kodu okuyarak yaptığım denetim. Motor testi 403 yüzünden çalışmadığı 
 1. API yetkisini düzelt ve motor testini çalıştır. Parça ve ışık bütçesi böylece ölçülür (madde 11 ve 14).
 2. Studio'da telefon emülatörlerinde (iPhone SE, küçük Android) arayüze bak: çanta joystick ile çakışıyor mu, butonlar rahat basılıyor mu (madde 7 ve 8).
 3. Creator Dashboard'da olgunluk anketini doldur; hedef "Minimal" (tasarım belgesi 0.6).
+
+## Yayın öncesi son düzeltmeler (2026-12-05)
+Her madde ayrı commit edildi. Push yapılmadı.
+
+### 1. Eksik sesler: aday ID listesi (`25c5be5`)
+- **Neden ses yok:** `SoundCatalog`'da 15 sesin ID'si boş; uyarı bunlardan geliyor. 8 ses için aday ID'ler `docs/SES.md` sonundaki "Aday ses ID'leri" tablosunda.
+- **Nasıl doğrulandı:** Adaylar Roblox'un açık Toolbox API'siyle bulundu. Her biri için şunlar API'den kontrol edildi:
+  - Türü **Audio**.
+  - Yükleyeni **Roblox** ya da Roblox'un lisanslı kütüphanesi **APMOfficial**.
+  - Süresi.
+- **Doğrulanmayan:** **Sesler dinlenmedi.** Bu yüzden ID'leri kataloğa koymadım; Studio'da Toolbox'tan dinleyip sen seçmelisin.
+- **İyi adaylar:**
+  - `ui.open`: Roblox_UI_Cute_Pop.
+  - `mix.beep`: Roblox 8Bit Blip.
+  - `mix.riser`: Roblox 8Bit Riser.
+  - `ui.close`: Roblox Soft Click.
+  - `mix.drumroll`: APM davul sesleri. Uzunlar (8–9 sn), kesilmeleri gerekir.
+  - `music.plaza`: APM Happy Ukulele.
+- **Bulunamayanlar:** `ui.boop` ve `crowd.wow` için uygun aday yok; Toolbox'ta elle aranmalı.
+- **Liste dışında kalanlar:** 5 ortam sesi (`ambience.*`), `pet.idle` ve `egg.land`.
+
+### 2. "rbxassetid://203785492 … Asset type does not match requested type" — **bulunamadı, düzeltilmedi**
+- **Ne olduğu:** Roblox API'sine göre 203785492 bir **ses** dosyası: "Pop Close Sound", bir kullanıcı yüklemiş. Bir şey onu ses dışında bir tür olarak (resim, mesh ya da doku) yüklemeye çalışıyor.
+- **Nerede aranıp bulunamadığı:**
+  - Repodaki bütün dosyalar: kaynak, paketler, `fabrika/`, ikili dosyalar dahil.
+  - `rojo build` ile derlenen place.
+  - Git geçmişi.
+- **Olası kaynak:** Rojo'nun yönetmediği bir nesne. Ya Studio'daki place dosyasında elle ya da Toolbox'tan eklenmiş bir nesne (ör. bir Decal/ImageLabel'ın Image alanına ses ID'si yazılmış), ya da bir Studio eklentisi.
+- **Studio'da bulmak için** Command Bar'a yapıştır:
+  ```lua
+  for _, d in game:GetDescendants() do
+  	for _, p in { "Image", "Texture", "TextureID", "MeshId", "SoundId", "AnimationId", "SkyboxBk", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp", "SkyboxDn" } do
+  		local ok, v = pcall(function() return (d :: any)[p] end)
+  		if ok and type(v) == "string" and v:find("203785492") then print(d:GetFullName(), p) end
+  	end
+  end
+  ```
+- **Sonuç ne gösterirse:**
+  - Çıktı bir nesne gösterirse o nesneyi sil ya da doğru ID'yi koy.
+  - Hiçbir şey çıkmazsa kaynak bir eklentidir. Eklentileri kapatıp Play ile dene.
+- **Durum:** Uydurma bir düzeltme yapmadım.
+
+### 3. Pano ile sayacın çakışması (`95bbf77`)
+- **Sorun:** Başlangıç noktasından ve kazandan bakınca keşif panosu ekranın üst ortasına denk geliyor. Coin sayacı tam orada olduğu için "Be the first to discover something!" yazısını kapatıyordu.
+- **Çözüm:** Panoyu değil sayacı taşıdım.
+  - Panoyu taşımak haritayı değiştirir; bu da motor testini gerektirir (şu an 403) ve sinematik kamera açısını bozar.
+  - Coin sayacı artık **sol kenarda, ortanın biraz üstünde**: sohbet penceresinin altında, joystick'in üstünde. Coin'ler yine karttan sayaca uçuyor.
+  - İlk dakika rehber çubuğu, sayacın eski yerine, en üste çıktı. Sadece ilk adımlarda görünüyor.
+- **Riskler, Studio'da bakılmalı:**
+  - Rehber çubuğu ilk dakikada panonun üst kenarına hâlâ değebilir.
+  - Mağaza paneli açıkken sayacın sağ ucu panelin altında kalabilir.
+- **Testler:** 156 geçti, analiz hatasız.
