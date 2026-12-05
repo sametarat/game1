@@ -287,3 +287,13 @@ Takas, iki kişilik tarifler, reklamlar, şansa dayalı ürünler, tüm sunucula
 - **Yumurta sonucu:** "Hemen giy" butonu için kart 6 sn daha ekranda kalır.
 - **Efektleri azalt:** Bu seçenek (Ö11) sarsıntıyı kaldırır ve süreleri %60'a indirir. Ayar henüz yok, parametre hazır.
 - **Dünyada ilk şeridi:** Metni hazır; Ö12 ile bağlanacak.
+
+## Varlık denetimi (AssetAudit)
+- **Kural listesi:** `Shared.AssetRules` (saf, testli) yanlış kullanılan asset ID'lerinin listesini tutar.
+  - Örnek: 203785492 bir **ses** ("Pop Close Sound"). Bir resim ya da doku alanına yazılınca Roblox "Asset type does not match requested type" hatası verir.
+- **Ne yapar:** Sunucu açılırken, dünya kurulmadan ve modeller klonlanmadan önce, `Server.AssetAudit` bu ID'leri temizler. Kodla kurulmayan nesnelere bakar:
+  - Studio modelleri (`ReplicatedStorage.Assets.Models`).
+  - Place dosyasına elle konanlar: Workspace, StarterGui, Lighting vb.
+- **Uyarı:** Temizlediği her yeri tam yoluyla `warn` eder; nesne Studio'da kalıcı olarak düzeltilmeli.
+- **Ses alanı:** `SoundId` alanında bu ID'ye dokunulmaz.
+- **Kod koruması:** Bir test, `src` altındaki kodda bu ID'lerin geçmediğini kontrol eder.

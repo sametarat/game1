@@ -1,10 +1,13 @@
 --!strict
 -- Server entry point. Order matters: remotes and world exist before player data starts loading.
 
+local AssetAudit = require(script.AssetAudit)
 local DataService = require(script.DataService)
 local GameService = require(script.GameService)
 local World = require(script.World)
 
+-- Wrong asset ids in hand-placed or Studio models are cleared before anything is cloned.
+AssetAudit.run()
 World.start()
 GameService.start()
 DataService.start()
