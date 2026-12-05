@@ -33,3 +33,28 @@ Onaylanan "Oyun Hissi" planını bitir.
 ## G7 – Para kazanma planı → DUR
 - "Fast Cauldron" Game Pass ve "Ingredient Pack" Developer Product için uygulama planını yaz (ProcessReceipt idempotent, PurchaseGranted sadece kayıttan sonra, MarketplaceService, Studio'da test yöntemi, satın alma arayüzü kuralları).
 - Kodu yazma; planı ILERLEME.md'ye ekle. DUR ve kullanıcıya G1–G7'nin genel özetini ver.
+
+---
+# İkinci tur (kullanıcı geri bildirimi, 5 Aralık)
+Kullanıcı haritayı oynadı: konsept ve oyuncuların iç içe olması hoşuna gitti; harita biraz küçük, bazı yerler çok parlıyor. Aşağıdakileri sırayla, onay beklemeden uygula; her görevden sonra test, commit, push ve ILERLEME.md güncellemesi.
+
+## G8 – Parlaklık düzeltmesi
+- Bloom: Intensity 0.3, Threshold 2, Size 18. Gerekirse Lighting.ExposureCompensation hafif negatif.
+- Neon materyali sadece küçük vurgularda (rün çizgileri, küçük kristaller) kalsın; büyük yüzeylerde SmoothPlastic/Glass/Ice gibi materyaller kullan.
+- PointLight Brightness ≤ 2, Range makul; kazan ışığı da dahil.
+- Büyük beyaz/sarı yüzeylerin rengini biraz koyulaştır (parlama yapmasın).
+
+## G9 – Harita testi altyapısı
+- `.claude/agents/harita-testci.md` alt ajanı repoda hazır; onu kullanacağız.
+- Harita yerleşim verisini (bölge merkezleri, nokta konumları, yol genişlikleri, ada yarıçapı, doğma/kazan/dükkân konumları) saf bir modülde topla ki Lune ile test edilebilsin.
+- `tests/map.spec.luau`: noktalar arası ≥15 stud, her şey ada sınırında, doğma–kazan mesafesi 25–45 stud, kazandan bölgelere 40–90 stud, objeler üst üste değil.
+
+## G10 – Haritayı büyüt ama oyuncuları dağıtma
+- Ada yarıçapını ~%30 büyüt; kazan meydanı kompakt kalsın (oyuncular merkezde buluşmaya devam etsin).
+- Bölgeleri biraz dışa al, aralarına küçük dekor (ağaç, fener, kaya) koy; ada kenarına şelale ve uzakta süzülen küçük ada/bulutlarla büyüklük hissi ver (yürüme mesafesini aşırı artırmadan).
+- Ada kenarlarına alçak çit/korkuluk.
+- Sonra harita-testci alt ajanını çalıştır; SORUN çıkan maddeleri düzelt, tekrar çalıştır (en fazla 2 tur).
+
+## G11 → DUR
+- ILERLEME.md'ye G8–G10 özeti ve harita raporunun kısa özetini yaz. DUR ve kullanıcıya özet ver.
+- Not: Malzeme temalarının yenilenmesi (trend öğeler) ve para kazanma kararları kullanıcıdan gelecek; şimdilik dokunma.
