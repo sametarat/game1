@@ -479,6 +479,13 @@ Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikala
 - Sinematik açılışta müzik kısılır (mevcut ducking), sonra geri gelir. Ayarlarda "Müzik" kaydırıcısı ayrı olsun (varsayılan %60).
 **2. Ortam sesleri:** Planlayıcının sentezlediği ortam döngüleri kullanıcıya doğal gelmedi ve kaldırıldı. Ortamlar kütüphaneden **tanınabilir gerçek kayıtlar** olacak, müziğin altında kısık. Planlayıcı uygun ID'leri `docs/SES.md`'ye yazacak; geldiğinde bağla (Meydan: kuş + hafif rüzgâr + kazan fokurtusu; Volkan: yumuşak lav fokurtusu, korkutucu değil; Slime Lab: vıcık baloncuklar; Oyuncak Pazarı: uzaktan çocuk/çarşı uğultusu, çok kısık; Okyanus: mevcut). Ortam grubunun seviyesi müzikten belirgin şekilde düşük olsun.
 
+## G16c – Arayüz seslerini stüdyo kayıtlarına geçir + Studio dinleme paneli (kullanıcı: "kulak tırmalıyor, yapay olduğu belli")
+- `docs/SES.md` → "Stüdyo kayıtlarına geçiş" tablosu: 22 anahtarın hepsine 1. adayı bağla. Ton setinin ID'leri artık kullanılmayacak. `KIT_PEAK`/tonal kuralını bu sesler için kaldır ya da yeniden yaz; testleri güncelle.
+- Tablodaki "Bölge" değerleri için `PlaybackRegion` kullan; sona 80 ms'lik yumuşak kısma ekle. Tıklama, pop ve kabuk seslerine ±%4 rastgele perde ver. Gerçek kayıtlarda reverb −20 dB olsun.
+- Yeni anahtarlar: `unlock` (bölge kilidi açılınca) ve `level.up` (G16'da bu anlar için ses varsa onlara bağla).
+- **Ses Dinleme paneli (sadece Studio'da; `RunService:IsStudio()`, yayında hiç yüklenmez):** Her anahtar bir satır; her aday için ▶ düğmesi ve "Seç" düğmesi. Altında "Seçimleri yazdır" düğmesi; çıktıya `anahtar = id` satırları basar. Kullanıcı bu satırları planlayıcıya yapıştıracak. Panel klavyede F8 ile açılsın.
+- Kontrol listesi: coin yetmediğinde çıkan uyarı `ui.boop` olsun; sert ya da tiz bir ses olmasın.
+
 ## G16b – İnceleme
 - kidemli-inceleyici G16 commit'lerine baksın: kilitlerin sunucuda zorlanması (istemci kapıyı silse bile kilitli bölgeden toplayamaz), veri göçü, XP/coin sömürüsü (aynı eylemi tekrar ederek sınırsız XP), mobil arayüz. KRİTİK'leri düzelt.
 

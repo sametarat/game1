@@ -209,3 +209,43 @@ Kullanıcı sentezlenmiş ortam ve kış seslerini reddetti ("kışı ve kardan 
 - Havai fişek: sadece kaynağı belirsiz kullanıcı yüklemeleri var. Kar Dede 5. boy kutlamasında havai fişek yerine `kis.bellShake` + ton setinden `rarity.Legendary` çalar.
 - Parıltı / buz: ton setindeki `rarity.*` ve `egg.hint` çanları zaten bu işi görüyor ve aynı tonda.
 - **Kar Dede'nin sesi** (kahkaha "ho ho", hapşırık, "brrr" titreme): Bulunan sesler ya başka karakterlerden alınmış ya da kaynağı belirsiz. Plan: kullanıcı telefonla kendi sesini kaydeder, planlayıcı perde, reverb ve seviye işleyip yükler. Böylece ses özgün olur ve telif riski kalmaz. Anahtarlar `kis.laugh`, `kis.sneeze`, `kis.shiver`; dosyalar gelene kadar boş kalır.
+
+
+## Stüdyo kayıtlarına geçiş: arayüz ve ödül sesleri (planlayıcı, 2026-12-05)
+Kullanıcı ton setindeki sentez sesleri reddetti: "uyarı sesleri kulak tırmalıyor, yapay zekâ çıktısı olduğu belli". Bu 22 sesin hepsi **sadece ProSoundEffects (PSE) ve APM kayıtlarıyla** değiştirilecek. Bu kütüphaneler gerçek stüdyo kayıtları ve Roblox'ta kullanım izinleri var.
+
+**Ses karakteri:** Ahşap, cam, zil ve arp gibi sıcak, akustik ve yumuşak tınılar. Metalik bip, kare dalga ya da tiz ve keskin ses yok.
+
+Her anahtar için 1. aday varsayılan olarak çalar; 2. ve 3. adaylar Studio'daki dinleme panelinde seçilebilir.
+
+| Anahtar | 1. aday | 2. ve 3. aday | Not |
+|---|---|---|---|
+| `ui.click` | 9120917861 Temple Block soft (PSE) | 9120917794, 9119719019 Switch click | Ahşap "tok" |
+| `ui.boop` (uyarı) | 9120917438 Temple Block soft (PSE) | 9120917605, 9114428166 Finger snap | Yumuşak uyarı; bip yok |
+| `ui.pop` | 9112872239 Small Bubbles Pop (PSE) | 9112872244, 9112872058 | |
+| `ui.open` | 9119377608 Soft Whoosh 1 (PSE) | 9113842150 Cloth Whoosh | Bölge: ilk 0,6 sn |
+| `ui.close` | 9119377637 Soft Whoosh 2 (PSE) | 9113842305 Cloth Whoosh 4 | Bölge: ilk 0,5 sn |
+| `coin.small` | 9117885276 Power Up Sweetener 14 (PSE) | 9113728756 Cash Register 5 | |
+| `coin.big` | 9113728625 Cash Register 1 (PSE) | 9113728756 | |
+| `purchase` | 9113728049 Cash Register 2 (PSE) | 9113728042 | "Ka-ching" |
+| `mix.tick` | 9120917978 Temple Block (PSE) | 9120917609 | Geri sayım |
+| `mix.beep` | 9120917604 Temple Block (PSE) | 9120917813 | |
+| `gloop` | 9114519462 Food Glop Wet 8 (PSE) | 9112872437 Bubbles | |
+| `billboard.drop` | 9119377942 Soft Suck Whoosh 4 (PSE) | 9045190324 Soft Whoosh Hit (APM) | |
+| `rarity.Common` | 1841210107 Marimba Chimes (APM) | 1842312835 Glockenspiel (a) | Bölge: ilk 1,5 sn |
+| `rarity.Rare` | 1840525338 Harp Glissando B (APM) | 1840525342 Harp Gliss A | Bölge: ilk 2,5 sn |
+| `rarity.Epic` | 1836860398 Winning Spirit (APM) | 9047103106 All It Takes Sting 2, 1848016523 Global Success Sting | Kısa müzik sting'i |
+| `discovery.reward` | 1842312835 Glockenspiel Sounds a (APM) | 1842312856 (b) | Bölge: ilk 1,5 sn |
+| `egg.hint` | 1842312856 Glockenspiel Sounds b (APM) | 9117885276 | Bölge: ilk 0,8 sn |
+| `egg.crack1/2/3` | 9113959343 / 9113959071 / 9113958649 Crack Egg Crunchy (PSE) | 9120490790 Walnut shell crack | Gerçek kabuk çatlaması |
+| `equip.on` | 9113842305 Cloth Whoosh 4 (PSE) | 9119377608 | |
+| `equip.off` | 9113842150 Cloth Whoosh 1 (PSE) | 9119377637 | Bölge: ilk 0,5 sn |
+| `unlock` (bölge kilidi açılır) | 9116324156 Lock Unlock Door 10 (PSE) + `rarity.Rare` | 9116323566 | |
+| `level.up` | 9047103106 All It Takes Sting 2 (APM) | 1848016523 | |
+
+**Kurallar:**
+- Uzun kayıtlar `PlaybackRegionsEnabled` ve `PlaybackRegion` ile kesilir (tablodaki "Bölge" sütunu), sonunda 80 ms'lik bir yumuşak kısma yapılır.
+- Ton setindeki "perde hiç değişmez" kuralı bu sesler için de geçerli. Yalnız tıklama, pop ve kabuk sesleri ±%4 rastgele perde alabilir; aynı ses arka arkaya çalınca makineli tüfek gibi duyulmasın diye.
+- Ortak reverb ve EQ zinciri kalır, ama gerçek kayıtlarda reverb −20 dB'ye iner.
+- Sentez ton setinin `.ogg` dosyaları ve `uret.py` silinmez; arşivde kalır, oyunda kullanılmaz.
+- Kesin seçim kullanıcıda: Studio'daki dinleme panelinde (G16c) her anahtarın adaylarını dinleyip seçer.
