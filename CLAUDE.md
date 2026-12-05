@@ -14,7 +14,7 @@
 1. `stylua src` ile formatla.
 2. `selene src` ile lint et (`selene.toml` içinde `std = "roblox"`).
    - **GEÇİCİ OLARAK DEVRE DIŞI (2026-12-05):** Bu VPS'in sanal CPU'sunda `avx`/`pclmulqdq` yok; selene 0.33 Roblox std'yi indirirken `SIGILL` ile çöküyor (ağ erişimi sorunsuz). Çözüm: başka bir makinede `selene generate-roblox-std` ile üretilen `roblox.yml`'ı proje köküne eklemek veya VPS'te "host CPU" modunu açmak. Çözülünce bu notu sil ve lint'i yeniden çalıştır.
-   - **Yerine (hazır, araç bekliyor):** `scripts/analyze.sh`, `luau-lsp analyze` ile Roblox tip tanımları ve Rojo sourcemap kullanarak tip/lint kontrolü yapar. `luau-lsp` henüz kurulu değil; Claude'un kurma denemesi izin sistemine takıldı. Kullanıcı `rokit add --global JohnnyMorganz/luau-lsp` çalıştırınca bu adım `scripts/analyze.sh` olur ve hata vermeden geçmesi gerekir.
+   - **Yerine (hazır, araç bekliyor):** `scripts/analyze.sh`, `luau-lsp analyze` ile Roblox tip tanımları ve Rojo sourcemap kullanarak tip/lint kontrolü yapar. `luau-lsp` 1.70.1 kullanıcı tarafından global olarak kuruldu (2026-12-05). Bu adım artık `scripts/analyze.sh`: her adımda çalıştır, hata vermeden geçmeli. İlk çalıştırmada çıkan mevcut hataları tek bir commit'te düzelt.
 3. `tests/` altındaki Lune testlerini çalıştır. Yeni mantık = yeni test.
 4. Anlamlı bir mesajla `git commit`, ardından `git push`.
 
