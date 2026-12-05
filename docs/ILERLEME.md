@@ -719,3 +719,46 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 **Oluşturulacak ürünler:** `docs/URUNLER.md` üstündeki 8 ürün (Galaxy Hat 29, Galaxy Trail 39, Galaxy Cape 49, Galaxy Aura 69, Galaxy Mix Effect 79, Galaxy Full Set 179, Ingredient Pack 25, Fast Cauldron 99 Game Pass). Bunlar oluşturulmuş ve ID'leri bağlandı.
 
 **Ürün görselleri:** `assets/urunler/*.png` Dashboard'da simge olarak kullanıldı. Oyunun içinde göstermek için Studio'ya yüklenmeleri gerekiyor; şimdilik butik kodla çizilen önizlemeleri kullanıyor.
+
+## Dördüncü tur (2026-12-05)
+### G14 – Pet hareketi istemcide
+- Sunucu sadece `PetId` niteliğini yazıyor. Sunucuda pet modeli, fizik, AlignPosition ve ağ sahipliği yok.
+- Her istemci bütün petleri kendisi çiziyor (`Client.Pets`): sabit, çarpışmasız, tek bir kare döngüsü.
+- Hareketi saf `Shared.PetMotion` hesaplıyor: kare hızından bağımsız, zemin üstünde süzülme, dururken titremesiz dönüş, 25 stud'dan uzaktaysa ışınlanma.
+- Testler: 30 ve 144 FPS aynı sonucu veriyor, açı titremiyor, ışınlanma, zemine gömülmeme, süzülme genliği.
+- Motor testinde gerçek haritada en büyük kare arası sıçrama 0,53 stud.
+
+### G14c – Ses dengesi
+- `Shared.SoundMixer`: en fazla 12 ses ve öncelik sırası, kategori hedef seviyeleri, ses başına `gain`, tek bölge ortamı, başka oyuncu kuralı, iz "vınn"u.
+- Giyme sesi sadece oyuncunun kendi eyleminde çalıyor. Satın almada tek "ka-ching"; Mix Efekti patlama sesinin yerine çalıyor.
+- Studio ölçüm aracı eklendi: `workspace:SetAttribute("MeasureSounds", true)`.
+
+### G14d – Ses kimliği
+- 22 tonlu ses (Do majör pentatonik) `ses-idleri.json`'dan bağlandı. Eski kütüphane sesleri o anahtarlardan kalktı.
+- Bu seslerin perdesi hiç değişmiyor. Yumurta kırma 3 yükselen nota.
+- SFX ve UI ortak reverb + EQ zincirinden geçiyor. Seviye sırası testle korunuyor.
+- Sert kütüphane sesleri (roket, dino yumurtası) kısıldı.
+
+### G14b – İnceleme
+- Kritik bulgu yok. 3 önemli ve 6 küçük bulgu düzeltildi (`docs/INCELEME_RAPORU.md`): hayalet ses kaydı, sessizce çalan ortam döngüleri, petin başka oyuncunun başına çıkabilmesi.
+
+## G15 – Dördüncü tur özeti (2026-12-05) – DURDUM
+**Durum:** G14, G14c, G14d ve G14b push edildi. Testler 311/311, analyze temiz, motor testi başarılı.
+
+**Studio'da kontrol listesi (Play; pet testleri için Test → 2 oyuncu):**
+1. **Kendi petin:**
+   - Yürürken, koşarken, zıplarken, dönerken, yeniden doğarken ve merdivende titriyor mu?
+   - Zıplayınca pet zıplamamalı. Merdivende zemine gömülmemeli. Yeniden doğunca uzaktan uçarak gelmemeli, hemen yanında belirmeli.
+   - Output'taki `[PetMotion] dist=.. jump=..` satırında `jump` 0,6'nın altında mı? (Her 2 sn'de bir; motor testinde 0,53.)
+2. **İkinci test oyuncusunun peti:** Aynı hareketlerde onun ekranında da senin ekranında da akıcı mı? 150 stud'dan uzakta kayboluyor mu?
+3. **Pet değiştirme:** Hızlıca birkaç pet giyip çıkar. Tek pet görünmeli; mesh yüklenmezse yer tutucu çıkmalı, ikisi birden asla.
+4. **Sesler:**
+   - Bölge değişince ortam sesi 1,5 sn'de değişmeli; iki bölge sesi üst üste duyulmamalı.
+   - Giy/çıkar sesi sadece senin dokunuşunda çalmalı; girişte ve yeniden doğuşta çalmamalı. İzle koşmaya başlayınca kısık "vınn" (en az 3 sn arayla).
+   - Coin ürünü alınca tek "ka-ching".
+   - Yumurta kırarken 3 yükselen nota; geri sayım ve coin sesleri hep aynı tonda.
+5. **Ses ölçümü:** `workspace:SetAttribute("MeasureSounds", true)` yaz. Output'taki tabloyu ve `SoundCatalog.GAINS` satırlarını bana gönder; kütüphane seslerinin `gain`'lerini yazacağım (`docs/SES_SEVIYELERI.md`).
+
+**Senin seçmen gerekenler:**
+- Sert tonsuz sesler (roket, dino yumurtası) sadece kısıldı. Daha yumuşak, çizgi film tarzı karşılıklarını Studio'da dinleyip seçmen gerekiyor.
+- Geçici sesleri de seçmen gerekiyor: `docs/SES.md`'de "(geçici)" yazanlar.
