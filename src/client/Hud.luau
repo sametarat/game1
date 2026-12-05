@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Inventory = require(ReplicatedStorage.Shared.Inventory)
 local Models = require(ReplicatedStorage.Shared.Models)
@@ -17,6 +18,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Selection = require(ReplicatedStorage.Shared.Selection)
 local Tutorial = require(ReplicatedStorage.Shared.Tutorial)
 local FlyTarget = require(ReplicatedStorage.Shared.FlyTarget)
+local Reveal = require(ReplicatedStorage.Shared.Reveal)
 local Sfx = require(script.Parent.Sfx)
 local L = require(script.Parent.L)
 local Ui = require(script.Parent.Ui)
@@ -213,11 +215,14 @@ function Hud.create(callbacks: Callbacks)
 	Ui.corner(announceLabel, 12)
 	Ui.padding(announceLabel, 6)
 
-	-- Result card: name, rarity band, and a gold NEW DISCOVERY line.
+	-- Result card: spinning 3D model on the left; name, rarity band and the gold NEW DISCOVERY
+	-- line on the right; a banner ribbon on top for new finds. Upper half of the screen, so it
+	-- never sits under a thumb on phones.
+	local RESULT_POSITION = UDim2.fromScale(0.5, 0.3)
 	local resultFrame = Ui.make("Frame", {
-		Size = UDim2.fromOffset(380, 150),
+		Size = UDim2.fromOffset(440, 160),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.3),
+		Position = RESULT_POSITION,
 		BackgroundColor3 = Ui.Colors.panel,
 		Visible = false,
 		ZIndex = 8,
@@ -226,17 +231,35 @@ function Hud.create(callbacks: Callbacks)
 	Ui.corner(resultFrame, 18)
 	local resultStroke = Ui.stroke(resultFrame, Ui.Colors.accent, 4)
 	local resultScale = Ui.make("UIScale", { Parent = resultFrame })
+	local viewport = Ui.make("ViewportFrame", {
+		Size = UDim2.fromOffset(130, 130),
+		Position = UDim2.fromOffset(12, 15),
+		BackgroundColor3 = Color3.fromRGB(40, 34, 70),
+		Ambient = Color3.fromRGB(200, 200, 210),
+		LightColor = Color3.fromRGB(255, 250, 240),
+		LightDirection = Vector3.new(-1, -1, -1),
+		ZIndex = 8,
+		Parent = resultFrame,
+	})
+	Ui.corner(viewport, 14)
+	local viewportWorld = Ui.make("WorldModel", { Parent = viewport })
+	local viewportCamera = Ui.make("Camera", {
+		FieldOfView = 40,
+		CFrame = CFrame.lookAt(Vector3.new(0, 1.6, 7.5), Vector3.new(0, 0, 0)),
+		Parent = viewport,
+	})
+	viewport.CurrentCamera = viewportCamera
 	local resultTitle = Ui.label({
-		Size = UDim2.new(1, -20, 0, 48),
-		Position = UDim2.fromOffset(10, 8),
+		Size = UDim2.new(1, -170, 0, 48),
+		Position = UDim2.fromOffset(155, 10),
 		Text = "",
-		MaxTextSize = 36,
+		MaxTextSize = 34,
 		ZIndex = 8,
 		Parent = resultFrame,
 	})
 	local rarityBand = Ui.label({
-		Size = UDim2.new(1, -60, 0, 30),
-		Position = UDim2.fromOffset(30, 60),
+		Size = UDim2.new(1, -200, 0, 28),
+		Position = UDim2.fromOffset(170, 62),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = RARITY_COLORS.Common,
 		Text = "",
@@ -246,14 +269,30 @@ function Hud.create(callbacks: Callbacks)
 	})
 	Ui.corner(rarityBand, 8)
 	local resultSub = Ui.label({
-		Size = UDim2.new(1, -20, 0, 40),
-		Position = UDim2.fromOffset(10, 100),
+		Size = UDim2.new(1, -170, 0, 40),
+		Position = UDim2.fromOffset(155, 104),
 		Text = "",
 		TextColor3 = GOLD,
-		MaxTextSize = 30,
+		MaxTextSize = 26,
 		ZIndex = 8,
 		Parent = resultFrame,
 	})
+	local bannerLabel = Ui.label({
+		Size = UDim2.fromOffset(300, 40),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, -6),
+		Rotation = -3,
+		BackgroundTransparency = 0,
+		BackgroundColor3 = GOLD,
+		TextColor3 = Color3.fromRGB(70, 40, 0),
+		Text = "",
+		Visible = false,
+		MaxTextSize = 26,
+		ZIndex = 9,
+		Parent = resultFrame,
+	})
+	Ui.corner(bannerLabel, 10)
+	local bannerScale = Ui.make("UIScale", { Parent = bannerLabel })
 	Ui.make("UIStroke", { Thickness = 2, Color = Color3.fromRGB(90, 60, 0), Parent = resultSub })
 	-- "Wear it now!" under the card (Mystery Egg results).
 	local equipNowButton = Ui.button({
@@ -1231,6 +1270,55 @@ function Hud.create(callbacks: Callbacks)
 		end)
 	end
 
+	-- Result card, played from Shared.Reveal's timeline: new discovery ~2.2 s, known ~0.8 s.
+	-- A tap anywhere (not on a button) skips straight to the "+1" flight.
+	local revealId = 0
+	local skipReveal: (() -> ())? = nil
+	UserInputService.InputBegan:Connect(function(input, processed)
+		local isTap = input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		if isTap and not processed and skipReveal then
+			skipReveal()
+		end
+	end)
+
+	local function showModel(resultId: string)
+		viewportWorld:ClearAllChildren()
+		local model = Models.spawnAt(resultId, CFrame.new(), 4, viewportWorld)
+		if not model then
+			return
+		end
+		local spin = 0
+		local id = revealId
+		local conn
+		conn = RunService.RenderStepped:Connect(function(dt: number)
+			if id ~= revealId or not resultFrame.Visible or not model.Parent then
+				conn:Disconnect()
+				return
+			end
+			spin += dt * 1.2 -- slow turn
+			model:PivotTo(CFrame.Angles(0, spin, 0))
+		end)
+	end
+
+	local function typeName(fullTitle: string, seconds: number)
+		local letters = {}
+		for _, code in utf8.codes(fullTitle) do
+			table.insert(letters, utf8.char(code))
+		end
+		local id = revealId
+		task.spawn(function()
+			local each = seconds / math.max(#letters, 1)
+			for i = 1, #letters do
+				if id ~= revealId or not resultFrame.Visible then
+					return
+				end
+				resultTitle.Text = table.concat(letters, "", 1, i)
+				task.wait(each)
+			end
+		end)
+	end
+
 	function hud.showResult(outcome: {
 		resultId: string,
 		isNewDiscovery: boolean,
@@ -1238,20 +1326,27 @@ function Hud.create(callbacks: Callbacks)
 		beginnersLuck: boolean?,
 		equipNow: boolean?,
 		category: string?,
+		isFirstInServer: boolean?,
 	})
 		local info = Catalog.Results[outcome.resultId]
 		if not info then
 			hud.holdCoins(false)
 			return
 		end
+		revealId += 1
+		local id = revealId
 		local isGloop = outcome.resultId == Catalog.GLOOP
-		resultTitle.Text = if isGloop
+		local isNew = outcome.isNewDiscovery and not isGloop
+		local timeline = Reveal.timeline(isNew, info.rarity, false)
+
+		local fullTitle = if isGloop
 			then L.t("result.gloopTitle")
 			else L.t("result.title", { name = L.result(outcome.resultId) })
+		resultTitle.Text = ""
 		rarityBand.Text = string.upper(L.t("rarity." .. info.rarity))
 		rarityBand.BackgroundColor3 = RARITY_COLORS[info.rarity]
 		rarityBand.Visible = not isGloop
-		if outcome.isNewDiscovery then
+		if isNew then
 			resultSub.Text = if outcome.beginnersLuck
 				then L.t("result.beginnersLuck", { reward = outcome.reward })
 				else L.t("result.newDiscovery", { reward = outcome.reward })
@@ -1262,49 +1357,119 @@ function Hud.create(callbacks: Callbacks)
 			resultSub.TextColor3 = Ui.Colors.textDim
 			resultStroke.Color = RARITY_COLORS[info.rarity]
 		end
-
-		-- The name types itself out letter by letter.
-		local fullTitle = resultTitle.Text
-		local letters = {}
-		for _, code in utf8.codes(fullTitle) do
-			table.insert(letters, utf8.char(code))
-		end
-		task.defer(function()
-			for i = 1, #letters do
-				if not resultFrame.Visible then
-					break
-				end
-				resultTitle.Text = table.concat(letters, "", 1, i)
-				task.wait(0.04)
-			end
-			resultTitle.Text = fullTitle
-		end)
-		resultTitle.Text = ""
+		local bannerKey = Reveal.bannerKey(isNew, outcome.isFirstInServer == true)
+		bannerLabel.Text = if bannerKey then L.t(bannerKey) else ""
+		bannerLabel.Visible = false
 
 		equipNowId = if outcome.equipNow then outcome.resultId else nil
 		equipNowButton.Visible = outcome.equipNow == true
 
-		resultScale.Scale = 0.3
+		resultScale.Scale = 0
+		resultFrame.Position = RESULT_POSITION
 		resultFrame.Visible = true
-		TweenService:Create(resultScale, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		showModel(outcome.resultId)
 
-		if outcome.isNewDiscovery and outcome.reward > 0 and state then
-			task.delay(0.8, flyCoins, outcome.reward)
-		else
-			hud.holdCoins(false)
+		local coinsDone = false
+		local function payCoins()
+			if coinsDone then
+				return
+			end
+			coinsDone = true
+			if isNew and outcome.reward > 0 and state then
+				flyCoins(outcome.reward)
+			else
+				hud.holdCoins(false)
+			end
 		end
 
-		-- The item's icon flies to where it now lives (Items, plus the Book when new).
-		local flyPlan = hud.planFor(outcome.resultId, outcome.category, outcome.isNewDiscovery)
-		local flyFrom = centerOf(resultFrame)
-		task.delay(if outcome.isNewDiscovery then 1.8 else 0.8, hud.flyItem, outcome.resultId, flyPlan, flyFrom)
-
-		local shown = fullTitle
-		task.delay(if outcome.equipNow then 7 else 3.5, function()
-			if resultTitle.Text == shown then
-				resultFrame.Visible = false
+		local flown = false
+		local function fly()
+			if flown or id ~= revealId then
+				return
 			end
-		end)
+			flown = true
+			skipReveal = nil
+			payCoins()
+			resultTitle.Text = fullTitle
+			local plan = hud.planFor(outcome.resultId, outcome.category, isNew)
+			hud.flyItem(outcome.resultId, plan, centerOf(resultFrame))
+			if outcome.equipNow then
+				-- Mystery Egg: the card waits a while for "Wear it now!".
+				task.delay(6, function()
+					if id == revealId then
+						resultFrame.Visible = false
+					end
+				end)
+				return
+			end
+			local shrink = TweenService:Create(
+				resultScale,
+				TweenInfo.new(Reveal.SHRINK_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.In),
+				{ Scale = 0 }
+			)
+			shrink.Completed:Once(function()
+				if id == revealId then
+					resultFrame.Visible = false
+				end
+			end)
+			shrink:Play()
+		end
+
+		local steps: { [string]: () -> () } = {
+			shake = function()
+				local id2 = revealId
+				task.spawn(function()
+					local stop = os.clock() + Reveal.SHAKE_SECONDS
+					while os.clock() < stop and id2 == revealId do
+						local px = Reveal.SHAKE_PIXELS
+						resultFrame.Position = RESULT_POSITION
+							+ UDim2.fromOffset(math.random(-px, px), math.random(-px, px))
+						task.wait(0.03)
+					end
+					resultFrame.Position = RESULT_POSITION
+				end)
+			end,
+			card = function()
+				local step = Reveal.step(timeline, "card") :: Reveal.Step
+				-- 0 -> 1.15 -> 1: Back easing overshoots and settles.
+				TweenService:Create(
+					resultScale,
+					TweenInfo.new(step.duration, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+					{ Scale = 1 }
+				):Play()
+			end,
+			name = function()
+				typeName(fullTitle, (Reveal.step(timeline, "name") :: Reveal.Step).duration)
+				if isNew then
+					task.delay(0.4, payCoins)
+				end
+			end,
+			banner = function()
+				if bannerLabel.Text == "" then
+					return
+				end
+				bannerLabel.Visible = true
+				bannerScale.Scale = 0.4
+				TweenService:Create(bannerScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			end,
+			fly = fly,
+		}
+		for _, step in timeline.steps do
+			task.delay(step.at, function()
+				if id == revealId and (step.name == "fly" or not flown) then
+					steps[step.name]()
+				end
+			end)
+		end
+		skipReveal = function()
+			if id ~= revealId then
+				return
+			end
+			resultScale.Scale = 1
+			for _, step in Reveal.skip(timeline, 0) do
+				steps[step.name]()
+			end
+		end
 	end
 
 	local announceQueue: { string } = {}

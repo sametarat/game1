@@ -324,6 +324,7 @@ end
 Effects.FLASH_BRIGHTNESS = 0.08
 Effects.SILHOUETTE_SECONDS = 0.6
 Effects.SHOWCASE_SECONDS = 3
+Effects.QUICK_SHOWCASE_SECONDS = 0.8
 
 -- Turns every part black (keeps the originals so they can be restored).
 type Saved = { color: Color3, material: Enum.Material, transparency: number }
@@ -383,7 +384,8 @@ end
 -- with a big "?" and a faint rarity halo, then it "opens" into colour with a scale pop, spins
 -- for a few seconds and flies to the player. `onOpen` fires at the moment of the colour reveal.
 -- `at` shows it somewhere else (a broken Mystery Egg) instead of above the cauldron.
-function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?)
+-- `quick` (a known recipe, Reveal.intro): no silhouette, opens at once and leaves sooner.
+function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?, quick: boolean?)
 	localBrewing = false
 	if not body then
 		return
@@ -461,8 +463,8 @@ function Effects.reveal(resultId: string, onOpen: (() -> ())?, at: Vector3?)
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
-		local open = Effects.SILHOUETTE_SECONDS
-		local done = open + Effects.SHOWCASE_SECONDS
+		local open = if quick then 0 else Effects.SILHOUETTE_SECONDS
+		local done = open + (if quick then Effects.QUICK_SHOWCASE_SECONDS else Effects.SHOWCASE_SECONDS)
 		local position, scale = showAt, 1
 		if t < open then
 			-- Silhouette: wobble a little, waiting to be opened.

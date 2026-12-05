@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local FlyTarget = require(ReplicatedStorage.Shared.FlyTarget)
+local Reveal = require(ReplicatedStorage.Shared.Reveal)
 local Inventory = require(ReplicatedStorage.Shared.Inventory)
 local BillboardView = require(script.BillboardView)
 local Cinematic = require(script.Cinematic)
@@ -165,15 +166,19 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 	Sfx.play("mix.explode")
 	-- Cinematic camera on the cauldron and billboard (shorter after the first few mixes), then
 	-- silhouette first and the colour reveal; the result card appears at that moment.
-	local state = hud.getState()
-	local mixesBefore = if state then math.max(0, (state.totalMixes or 1) - 1) else 0
-	local cinematicSeconds = Cinematic.durationFor(mixesBefore) + Effects.SILHOUETTE_SECONDS
-	Cinematic.play(cinematicSeconds)
-	-- Sound: riser under the camera move, drum roll under the silhouette, then both signatures
-	-- together and the rarity hit a child can recognise (Gloop gets a funny blorp instead).
-	Sfx.duckMusic(cinematicSeconds + 1)
-	Sfx.play("mix.riser")
-	task.delay(0.1, Sfx.play, "mix.drumroll")
+	-- A known recipe skips the camera move and the silhouette (Reveal.intro): flash, card, flight.
+	local intro = Reveal.intro(outcome.isNewForPlayer == true)
+	if intro.cinematic then
+		local state = hud.getState()
+		local mixesBefore = if state then math.max(0, (state.totalMixes or 1) - 1) else 0
+		local cinematicSeconds = Cinematic.durationFor(mixesBefore) + Effects.SILHOUETTE_SECONDS
+		Cinematic.play(cinematicSeconds)
+		-- Sound: riser under the camera move, drum roll under the silhouette, then both signatures
+		-- together and the rarity hit a child can recognise (Gloop gets a funny blorp instead).
+		Sfx.duckMusic(cinematicSeconds + 1)
+		Sfx.play("mix.riser")
+		task.delay(0.1, Sfx.play, "mix.drumroll")
+	end
 	local mix = lastMix
 	Effects.reveal(outcome.resultId, function()
 		if isGloop then
@@ -195,7 +200,7 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 			end
 		end
 		hud.showResult(outcome)
-	end)
+	end, nil, not intro.silhouette)
 end)
 
 -- The egg broke (or opened by itself on rejoin): reveal at the egg, result card with "Wear it now!".

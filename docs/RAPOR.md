@@ -90,3 +90,50 @@ Sen yokken yapılanlar burada. Her görevin altında tasarım belgesinin **0.7 k
   - [x] Oyuncu metni filtreleniyor mu? Oyuncu metni yok.
   - [x] Para veya baskı içeren mekanik eklendi mi? Hayır. Kırmızı nokta sadece "yeni eşya var" der; sayaç ya da baskı yok.
   - [x] Flaş/ses 0.5'e uygun mu? Flaş yok. `ui.whoosh` kısık sesli (0.35), kısa ve 0,08 sn bekleme süreli.
+
+### M4 (Ö3) – Sonuç kartı (büyüme, 3B model, isim, atlama) ✅
+- **Zaman çizelgesi:** Yeni saf `Shared.Reveal` modülü kartın zamanlamasını belirliyor; 8 testi var.
+  - Yeni keşifte ~2,2 sn, şu sırayla:
+    1. Hafif sarsıntı (≤2 px).
+    2. Kart 0 → 1,15 → 1 büyür.
+    3. İsim harf harf yazılır.
+    4. "YENİ!" ya da "SUNUCUDA İLK!" şeridi çıkar.
+    5. Uçuş başlar.
+  - Bilinen tarifte ~0,8 sn: kart, isim ve uçuş.
+- **Kart:** Solda eşyanın dönen 3B modeli (ViewportFrame), sağda isim, nadirlik ve ödül, üstte şerit.
+- **Atlama:** Ekrana dokununca kart doğrudan uçuşa geçiyor.
+- **Davranış değişikliği:** Bilinen bir tarifte artık sinematik kamera ve siyah siluet **oynamıyor**; sonuç hemen açılıyor. Belge (2. bölüm, "Bilinen tarif") bunu istiyor. Yeni keşifte G10e/G10f gösterisi aynen duruyor.
+- **Bilerek dışarıda bırakılanlar (sonraki görevler):**
+  - Uçan malzeme ikonları ve "=" kutusu animasyonu.
+  - Nadirlik tınısı merdiveni: M17 (Ö13).
+  - "DÜNYADA İLK!" şeridi: M34 (Ö12). Metni hazır.
+  - "Efektleri azalt" ayarı: M33 (Ö11). Parametre hazır.
+- **Atlama sınırı:** Dokunarak atlama kart açıldıktan sonra çalışıyor. Yeni keşifteki kamera hareketi sırasında atlanamıyor; bunun için Cinematic'e durdurma eklemek gerekir. Küçük bir ek iş, istersen yaparım.
+- **Testler:** 156 geçti, analiz hatasız, `rojo build` başarılı. Harita değişmediği için motor testi gerekmedi; zaten 403 yüzünden çalışmıyor.
+- **Elle kontrol gerekiyor (Studio):** 3B modelin ViewportFrame'de iyi göründüğü (kamera mesafesi), kartın telefonda taşmadığı ve şeridin okunduğu kontrol edilmeli.
+- **0.7 kontrol listesi:**
+  - [x] Yeni isim/görsel 0.1'e uygun mu? Yeni metinler: "YENİ!", "SUNUCUDA İLK!", "DÜNYADA İLK!", "Geçmek için dokun" (TR ve EN). İçerik testi bunları da tarıyor.
+  - [x] Oyuncu metni filtreleniyor mu? Kartta oyuncu metni yok.
+  - [x] Para veya baskı içeren mekanik eklendi mi? Hayır.
+  - [x] Flaş/ses 0.5'e uygun mu? Sarsıntı en fazla 2 px ve 0,15 sn, sadece yeni keşifte. Yeni flaş yok; mevcut yumuşak flaş aynı. Bilinen tarifte riser ve davul sesi artık çalmıyor, yani daha sakin.
+
+## 5. Özet
+- **Bitenler:**
+  - 1. adım: yapılacak bir şey yoktu.
+  - 2. adım: betik kuruldu, ama çalıştırma yayınlamada 403 ile durdu. API anahtarına yetki eklemen gerekiyor (yukarıda).
+  - 3. adım: görevler kuyruğa eklendi.
+  - 4. adım: ilk sprint (M1–M4) tamamlandı.
+- **Commit'ler (push yok):**
+  - `1ed96c2` görev kuyruğu
+  - `2dacaec` M1
+  - `3fd1805` M2
+  - `7075d67` M3
+  - M4: bu raporu içeren son commit
+- **Not:** Takip edilmeyen `docs/fikirler.md` dosyan `git add -A` yüzünden M3 commit'ine yanlışlıkla girmişti. Push yapılmadan yerel geçmişten çıkardım. Dosya diskte aynen duruyor ve hâlâ takip edilmiyor.
+- **Senin kararını bekleyenler:**
+  1. API anahtarı izinleri (403).
+  2. Gloop'ta malzemelerin geri verilmesi (belge 0.4).
+  3. 6 kademeli nadirlik.
+  4. Dolu çantada eşyanın gerçekten yere düşmesi.
+  5. Kamera hareketi sırasında atlama.
+- **Sıradaki:** Akış sprinti, M5 (Ö22) `NextStep`. Talimat ilk sprintle sınırlı olduğu için başlamadım.

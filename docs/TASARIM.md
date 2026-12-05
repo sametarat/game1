@@ -270,3 +270,19 @@ Takas, iki kişilik tarifler, reklamlar, şansa dayalı ürünler, tüm sunucula
   - Toplamada: sunucu onaylayınca (StateUpdate), malzemenin dünyadaki konumundan başlar.
   - Karıştırma ve yumurta sonucunda: sonuç kartından başlar.
 - **Ses:** Yumuşak `ui.whoosh`.
+
+## Sonuç kartı: Reveal (M4 / Ö3)
+- **Zaman çizelgesi:** Saf `Shared.Reveal.timeline(isNew, rarity, reduceEffects)` (testli) adımları ve sürelerini verir. Hud bu adımları oynatır. Süre, sonuç açıldığı andan ikonun yerine kondüğü ana kadar ölçülür.
+  - **Yeni keşif (~2,2 sn):**
+    1. Hafif sarsıntı (≤2 px, 0,15 sn).
+    2. Kart büyür (0 → ~1,15 → 1, Back easing, 0,35 sn).
+    3. İsim harf harf yazılır.
+    4. "YENİ!" ya da "SUNUCUDA İLK!" şeridi çıkar.
+    5. 1,7 sn'de kart küçülür ve "+1" uçuşu başlar.
+  - **Bilinen tarif (~0,8 sn):** Kart, isim ve uçuş. Şerit ve sarsıntı yok.
+- **İçerik:** Kartın solunda eşyanın 3B modeli ViewportFrame içinde yavaşça döner. Kart ekranın üst yarısında durur.
+- **Atlama:** Ekrana dokunmak (bir butona değil) doğrudan uçuşa geçer. Atlanınca coin ödülü de hemen uçar.
+- **Giriş:** Kamera hareketi (G10e) ve siyah siluet sadece yeni keşifte oynar (`Reveal.intro`). Bilinen tarif doğrudan açılır.
+- **Yumurta sonucu:** "Hemen giy" butonu için kart 6 sn daha ekranda kalır.
+- **Efektleri azalt:** Bu seçenek (Ö11) sarsıntıyı kaldırır ve süreleri %60'a indirir. Ayar henüz yok, parametre hazır.
+- **Dünyada ilk şeridi:** Metni hazır; Ö12 ile bağlanacak.
