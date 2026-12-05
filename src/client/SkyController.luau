@@ -40,7 +40,8 @@ local function apply(theme: ZoneSky.Theme, clouds: Clouds?)
 end
 
 -- `isCinematic` tells whether the cinematic camera is running (then the plaza theme is used).
-function SkyController.start(isCinematic: () -> boolean)
+-- `onWeights` gets the blend weights too (zone ambience sounds crossfade with the sky).
+function SkyController.start(isCinematic: () -> boolean, onWeights: ((weights: { [string]: number }) -> ())?)
 	local terrain = workspace:FindFirstChildOfClass("Terrain")
 	local clouds: Clouds? = nil
 	if terrain then
@@ -67,6 +68,9 @@ function SkyController.start(isCinematic: () -> boolean)
 			if ZoneSky.changed(applied, weights) then
 				applied = weights
 				apply(ZoneSky.blend(weights), clouds)
+				if onWeights then
+					onWeights(weights)
+				end
 			end
 			task.wait(0.25)
 		end

@@ -65,10 +65,14 @@ hud = Hud.create({
 	onEquip = function(resultId: string)
 		remote(R.Equip):FireServer(resultId)
 	end,
+	onSetVolume = function(group: string, value: number)
+		remote(R.SetVolume):FireServer(group, value)
+	end,
 })
 
 ------------------------------------------------------------------ the mixing show
 local showId = 0
+local lastMix: { a: string, b: string }? = nil
 
 remote(R.BrewStarted).OnClientEvent:Connect(function(info: any)
 	if type(info) ~= "table" or not Catalog.isIngredient(info.a) or not Catalog.isIngredient(info.b) then
@@ -78,16 +82,21 @@ remote(R.BrewStarted).OnClientEvent:Connect(function(info: any)
 	showId += 1
 	local myShow = showId
 	hud.holdCoins(true)
+	lastMix = { a = info.a, b = info.b }
 
-	-- 1) The computer beeps and both ingredients travel through the pipes into the cauldron.
-	Sfx.play("fly")
+	-- 1) The computer beeps and both ingredients travel through the pipes into the cauldron,
+	-- each landing with its own signature sound.
+	Sfx.play("mix.beep")
 	Effects.pipeFlow(world, info.a, 1, 0.1)
 	Effects.pipeFlow(world, info.b, 2, 0.35)
+	task.delay(0.15, Sfx.play, "mix.pipe")
+	task.delay(0.9, Sfx.play, "ingredient." .. info.a)
+	task.delay(1.15, Sfx.play, "ingredient." .. info.b)
 
 	-- 2) The cauldron shakes and changes colour.
 	task.delay(0.9, function()
 		if showId == myShow then
-			Sfx.play("bubble")
+			Sfx.play("mix.bubble")
 			Effects.brew(info.a, info.b, seconds - 0.9)
 		end
 	end)
@@ -97,7 +106,7 @@ remote(R.BrewStarted).OnClientEvent:Connect(function(info: any)
 		task.delay(math.max(0, seconds - n), function()
 			if showId == myShow then
 				hud.showCountdown(n)
-				Sfx.play("tick", 1 + (3 - n) * 0.15)
+				Sfx.play("mix.tick", { pitch = 1 + (3 - n) * 0.15 })
 			end
 		end)
 	end
@@ -118,25 +127,69 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 	end
 	showId += 1
 	local isGloop = outcome.resultId == Catalog.GLOOP
-	Sfx.play(if isGloop then "gloop" else "explode")
+	local info = Catalog.Results[outcome.resultId]
+	local rarity = if info then info.rarity else "Common"
+	Sfx.play("mix.explode")
 	-- Cinematic camera on the cauldron and billboard (shorter after the first few mixes), then
 	-- silhouette first and the colour reveal; the result card appears at that moment.
 	local state = hud.getState()
 	local mixesBefore = if state then math.max(0, (state.totalMixes or 1) - 1) else 0
-	Cinematic.play(Cinematic.durationFor(mixesBefore) + Effects.SILHOUETTE_SECONDS)
+	local cinematicSeconds = Cinematic.durationFor(mixesBefore) + Effects.SILHOUETTE_SECONDS
+	Cinematic.play(cinematicSeconds)
+	-- Sound: riser under the camera move, drum roll under the silhouette, then both signatures
+	-- together and the rarity hit a child can recognise (Gloop gets a funny blorp instead).
+	Sfx.duckMusic(cinematicSeconds + 1)
+	Sfx.play("mix.riser")
+	task.delay(0.1, Sfx.play, "mix.drumroll")
+	local mix = lastMix
 	Effects.reveal(outcome.resultId, function()
-		Sfx.play(if outcome.isNewDiscovery then "discovery" else "reveal")
+		if isGloop then
+			Sfx.play("gloop")
+		else
+			if mix then
+				Sfx.play("ingredient." .. mix.a)
+				Sfx.play("ingredient." .. mix.b)
+			end
+			Sfx.play("rarity." .. rarity)
+			if rarity == "Epic" then
+				Sfx.play("crowd.wow")
+				Sfx.haptic(1, 0.35)
+			elseif rarity == "Rare" then
+				Sfx.haptic(0.5, 0.2)
+			end
+			if outcome.isNewDiscovery then
+				task.delay(0.9, Sfx.play, "discovery.reward")
+			end
+		end
 		hud.showResult(outcome)
 	end)
 end)
 
 ------------------------------------------------------------------ other remotes
 local lastBagCount = 0
+local lastCoins: number? = nil
+local volumesApplied = false
 remote(R.StateUpdate).OnClientEvent:Connect(function(state: any)
+	if type(state) ~= "table" or type(state.inventory) ~= "table" then
+		return
+	end
 	if #state.inventory > lastBagCount then
-		Sfx.play("pickup")
+		-- Picked up or bought: the newest ingredient's signature sound (plus ka-ching if bought).
+		local newest = state.inventory[#state.inventory]
+		if Catalog.isIngredient(newest) then
+			Sfx.play("ingredient." .. newest)
+		end
+		if lastCoins and type(state.coins) == "number" and state.coins < lastCoins then
+			Sfx.play("purchase")
+		end
 	end
 	lastBagCount = #state.inventory
+	lastCoins = state.coins
+	if not volumesApplied then
+		-- Saved volumes once; later the settings panel changes them locally right away.
+		volumesApplied = true
+		Sfx.setVolumes(state.volumes)
+	end
 	hud.setState(state)
 end)
 remote(R.Announcement).OnClientEvent:Connect(function(info: any)
@@ -144,8 +197,25 @@ remote(R.Announcement).OnClientEvent:Connect(function(info: any)
 		hud.announce(L.t("announce.discovery", { player = tostring(info.player), result = L.result(info.resultId) }))
 	end
 end)
+-- Other players' mixes, heard in 3D from the cauldron; an Epic fanfare faintly everywhere.
+remote(R.MixNearby).OnClientEvent:Connect(function(info: any)
+	if type(info) ~= "table" then
+		return
+	end
+	if info.phase == "start" then
+		Sfx.play("mix.other", { at = cauldron })
+	elseif info.phase == "result" then
+		if info.rarity == "Epic" then
+			Sfx.play("rarity.Epic", { volume = 0.3 })
+		else
+			Sfx.play("mix.other", { at = cauldron, pitch = 1.2 })
+		end
+	end
+end)
+
 remote(R.Notice).OnClientEvent:Connect(function(code: any)
 	if type(code) == "string" then
+		Sfx.play("ui.boop")
 		hud.notice(L.t("notice." .. code))
 	end
 end)
@@ -159,14 +229,27 @@ Prompts.start({
 	end,
 	onShopOpen = hud.openShop,
 	onMixOpen = function()
-		Sfx.play("click")
+		Sfx.play("ui.open")
 		hud.setNearCauldron(true)
 	end,
 	onShopClose = hud.closeShop,
 })
 
 IngredientBob.start(world:WaitForChild("IngredientSpawns"))
-SkyController.start(Cinematic.isPlaying)
+SkyController.start(Cinematic.isPlaying, Sfx.setAmbience)
+
+-- The equipped pet makes its own tiny sound now and then (its main ingredient, very quiet).
+task.spawn(function()
+	while true do
+		task.wait(12 + math.random() * 10)
+		local state = hud.getState()
+		local info = state and Catalog.Results[state.equipped]
+		local character = player.Character
+		if info and info.kind == "Pet" and character then
+			Sfx.play("ingredient." .. info.visual.base, { volume = 0.2 })
+		end
+	end
+end)
 Guide.start(world:WaitForChild("IngredientSpawns"), computer, hud.getState, hud.isNearCauldron, hud.setGuide)
 
 -- Open the big mix panel while the player stands next to the cauldron.

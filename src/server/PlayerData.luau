@@ -13,6 +13,9 @@ local Config: typeof(require(game.ReplicatedStorage.Shared.Config)) = if script
 local Inventory: typeof(require(game.ReplicatedStorage.Shared.Inventory)) = if script
 	then require(game:GetService("ReplicatedStorage").Shared.Inventory)
 	else (require :: any)("../shared/Inventory")
+local SoundCatalog: typeof(require(game.ReplicatedStorage.Shared.SoundCatalog)) = if script
+	then require(game:GetService("ReplicatedStorage").Shared.SoundCatalog)
+	else (require :: any)("../shared/SoundCatalog")
 local RecipeBook = if script then require(script.Parent.RecipeBook) else require("./RecipeBook")
 
 local PlayerData = {}
@@ -35,6 +38,7 @@ export type Data = {
 	stats: Stats,
 	pendingBrew: PendingBrew?, -- set while brewing; ingredients are already removed
 	nextBrewId: number,
+	volumes: { [string]: number }, -- sound group -> 0-1 (settings panel)
 }
 
 export type BrewOutcome = {
@@ -55,6 +59,7 @@ function PlayerData.newTemplate(): Data
 		stats = { totalMixes = 0, discoveries = 0, gloops = 0, coinsEarned = 0 },
 		pendingBrew = nil,
 		nextBrewId = 1,
+		volumes = SoundCatalog.sanitizeVolumes(nil),
 	}
 end
 
@@ -115,6 +120,19 @@ function PlayerData.sanitize(data: Data)
 	if not isCount(data.nextBrewId) or data.nextBrewId < 1 then
 		data.nextBrewId = 1
 	end
+	data.volumes = SoundCatalog.sanitizeVolumes(data.volumes)
+end
+
+-- Changes one sound group's volume from the settings panel (client input, validated here).
+function PlayerData.setVolume(data: Data, group: unknown, value: unknown): (boolean, string?)
+	if type(group) ~= "string" or data.volumes[group] == nil then
+		return false, "InvalidSetting"
+	end
+	if type(value) ~= "number" or value ~= value then
+		return false, "InvalidSetting"
+	end
+	data.volumes[group] = math.clamp(math.floor(value * 20 + 0.5) / 20, 0, 1)
+	return true, nil
 end
 
 local function addCoins(data: Data, amount: number)
@@ -305,6 +323,7 @@ function PlayerData.toClientState(data: Data, brewSecondsLeft: number?)
 		guidePartners = guidePartners,
 		isBrewing = data.pendingBrew ~= nil,
 		brewSecondsLeft = if data.pendingBrew then math.max(0, brewSecondsLeft or 0) else 0,
+		volumes = table.clone(data.volumes),
 	}
 end
 

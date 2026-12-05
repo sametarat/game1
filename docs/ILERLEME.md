@@ -479,3 +479,31 @@ Kapsam TASARIM.md'deki iki ürün: **"Fast Cauldron"** Game Pass ve **"Ingredien
 3. **Sınırda titreme:** Bölge sınırında ileri geri yürü; gökyüzü titrememeli.
 4. **Okunabilirlik:** Her bölgede isim etiketleri ve billboard okunmalı; Slime Lab fazla karanlık olmamalı.
 5. **Sinematik:** Bir bölgedeyken karıştırma yapılırsa sinematik sırasında meydan teması görünmeli.
+
+## G10j – Ses tasarımı (2026-12-05)
+
+**Yapılanlar**
+- **Ses haritası (`docs/SES.md`):** 46 anahtarlık tek tablo: an, his, süre, grup, ses seviyesi, Creator Store arama kelimeleri ve boş asset ID sütunu. İçerik:
+  - 10 malzeme imzası.
+  - Mix anının tamamı: beep, pipe, bubble, tick, explode, riser, drumroll, nadirlik vuruşları, crowd.wow, gloop.
+  - Ekonomi ve arayüz sesleri.
+  - 5 bölge ambiyansı ve meydan müziği.
+  - Pet sesleri ve G10k yumurta sesleri.
+- **Kod:**
+  - `Shared.SoundCatalog` saf veri ve seçim mantığı içeriyor. `Sfx` istemci modülü şunları sağlıyor:
+    - Gruplar ve compressor.
+    - 3D çalma, döngüler, ambiyans geçişi, müzik kısma, titreşim.
+  - Eski `Sounds.luau` silindi; artık katalog dışında hiç ses ID'si yok (testli).
+- **Ayarlar:** ⚙️ butonu 4 grup için −/+ ses ayarı açıyor. Sunucu değeri doğrulayıp oyuncu verisinde saklıyor; `SetVolume` remote'unda hız sınırı var.
+- **Başka oyuncular:** Yeni `MixNearby` remote'u sadece aşamayı ve nadirliği gönderiyor; malzeme ve sonuç sırrı açığa çıkmıyor.
+- **Testler:** 120 test geçiyor (12 yeni ses ve ayar testi), lint hatasız.
+  - Varyasyon seçimi, ±%5 perde, bekleme süresi ve boş ID'nin atlanması test ediliyor.
+  - SES.md ile katalog aynı anahtarları içeriyor; koddaki her `Sfx.play` çağrısının katalogda karşılığı var.
+
+**Kullanıcıdan beklenen:** `docs/SES.md` tablosundaki arama kelimeleriyle Creator Store'dan ücretsiz sesler seç. ID'leri `SoundCatalog.luau` içinde ilgili anahtarın `ids` listesine yaz (istersen 2–3 varyasyon).
+
+**Studio'da elle test**
+1. **Eksik sesler:** Play'e bas. Output'ta "N sounds have no asset id yet" uyarısı bir kez görünmeli; başka ses hatası olmamalı.
+2. **Mix sesleri:** Malzeme topla, tık sesi gelmeli. Karıştırınca bip, boru, fokurtu, tik-tak ve patlama sırayla duyulmalı; açılışta çan veya fanfar gelmeli.
+3. **Ayarlar:** ⚙️ panelinde Müzik'i 0'a indir, oyundan çık ve yeniden gir; ayar kalıcı olmalı.
+4. **3D sesler:** İki oyunculu testte (Test → Players 2) birinin karıştırması diğerinde kazandan duyulmalı.

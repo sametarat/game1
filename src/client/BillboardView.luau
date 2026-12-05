@@ -165,7 +165,7 @@ function BillboardView.start(screen: BasePart)
 
 	local function celebrate(entry: DiscoveryFeed.Entry)
 		spotlight(entry)
-		Sfx.play("billboard")
+		Sfx.play("billboard.drop")
 		local color = Ui.RarityColors[entry.rarity or "Common"] or Ui.Colors.accent
 		-- Short, soft flash of the background (no light, no bloom) and a bounce.
 		spot.BackgroundColor3 = color:Lerp(Color3.fromRGB(48, 38, 72), 0.4)

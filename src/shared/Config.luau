@@ -33,6 +33,8 @@ Config.Remotes = {
 	BrewStarted = "BrewStarted", -- {a, b, seconds} so the client can play the mixing show
 	BrewResult = "BrewResult",
 	Announcement = "Announcement",
+	SetVolume = "SetVolume", -- (group, 0-1) from the settings panel
+	MixNearby = "MixNearby", -- {userId, phase, rarity?} so others hear mixes in 3D
 	Notice = "Notice", -- short feedback for one player ("Inventory full!")
 }
 
@@ -44,6 +46,7 @@ Config.RateLimits = {
 	SellResult = { capacity = 6, refillPerSecond = 4 },
 	Equip = { capacity = 4, refillPerSecond = 2 },
 	RequestState = { capacity = 3, refillPerSecond = 0.5 },
+	SetVolume = { capacity = 10, refillPerSecond = 4 },
 }
 
 return Config

@@ -224,6 +224,23 @@ return T.describe("PlayerData", function()
 		T.expectEqual(PlayerData.getBrewDuration(0 / 0), Config.BREW_SECONDS)
 	end)
 
+	T.it("volume settings are validated and saved", function()
+		local d = fresh()
+		T.expectTrue((PlayerData.setVolume(d, "Music", 0.33)))
+		T.expectEqual(d.volumes.Music, 0.35) -- 5 % steps
+		T.expectTrue((PlayerData.setVolume(d, "SFX", 7)))
+		T.expectEqual(d.volumes.SFX, 1)
+		T.expectTrue(not PlayerData.setVolume(d, "Bogus", 0.5))
+		T.expectTrue(not PlayerData.setVolume(d, "UI", "loud"))
+		T.expectTrue(not PlayerData.setVolume(d, "UI", 0 / 0))
+		T.expectTrue(not PlayerData.setVolume(d, {}, 0.5))
+		local old: any = PlayerData.newTemplate()
+		old.volumes = nil
+		PlayerData.sanitize(old)
+		T.expectEqual(old.volumes.Music, 0.5)
+		T.expectEqual(PlayerData.toClientState(d, 0).volumes.Music, 0.35)
+	end)
+
 	T.it("client state is a copy, not the save data itself", function()
 		local d = fresh()
 		d.inventory = { "Kitten" }

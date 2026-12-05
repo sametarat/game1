@@ -14,6 +14,7 @@ export type ClientState = {
 	guidePartners: { string }, -- first-minute hint; empty after the first brew
 	isBrewing: boolean,
 	brewSecondsLeft: number,
+	volumes: { [string]: number }, -- sound group -> 0-1
 }
 
 return {}

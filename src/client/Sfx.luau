@@ -1,49 +1,197 @@
 --!strict
--- Plays local sound effects by name (ids live in Shared.Sounds). Missing ids are skipped.
+-- Plays every sound by key from Shared.SoundCatalog (G10j). Four groups (Music, SFX, UI,
+-- Ambience) with the player's own volumes, under a Master group with a compressor so big
+-- moments never blast. Each play gets a random variation and +/-5 % pitch; the same key cannot
+-- spam (cooldown). Keys without a chosen id are skipped silently (one warning in Studio).
 
+local HapticService = game:GetService("HapticService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
-local Sounds = require(ReplicatedStorage.Shared.Sounds)
+local SoundCatalog = require(ReplicatedStorage.Shared.SoundCatalog)
 
 local Sfx = {}
 
-local cache: { [string]: Sound } = {}
+export type PlayOptions = {
+	pitch: number?, -- multiplies the random pitch (e.g. a rising countdown)
+	volume: number?, -- multiplies the base volume
+	at: (BasePart | Vector3)?, -- 3D position for spatial sounds
+}
 
-local function getSound(name: string): Sound?
-	local id = (Sounds :: any)[name]
-	if type(id) ~= "string" or id == "" then
-		return nil
+local groups: { [string]: SoundGroup } = {}
+local cooldowns = SoundCatalog.newCooldowns()
+local loops: { [string]: Sound } = {}
+local started = false
+
+local function ensureStarted()
+	if started then
+		return
 	end
-	local cached = cache[name]
-	if cached then
-		return cached
+	started = true
+	local master = Instance.new("SoundGroup")
+	master.Name = "Master"
+	master.Volume = 1
+	local compressor = Instance.new("CompressorSoundEffect")
+	compressor.Threshold = -14
+	compressor.Ratio = 4
+	compressor.Attack = 0.01
+	compressor.Release = 0.25
+	compressor.Parent = master
+	master.Parent = SoundService
+	for _, name in SoundCatalog.GROUPS do
+		local group = Instance.new("SoundGroup")
+		group.Name = name
+		group.Volume = SoundCatalog.DEFAULT_VOLUMES[name]
+		group.Parent = master
+		groups[name] = group
 	end
+	if RunService:IsStudio() then
+		local missing = SoundCatalog.missing()
+		if #missing > 0 then
+			warn(
+				string.format(
+					"[Sfx] %d sounds have no asset id yet (see docs/SES.md): %s",
+					#missing,
+					table.concat(missing, ", ")
+				)
+			)
+		end
+	end
+end
+
+-- Applies the saved group volumes (0-1 each).
+function Sfx.setVolumes(volumes: { [string]: number }?)
+	ensureStarted()
+	local clean = SoundCatalog.sanitizeVolumes(volumes)
+	for name, group in groups do
+		group.Volume = clean[name]
+	end
+end
+
+local function makeSound(key: string, entry: SoundCatalog.Entry, id: string, pitch: number, volume: number): Sound
 	local sound = Instance.new("Sound")
-	sound.Name = "Sfx_" .. name
+	sound.Name = key
 	sound.SoundId = id
-	sound.Volume = 0.6
-	sound.Parent = SoundService
-	cache[name] = sound
+	sound.Volume = entry.volume * volume
+	sound.PlaybackSpeed = pitch
+	sound.Looped = entry.loop
+	sound.SoundGroup = groups[entry.group]
 	return sound
 end
 
-function Sfx.play(name: string, pitch: number?)
-	local sound = getSound(name)
-	if not sound then
+function Sfx.play(key: string, options: PlayOptions?)
+	ensureStarted()
+	local entry = SoundCatalog.get(key)
+	if not entry then
 		return
 	end
-	-- Clone so the same sound can overlap (e.g. several coin pings).
-	local copy = sound:Clone()
-	copy.PlaybackSpeed = pitch or 1
-	copy.Parent = SoundService
-	copy:Play()
-	copy.Ended:Once(function()
-		copy:Destroy()
+	if not SoundCatalog.canPlay(cooldowns, key, os.clock()) then
+		return
+	end
+	local id, pitch = SoundCatalog.choose(key, math.random(), math.random())
+	if not id then
+		return
+	end
+	local opts: PlayOptions = options or {}
+	local sound = makeSound(key, entry, id, pitch * (opts.pitch or 1), opts.volume or 1)
+	local holder: Instance? = nil
+	local at = opts.at
+	if entry.spatial and at then
+		if typeof(at) == "Vector3" then
+			local attachment = Instance.new("Attachment")
+			attachment.WorldPosition = at
+			attachment.Parent = workspace.Terrain
+			holder = attachment
+		else
+			holder = at
+		end
+		sound.RollOffMode = Enum.RollOffMode.InverseTapered
+		sound.RollOffMinDistance = 10
+		sound.RollOffMaxDistance = 120
+	end
+	sound.Parent = holder or SoundService
+	sound:Play()
+	local function cleanup()
+		sound:Destroy()
+		if holder and holder:IsA("Attachment") then
+			holder:Destroy()
+		end
+	end
+	sound.Ended:Once(cleanup)
+	task.delay(12, function()
+		if sound.Parent then
+			cleanup()
+		end
 	end)
-	task.delay(10, function()
-		if copy.Parent then
-			copy:Destroy()
+end
+
+-- Coin sound that fits the amount (a fuller shower for big rewards).
+function Sfx.coin(amount: number)
+	Sfx.play(SoundCatalog.coinKey(amount))
+end
+
+-- Starts (once) a looping sound and fades it to `level` (0-1 of its base volume).
+function Sfx.loop(key: string, level: number)
+	ensureStarted()
+	local entry = SoundCatalog.get(key)
+	if not entry then
+		return
+	end
+	local sound = loops[key]
+	if not sound then
+		local id = SoundCatalog.choose(key, math.random(), 0.5)
+		if not id then
+			return
+		end
+		local made = makeSound(key, entry, id, 1, 0)
+		made.Looped = true
+		made.Parent = SoundService
+		made:Play()
+		loops[key] = made
+		sound = made
+	end
+	TweenService:Create(sound, TweenInfo.new(1.5), { Volume = entry.volume * math.clamp(level, 0, 1) }):Play()
+end
+
+-- Zone ambience follows the sky blend weights (Shared.ZoneSky), so it crossfades the same way.
+function Sfx.setAmbience(weights: { [string]: number })
+	for key in SoundCatalog.Sounds do
+		local zone = string.match(key, "^ambience%.(.+)$")
+		if zone then
+			Sfx.loop(key, weights[zone] or 0)
+		end
+	end
+	-- The plaza music is a little quieter out in the zones.
+	Sfx.loop("music.plaza", 0.5 + 0.5 * (weights.Plaza or 0))
+end
+
+-- Music ducks while the cinematic plays, then comes back.
+function Sfx.duckMusic(seconds: number)
+	ensureStarted()
+	local music = groups.Music
+	local level = music.Volume
+	TweenService:Create(music, TweenInfo.new(0.3), { Volume = level * 0.3 }):Play()
+	task.delay(seconds, function()
+		TweenService:Create(music, TweenInfo.new(0.8), { Volume = level }):Play()
+	end)
+end
+
+-- Short vibration on phones/gamepads for Rare and Epic reveals (when supported).
+function Sfx.haptic(strength: number, seconds: number)
+	if not UserInputService.TouchEnabled and not UserInputService.GamepadEnabled then
+		return
+	end
+	pcall(function()
+		local input = Enum.UserInputType.Gamepad1
+		local motor = Enum.VibrationMotor.Large
+		if HapticService:IsVibrationSupported(input) and HapticService:IsMotorSupported(input, motor) then
+			HapticService:SetMotor(input, motor, strength)
+			task.delay(seconds, function()
+				HapticService:SetMotor(input, motor, 0)
+			end)
 		end
 	end)
 end

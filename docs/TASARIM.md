@@ -115,7 +115,14 @@ Sanat yönü ve model listesi `docs/GORSEL.md` dosyasında.
 - **Sonuç kartı:**
   - Nadirlik bandı: COMMON gri, RARE mavi, EPIC mor.
   - Yeni keşifte altın renkli "⭐ NEW DISCOVERY! +X 🪙". Coin'ler karttan uçarak sayaca gider ve sayaç artarak dolar.
-- **Sesler:** Her aşamanın bir sesi var. Tüm ses ID'leri `src/shared/Sounds.luau` içinde; şimdilik yerleşik `rbxasset://sounds/...` yer tutucuları kullanılıyor. Creator Store ID'leri gelince değiştirilecek. Boş ID sessiz geçer.
+- **Sesler (G10j):** Tam ses haritası `docs/SES.md` dosyasında; kod tarafı `src/shared/SoundCatalog.luau` (saf, testli) ve `src/client/Sfx.luau`.
+  - **İmza sesleri:** Her malzemenin kendi imza sesi var; toplarken, kazana düşerken ve açılışta çalar. Nadirlik vuruşları kademeli: Common çan, Rare arpej, Epic fanfar ve "vaaay". Gloop komik bir "blorp".
+  - **Gruplar:** Music, SFX, UI ve Ambience. Her grubun ses seviyesi ⚙️ Ayarlar panelinden değiştirilir ve oyuncu verisinde saklanır. Master grupta compressor var.
+  - **Tekrar yorgunluğu:** Her çalışta perde ±%5 değişir, varyasyonlar rastgele seçilir ve her anahtarın bekleme süresi var.
+  - **Bölge ambiyansı:** Gökyüzü ağırlıklarıyla birlikte geçiş yapar. Meydan müziği sinematik sırasında kısılır.
+  - **Başka oyuncular:** Başkalarının karıştırmaları kazandan 3D duyulur; bir Epic fanfarı haritanın her yerinden kısık duyulur.
+  - **Titreşim:** Rare ve Epic açılışında, destekleniyorsa titreşim olur.
+  - **ID'ler:** Boş ID sessizce atlanır. "(geçici)" olanlar yerleşik test sesleridir; ID'leri kullanıcı seçecek.
 - **İlk 30 saniye:**
   - **Rehber:** Üstte `1/3 Grab 2 ingredients → 2/3 Go to the cauldron → 3/3 Mix!` yazar. İlk karışım başlayınca kaybolur.
   - **Parlayan iz (Beam):** 1. adımda en yakın malzemeye gider. Çantada tek malzeme varsa, sunucunun gönderdiği ipucuna (`guidePartners`) göre onunla tarif oluşturan en yakın malzemeyi tercih eder. 2. adımda kazana gider.

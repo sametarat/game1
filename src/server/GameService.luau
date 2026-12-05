@@ -181,6 +181,16 @@ local function onBuy(player: Player, data: Data, ingredientId: any)
 	sendState(player, data)
 end
 
+-- Mix sounds for everyone else on the server (display only, no secrets: no ingredients or result).
+local function tellOthers(player: Player, info: { [string]: any })
+	info.userId = player.UserId
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			remotes.MixNearby:FireClient(other, info)
+		end
+	end
+end
+
 local function finishTimedBrew(player: Player, data: Data, brewId: number)
 	local brew = activeBrews[player]
 	if brew and brew.id == brewId then
@@ -201,6 +211,9 @@ local function finishTimedBrew(player: Player, data: Data, brewId: number)
 		return
 	end
 	Analytics.mix(player, outcome.resultId, outcome.isNewDiscovery, outcome.reward, data.stats.totalMixes)
+	-- Other players hear the reveal from the cauldron (an Epic one faintly, everywhere).
+	local info = Catalog.Results[outcome.resultId]
+	tellOthers(player, { phase = "result", rarity = if info then info.rarity else "Common" })
 	remotes.BrewResult:FireClient(player, {
 		resultId = outcome.resultId,
 		recipeKey = outcome.recipeKey,
@@ -242,7 +255,13 @@ local function onBrew(player: Player, data: Data, slotA: any, slotB: any)
 	sendState(player, data)
 	-- Display only: lets the client play the mixing show. The result is decided when the brew ends.
 	remotes.BrewStarted:FireClient(player, { a = pending.a, b = pending.b, seconds = duration })
+	tellOthers(player, { phase = "start" })
 	task.delay(duration, finishTimedBrew, player, data, pending.id)
+end
+
+local function onSetVolume(player: Player, data: Data, group: any, value: any)
+	-- Saved with the profile; nothing to send back (the client already shows the new value).
+	PlayerData.setVolume(data, group, value)
 end
 
 local function onSell(player: Player, data: Data, resultId: any)
@@ -295,6 +314,7 @@ function GameService.start()
 	bind(Config.Remotes.SellResult, onSell)
 	bind(Config.Remotes.Equip, onEquip)
 	bind(Config.Remotes.RequestState, onRequestState)
+	bind(Config.Remotes.SetVolume, onSetVolume)
 
 	DataService.onLoaded(onLoaded)
 	Analytics.start(World.getComputerPosition)

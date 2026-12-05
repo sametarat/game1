@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 local Inventory = require(ReplicatedStorage.Shared.Inventory)
 local Models = require(ReplicatedStorage.Shared.Models)
+local SoundCatalog = require(ReplicatedStorage.Shared.SoundCatalog)
 local ClientStateTypes = require(ReplicatedStorage.Shared.ClientState)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
@@ -26,6 +27,7 @@ export type Callbacks = {
 	onBuy: (ingredientId: string) -> (),
 	onSell: (resultId: string) -> (),
 	onEquip: (resultId: string) -> (),
+	onSetVolume: (group: string, value: number) -> (),
 }
 
 local Hud = {}
@@ -115,6 +117,13 @@ function Hud.create(callbacks: Callbacks)
 		Text = L.t("hud.book", { percent = 0 }),
 		BackgroundColor3 = Ui.Colors.panelLight,
 		LayoutOrder = 2,
+		Parent = topRight,
+	})
+	local settingsButton = Ui.button({
+		Size = UDim2.fromOffset(44, 44),
+		Text = "⚙️",
+		BackgroundColor3 = Ui.Colors.panelLight,
+		LayoutOrder = 3,
 		Parent = topRight,
 	})
 
@@ -340,6 +349,7 @@ function Hud.create(callbacks: Callbacks)
 			Parent = panel,
 		})
 		close.Activated:Connect(function()
+			Sfx.play("ui.close")
 			panel.Visible = false
 			if openPanel == panel then
 				openPanel = nil
@@ -360,6 +370,9 @@ function Hud.create(callbacks: Callbacks)
 	end
 
 	local function showPanel(panel: Frame)
+		if not panel.Visible then
+			Sfx.play("ui.open")
+		end
 		if openPanel and openPanel ~= panel then
 			openPanel.Visible = false
 		end
@@ -369,6 +382,9 @@ function Hud.create(callbacks: Callbacks)
 	end
 
 	local function hidePanel(panel: Frame)
+		if panel.Visible then
+			Sfx.play("ui.close")
+		end
 		panel.Visible = false
 		if openPanel == panel then
 			openPanel = nil
@@ -434,6 +450,81 @@ function Hud.create(callbacks: Callbacks)
 		selectedStroke.Name = "Selected"
 		selectedStroke.Enabled = false
 		shopBuyButtons[id] = buy
+	end
+
+	-- Settings: one volume row per sound group, big - / + buttons for touch screens.
+	local settingsPanel, settingsList = makePanel(L.t("settings.title"))
+	Ui.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = settingsList })
+	local volumeLevels: { [string]: number } = {}
+	local volumeLabels: { [string]: TextLabel } = {}
+	local volumeBars: { [string]: Frame } = {}
+	local function showVolume(group: string)
+		local v = volumeLevels[group] or 0
+		volumeLabels[group].Text = string.format("%d%%", math.floor(v * 100 + 0.5))
+		volumeBars[group].Size = UDim2.fromScale(v, 1)
+	end
+	for order, group in SoundCatalog.GROUPS do
+		local row = Ui.make("Frame", {
+			Size = UDim2.new(1, -10, 0, 52),
+			BackgroundColor3 = Ui.Colors.panelLight,
+			LayoutOrder = order,
+			ZIndex = 5,
+			Parent = settingsList,
+		})
+		Ui.corner(row, 10)
+		Ui.label({
+			Size = UDim2.new(0.3, 0, 1, 0),
+			Position = UDim2.fromOffset(10, 0),
+			Text = L.t("settings." .. group),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 22,
+			ZIndex = 5,
+			Parent = row,
+		})
+		local track = Ui.make("Frame", {
+			Size = UDim2.new(0.38, 0, 0, 14),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0.33, 52, 0.5, 0),
+			BackgroundColor3 = Ui.Colors.slotEmpty,
+			ZIndex = 5,
+			Parent = row,
+		})
+		Ui.corner(track, 7)
+		local fill = Ui.make("Frame", {
+			Size = UDim2.fromScale(0, 1),
+			BackgroundColor3 = Ui.Colors.good,
+			ZIndex = 5,
+			Parent = track,
+		})
+		Ui.corner(fill, 7)
+		volumeBars[group] = fill
+		volumeLabels[group] = Ui.label({
+			Size = UDim2.fromOffset(60, 40),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -56, 0.5, 0),
+			Text = "",
+			MaxTextSize = 18,
+			ZIndex = 5,
+			Parent = row,
+		})
+		for _, step in { -1, 1 } do
+			local button = Ui.button({
+				Size = UDim2.fromOffset(44, 44),
+				AnchorPoint = Vector2.new(if step < 0 then 0 else 1, 0.5),
+				Position = if step < 0 then UDim2.new(0.33, 0, 0.5, 0) else UDim2.new(1, -6, 0.5, 0),
+				Text = if step < 0 then "−" else "+",
+				ZIndex = 5,
+				Parent = row,
+			})
+			button.Activated:Connect(function()
+				local v = math.clamp(math.floor(((volumeLevels[group] or 0) + step * 0.1) * 10 + 0.5) / 10, 0, 1)
+				volumeLevels[group] = v
+				showVolume(group)
+				Sfx.setVolumes(volumeLevels)
+				Sfx.play("ui.click")
+				callbacks.onSetVolume(group, v)
+			end)
+		end
 	end
 
 	local itemsPanel, itemsList = makePanel(L.t("items.title"))
@@ -737,6 +828,7 @@ function Hud.create(callbacks: Callbacks)
 				return
 			end
 			selected = Selection.toggle(selected, i, 2)
+			Sfx.play("ui.pop", { pitch = if #selected == 2 then 1.15 else 1 })
 			renderSlots()
 			renderStatus()
 		end)
@@ -765,6 +857,7 @@ function Hud.create(callbacks: Callbacks)
 			return
 		end
 		if #selected < 2 then
+			Sfx.play("ui.boop")
 			hud.notice(L.t("notice.selectTwo"))
 			return
 		end
@@ -843,6 +936,18 @@ function Hud.create(callbacks: Callbacks)
 		end
 	end)
 
+	settingsButton.Activated:Connect(function()
+		if settingsPanel.Visible then
+			hidePanel(settingsPanel)
+		else
+			for _, group in SoundCatalog.GROUPS do
+				volumeLevels[group] = if state and state.volumes then state.volumes[group] or 0 else 0
+				showVolume(group)
+			end
+			showPanel(settingsPanel)
+		end
+	end)
+
 	bookButton.Activated:Connect(function()
 		if bookPanel.Visible then
 			hidePanel(bookPanel)
@@ -896,6 +1001,7 @@ function Hud.create(callbacks: Callbacks)
 
 	-- Coins fly from the result card into the counter, which then counts up.
 	local function flyCoins(amount: number)
+		Sfx.coin(amount)
 		local pieces = math.clamp(math.floor(amount / 10), 4, 12)
 		local from = resultFrame.AbsolutePosition + resultFrame.AbsoluteSize / 2
 		local to = coinsPill.AbsolutePosition + coinsPill.AbsoluteSize / 2
@@ -922,7 +1028,7 @@ function Hud.create(callbacks: Callbacks)
 				t:Play()
 				t.Completed:Once(function()
 					coin:Destroy()
-					Sfx.play("coin", 1 + k * 0.05)
+					Sfx.play("coin.small", { pitch = 1 + k * 0.05 })
 				end)
 			end)
 		end
