@@ -230,6 +230,29 @@ Kullanıcı isteği: Oyuncu mixlediği şeyin haritadaki yerini arayıp bulsun v
 - **Saf ve testli:** Sonuç → bölge eşlemesi (30 tarifin her Rare/Epic'i için tanımlı), saklanma noktaları (adada, yürünebilir, objelerin içinde değil, spawn'dan erişilebilir, birbirine ≥10 stud), bekleyen yumurta durum geçişleri (oluştu → kırıldı / zaman aşımı → açıldı, iki kez ödül yok).
 - harita-testci saklanma noktalarının görünür/erişilebilir olduğunu kontrol etsin.
 
+## G10l – Motor içi otomatik harita testi (G11'den önce yap)
+Amaç: Haritayı gerçek Roblox motorunda, sen hiçbir şeye dokunmadan test etmek. Open Cloud **Luau Execution** API'si ile (`POST /cloud/v2/universes/{universe_id}/places/{place_id}/luau-execution-session-tasks`, kapsam `universe.place.luau-execution-session:write`) bir **Test place**'inde test script'i çalıştırılır. Ayrıntıları resmi dokümandan doğrula (create.roblox.com/docs/cloud → Luau Execution).
+- **Gizli bilgiler:** API anahtarı sadece `ROBLOX_API_KEY` ortam değişkeninden okunur; universe ve test place ID'leri `ROBLOX_UNIVERSE_ID`, `ROBLOX_TEST_PLACE_ID` ortam değişkenlerinden. Hiçbiri repoya, log'a veya commit mesajına yazılmaz. Değişkenler yoksa test "atlandı: anahtar yok" deyip 0 ile çıkar (hiçbir şey bozulmaz).
+- **Akış (`scripts/engine-test.sh`):**
+  1. `rojo build` ile place dosyasını üret.
+  2. Bunu **sadece Test place**'ine yayınla (asıl oyun place'ine asla). Yayınlama API'sinin gerektirdiği kapsamı dokümandan doğrula ve README'ye yaz.
+  3. `tests/engine/` altındaki test script'ini Luau Execution görevi olarak gönder, durumunu yokla, logları/sonucu al.
+  4. Sonucu `docs/MOTOR_TEST_RAPORU.md` dosyasına yaz. Başarısız test varsa çıkış kodu ≠ 0.
+- **Testler (`tests/engine/`, motor içinde çalışır):**
+  - **Yol bulma (PathfindingService):** Spawn'dan her malzeme noktasına, her yumurta saklanma noktasına (G10k), dükkâna, butik/aynaya ve Mix Bilgisayarı'na yol var mı? Yürüme hızıyla süre ≤15 sn mi?
+  - **Görüş (raycast):** Spawn'dan kazan görünüyor mu? G10f sinematik kamera konumundan kazana ve billboard'a giden ışınlar engelsiz mi?
+  - **Düşme/sıkışma:** Her malzeme noktası ve saklanma noktasının altında 10 stud içinde zemin var mı, noktanın kendisi bir objenin içinde mi?
+  - **Denetim:** Toplam parça sayısı (<800), PointLight/SpotLight Brightness ≤2, Neon parça sayısı ve Bloom/Atmosphere değerleri G8 sınırlarında mı?
+  - **Ada sınırı:** Oyuncunun erişebildiği her noktada çit/sınır var mı (kenara yürüyen bot düşüyor mu)?
+- Her yeni harita görevinden sonra bu test de çalıştırılsın (CLAUDE.md "Her adımın sonunda" listesine, anahtar yoksa atlanır notuyla ekle).
+- README'ye kullanıcı için kısa kurulum yaz: deneyimi gizli yayınlama, Test place ekleme, sadece bu deneyim için yetkili API anahtarı oluşturma ve VPS'te ortam değişkenlerini ayarlama (anahtar `~/.bashrc` yerine izinleri 600 olan ayrı bir dosyada).
+
+## G10m – Kıdemli inceleme (G11'den hemen önce yap)
+- `.claude/agents/kidemli-inceleyici.md` alt ajanını G8–G10l arasındaki tüm commit'ler için çalıştır.
+- Döndürdüğü raporu `docs/INCELEME_RAPORU.md` dosyasına yaz.
+- **KRİTİK** bulguların hepsini düzelt (her biri için test ekle). **ÖNEMLİ** olanları düzelt ya da neden ertelendiğini rapora yaz. **KÜÇÜK** olanları G11 özetine liste olarak koy.
+- Düzeltmelerden sonra testleri, `scripts/analyze.sh`'ı ve (anahtar varsa) motor testini yeniden çalıştır.
+
 ## G11 → DUR
 - ILERLEME.md'ye G8–G10 özeti ve harita raporunun kısa özetini yaz. DUR ve kullanıcıya özet ver.
 - Not: Malzeme temalarının yenilenmesi (trend öğeler) ve para kazanma kararları kullanıcıdan gelecek; şimdilik dokunma.
