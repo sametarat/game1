@@ -232,7 +232,7 @@ Kullanıcı isteği: Oyuncu mixlediği şeyin haritadaki yerini arayıp bulsun v
 
 ## G10l – Motor içi otomatik harita testi (G11'den önce yap)
 Amaç: Haritayı gerçek Roblox motorunda, sen hiçbir şeye dokunmadan test etmek. Open Cloud **Luau Execution** API'si ile (`POST /cloud/v2/universes/{universe_id}/places/{place_id}/luau-execution-session-tasks`, kapsam `universe.place.luau-execution-session:write`) bir **Test place**'inde test script'i çalıştırılır. Ayrıntıları resmi dokümandan doğrula (create.roblox.com/docs/cloud → Luau Execution).
-- **Gizli bilgiler:** API anahtarı sadece `ROBLOX_API_KEY` ortam değişkeninden okunur; universe ve test place ID'leri `ROBLOX_UNIVERSE_ID`, `ROBLOX_TEST_PLACE_ID` ortam değişkenlerinden. Hiçbiri repoya, log'a veya commit mesajına yazılmaz. Değişkenler yoksa test "atlandı: anahtar yok" deyip 0 ile çıkar (hiçbir şey bozulmaz).
+- **Gizli bilgiler:** API anahtarı sadece `ROBLOX_API_KEY` ortam değişkeninden okunur; universe ve test place ID'leri `ROBLOX_UNIVERSE_ID`, `ROBLOX_TEST_PLACE_ID` ortam değişkenlerinden. Hiçbiri repoya, log'a veya commit mesajına yazılmaz. Değişkenler ortamda yoksa script önce `~/.config/oyun1/roblox.env` dosyasını (kullanıcı oluşturur, izni 600, içinde `export` satırları) okusun; dosya da yoksa "atlandı: anahtar yok" deyip 0 ile çıksın (hiçbir şey bozulmaz). Script anahtarı asla ekrana yazmasın.
 - **Akış (`scripts/engine-test.sh`):**
   1. `rojo build` ile place dosyasını üret.
   2. Bunu **sadece Test place**'ine yayınla (asıl oyun place'ine asla). Yayınlama API'sinin gerektirdiği kapsamı dokümandan doğrula ve README'ye yaz.
