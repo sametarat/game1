@@ -121,6 +121,17 @@ return T.describe("SoundCatalog", function()
 		end
 	end)
 
+	T.it("only the optional keys may stay empty; fallbacks are valid ids of real keys", function()
+		T.expectEqual(table.concat(SoundCatalog.missing(), ", "), "")
+		for key in SoundCatalog.OPTIONAL do
+			T.expectTrue(SoundCatalog.Sounds[key] ~= nil, key)
+		end
+		for key, id in SoundCatalog.FALLBACK do
+			T.expectTrue(SoundCatalog.Sounds[key] ~= nil, key)
+			T.expectTrue(string.match(id, "^rbxassetid://%d+$") ~= nil, key .. " fallback " .. id)
+		end
+	end)
+
 	T.it("docs/SES.md and the catalogue list the same keys", function()
 		local doc = sesKeys()
 		local missing, extra = {}, {}

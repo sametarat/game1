@@ -4,6 +4,7 @@
 -- moments never blast. Each play gets a random variation and +/-5 % pitch; the same key cannot
 -- spam (cooldown). Keys without a chosen id are skipped silently (one warning in Studio).
 
+local ContentProvider = game:GetService("ContentProvider")
 local HapticService = game:GetService("HapticService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -27,6 +28,17 @@ local loops: { [string]: Sound } = {}
 local started = false
 local musicLevel = SoundCatalog.DEFAULT_VOLUMES.Music -- the player's setting
 local ducks = 0 -- cinematics currently ducking the music
+local failed: { [string]: boolean } = {} -- keys whose id did not load (SoundCatalog.FALLBACK used)
+local playing: { [string]: { [Sound]: boolean } } = {} -- one-shot sounds still playing, per key
+
+-- The id to play for `key`: its own, or its fallback when the own id failed to load.
+local function pick(key: string, rollId: number, rollPitch: number): (string?, number)
+	local id, pitch = SoundCatalog.choose(key, rollId, rollPitch)
+	if failed[key] and SoundCatalog.FALLBACK[key] then
+		id = SoundCatalog.FALLBACK[key]
+	end
+	return id, pitch
+end
 
 local function ensureStarted()
 	if started then
@@ -50,6 +62,21 @@ local function ensureStarted()
 		group.Parent = master
 		groups[name] = group
 	end
+	-- Check once that sounds with a fallback load; if not, the fallback plays instead.
+	task.spawn(function()
+		for key in SoundCatalog.FALLBACK do
+			local id = SoundCatalog.choose(key, 0, 0.5)
+			if id then
+				pcall(function()
+					ContentProvider:PreloadAsync({ id }, function(_, status)
+						if status ~= Enum.AssetFetchStatus.Success then
+							failed[key] = true
+						end
+					end)
+				end)
+			end
+		end
+	end)
 	if RunService:IsStudio() then
 		local missing = SoundCatalog.missing()
 		if #missing > 0 then
@@ -97,7 +124,7 @@ function Sfx.play(key: string, options: PlayOptions?)
 	if not SoundCatalog.canPlay(cooldowns, key, os.clock()) then
 		return
 	end
-	local id, pitch = SoundCatalog.choose(key, math.random(), math.random())
+	local id, pitch = pick(key, math.random(), math.random())
 	if not id then
 		return
 	end
@@ -120,7 +147,11 @@ function Sfx.play(key: string, options: PlayOptions?)
 	end
 	sound.Parent = holder or SoundService
 	sound:Play()
+	local set = playing[key] or {}
+	playing[key] = set
+	set[sound] = true
 	local function cleanup()
+		set[sound] = nil
 		sound:Destroy()
 		if holder and holder:IsA("Attachment") then
 			holder:Destroy()
@@ -132,6 +163,23 @@ function Sfx.play(key: string, options: PlayOptions?)
 			cleanup()
 		end
 	end)
+end
+
+-- Stops every playing copy of a one-shot sound with a short fade (e.g. the drum roll when the
+-- result opens).
+function Sfx.stop(key: string)
+	local set = playing[key]
+	if not set then
+		return
+	end
+	for sound in set do
+		set[sound] = nil
+		local fade = TweenService:Create(sound, TweenInfo.new(0.12), { Volume = 0 })
+		fade.Completed:Once(function()
+			sound:Stop()
+		end)
+		fade:Play()
+	end
 end
 
 -- Coin sound that fits the amount (a fuller shower for big rewards).
@@ -148,7 +196,7 @@ function Sfx.loop(key: string, level: number)
 	end
 	local sound = loops[key]
 	if not sound then
-		local id = SoundCatalog.choose(key, math.random(), 0.5)
+		local id = pick(key, math.random(), 0.5)
 		if not id then
 			return
 		end

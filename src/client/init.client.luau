@@ -203,6 +203,7 @@ remote(R.BrewResult).OnClientEvent:Connect(function(outcome: any)
 	end
 	openNow = Effects.reveal(outcome.resultId, function()
 		opened = true
+		Sfx.stop("mix.drumroll") -- the drum roll (8 s file) ends when the result opens
 		if skipConn then
 			skipConn:Disconnect()
 			skipConn = nil

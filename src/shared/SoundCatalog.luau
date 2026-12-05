@@ -53,17 +53,17 @@ SoundCatalog.Sounds = {
 	["ingredient.Rainbow"] = entry("SFX", 0.6, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
 	["ingredient.Plushie"] = entry("SFX", 0.7, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
 	["ingredient.Squishy"] = entry("SFX", 0.7, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
-	["mix.beep"] = entry("SFX", 0.6, {}, false, 0.3, false),
+	["mix.beep"] = entry("SFX", 0.6, { "rbxassetid://140006631574809" }, false, 0.3, false),
 	["mix.pipe"] = entry("SFX", 0.6, { "rbxasset://sounds/swoosh.wav" }, false, 0.2, false),
 	["mix.bubble"] = entry("SFX", 0.6, { "rbxasset://sounds/action_swim.mp3" }, false, 0.5, false),
 	["mix.tick"] = entry("SFX", 0.6, { "rbxasset://sounds/clickfast.wav" }, false, 0.1, false),
-	["mix.riser"] = entry("SFX", 0.5, {}, false, 1, false),
-	["mix.drumroll"] = entry("SFX", 0.6, {}, false, 1, false),
+	["mix.riser"] = entry("SFX", 0.5, { "rbxassetid://132381858621446" }, false, 1, false),
+	["mix.drumroll"] = entry("SFX", 0.6, { "rbxassetid://1840444182" }, false, 1, false),
 	["mix.explode"] = entry("SFX", 0.25, { "rbxasset://sounds/Rocket shot.wav" }, false, 0.5, false),
 	["rarity.Common"] = entry("SFX", 0.7, { "rbxasset://sounds/button.wav" }, false, 0.5, false),
 	["rarity.Rare"] = entry("SFX", 0.75, { "rbxasset://sounds/victory.wav" }, false, 0.5, false),
 	["rarity.Epic"] = entry("SFX", 0.8, { "rbxasset://sounds/victory.wav" }, false, 0.5, false),
-	["crowd.wow"] = entry("SFX", 0.5, {}, false, 1, false),
+	["crowd.wow"] = entry("SFX", 0.5, { "rbxassetid://126615573673174" }, false, 1, false),
 	["gloop"] = entry("SFX", 0.7, { "rbxasset://sounds/collide.wav" }, false, 0.5, false),
 	["mix.other"] = entry("SFX", 0.4, { "rbxasset://sounds/action_swim.mp3" }, true, 1, false),
 	["coin.small"] = entry("SFX", 0.5, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.04, false),
@@ -72,25 +72,37 @@ SoundCatalog.Sounds = {
 	["discovery.reward"] = entry("SFX", 0.7, { "rbxasset://sounds/victory.wav" }, false, 1, false),
 	["billboard.drop"] = entry("SFX", 0.5, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.5, false),
 	["ui.click"] = entry("UI", 0.5, { "rbxasset://sounds/clickfast.wav" }, false, 0.05, false),
-	["ui.open"] = entry("UI", 0.5, {}, false, 0.1, false),
-	["ui.close"] = entry("UI", 0.4, {}, false, 0.1, false),
+	["ui.open"] = entry("UI", 0.5, { "rbxassetid://82845990304289" }, false, 0.1, false),
+	["ui.close"] = entry("UI", 0.4, { "rbxassetid://116271631941040" }, false, 0.1, false),
 	["ui.pop"] = entry("UI", 0.6, { "rbxasset://sounds/clickfast.wav" }, false, 0.05, false),
 	-- Soft, quiet "+1" flight whoosh (0.5: never sudden or loud).
 	["ui.whoosh"] = entry("UI", 0.35, { "rbxasset://sounds/swoosh.wav" }, false, 0.08, false),
-	["ui.boop"] = entry("UI", 0.5, {}, false, 0.3, false),
+	["ui.boop"] = entry("UI", 0.5, { "rbxassetid://17208204604" }, false, 0.3, false),
 	["ambience.Plaza"] = entry("Ambience", 0.35, {}, false, 0, true),
-	["ambience.Volcano"] = entry("Ambience", 0.4, {}, false, 0, true),
-	["ambience.Ocean"] = entry("Ambience", 0.4, {}, false, 0, true),
-	["ambience.SlimeLab"] = entry("Ambience", 0.4, {}, false, 0, true),
+	["ambience.Volcano"] = entry("Ambience", 0.4, { "rbxassetid://318794788" }, false, 0, true),
+	["ambience.Ocean"] = entry("Ambience", 0.4, { "rbxassetid://137826155053556" }, false, 0, true),
+	["ambience.SlimeLab"] = entry("Ambience", 0.4, { "rbxassetid://318794788" }, false, 0, true),
 	["ambience.ToyMarket"] = entry("Ambience", 0.4, {}, false, 0, true),
-	["music.plaza"] = entry("Music", 0.4, {}, false, 0, true),
+	["music.plaza"] = entry("Music", 0.3, { "rbxassetid://129430937148103" }, false, 0, true),
 	["pet.idle"] = entry("SFX", 0.15, {}, true, 8, false),
 	["egg.fly"] = entry("SFX", 0.6, { "rbxasset://sounds/swoosh.wav" }, false, 1, false),
-	["egg.land"] = entry("SFX", 0.5, {}, true, 1, false),
+	["egg.land"] = entry("SFX", 0.5, { "rbxassetid://132948338000932" }, true, 1, false),
 	["egg.hint"] = entry("SFX", 0.45, { "rbxasset://sounds/electronicpingshort.wav" }, false, 0.15, false),
 	["egg.crack"] = entry("SFX", 0.7, { "rbxasset://sounds/clickfast.wav" }, false, 0.1, false),
 	["egg.break"] = entry("SFX", 0.7, { "rbxasset://sounds/Rocket shot.wav" }, false, 0.5, false),
 } :: { [string]: Entry }
+
+-- Keys that stay silent on purpose for now (no id chosen yet); no Studio warning for them.
+SoundCatalog.OPTIONAL = {
+	["ambience.Plaza"] = true,
+	["ambience.ToyMarket"] = true,
+	["pet.idle"] = true,
+} :: { [string]: boolean }
+
+-- Used instead of a key's ids when they fail to load (Sfx checks this once at start).
+SoundCatalog.FALLBACK = {
+	["egg.land"] = "rbxassetid://17208204604",
+} :: { [string]: string }
 
 function SoundCatalog.get(key: string): Entry?
 	return SoundCatalog.Sounds[key]
@@ -117,7 +129,7 @@ function SoundCatalog.choose(key: string, rollId: number, rollPitch: number): (s
 	return usable[index], pitch
 end
 
--- Keys whose ids are still empty (for the one-time Studio warning).
+-- Keys whose ids are still empty (for the one-time Studio warning); OPTIONAL keys are left out.
 function SoundCatalog.missing(): { string }
 	local list = {}
 	for key, e in SoundCatalog.Sounds do
@@ -127,7 +139,7 @@ function SoundCatalog.missing(): { string }
 				any = true
 			end
 		end
-		if not any then
+		if not any and not SoundCatalog.OPTIONAL[key] then
 			table.insert(list, key)
 		end
 	end
