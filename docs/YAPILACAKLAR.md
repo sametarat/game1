@@ -317,5 +317,15 @@ Kullanıcı: "Satın alınca bakiye bitince sadece ses var." Sebep: `Hud.noticeL
 - Diğer bildirim kodları da (TooFar, AlreadyBrewing, EggPending vb.) panel açıkken görünür olmalı; hepsini Studio'da dene.
 - `ui.boop` için yumuşak bir ses seç: `docs/SES.md`'deki arama kelimesiyle bulamazsan `ui.pop` sesini daha düşük perdeyle (0.8) kullan.
 
+## G12d – Pet belirgin değil (kullanıcı playtest'te bildirdi, G13'ten önce yap)
+Kullanıcı: "Pet hiç belirgin değil." Pet ekranda fark edilmiyor. Hedef: Çocuk petini her an, uzaktan bile görsün ve "benim petim" desin.
+- **Boyut:** Pet hedef boyutu 2 stud'dan **3,2 stud**'a çıksın (Epic'ler `visual.scale` ile 4'e kadar). Karakterin yanında, omuz hizasının biraz altında, 3–3,5 stud yanda dursun; kameradan bakınca karakterin arkasında kalmasın (kameranın baktığı yöne göre değil, karakterin sağ-önünde).
+- **Hareket:** Hafif yukarı-aşağı süzülme (0,4 stud, ~1,5 sn) ve yürürken kısa gecikmeli takip; dururken yavaşça oyuncuya dönsün.
+- **Okunurluk:** İnce beyaz kontur (Highlight, OutlineTransparency 0,3, FillTransparency 1) sadece sahibinin ekranında ya da yakın mesafede; nadirlik renginde küçük bir zemin halkası (Rare mavi, Epic mor). Parlaklık G8 sınırlarında.
+- **İsim etiketi:** Petin üstünde küçük, okunur ad (dil desteğiyle), 40 stud'dan uzakta gizlensin.
+- **Yedek görünüm:** Mesh yüklenemediğinde çıkan "renkli top" yerine petin Shapes yer tutucusu (iki malzemenin birleşimi) kullanılsın; top en son çare olsun. Mesh yüklenmesini `ContentProvider:PreloadAsync` ile dene, başarısızsa yer tutucuya geç ve Studio'da bir kez uyar (hangi model ID'si yüklenemedi).
+- `Assets.Models` içindeki mesh'lerin neden yüklenemediğini raporla: MeshId'ler hangi hesaba ait, yayınlanmış mı, place sahibinin erişimi var mı? (Kullanıcının hesabı ColdHolly0050.) Sonucu G13 özetine yaz; kullanıcının yapması gereken bir şey varsa adım adım yaz.
+- Motor testine ekle: pet modelinin en büyük kenarı ≥ 3 stud ve karakterin 5 stud içinde.
+
 ## G13 → DUR
 - ILERLEME.md'ye özet yaz, kullanıcıya: pet sorununun kök nedeni, Studio'da elle test listesi ve URUNLER.md'deki oluşturulacak ürünler.
