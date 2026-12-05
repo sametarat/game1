@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Keşif Defteri</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; position: relative; overflow: hidden; font-family: Fredoka, sans-serif; color: #140B33; background: #8A6FB0">
+<div style="position: absolute; inset: 0; background: rgba(20,11,51,0.55)"></div>
+<section aria-label="Keşif Defteri" style="position: absolute; left: 140px; top: 60px; width: 1000px; height: 600px; background: #F2E3C6; border: 6px solid #140B33; border-radius: 34px; box-shadow: 0 10px 0 #140B33; box-sizing: border-box; padding: 40px 26px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="position: absolute; top: -30px; left: 50%; transform: translateX(-50%); background: #FFC83D; border: 5px solid #140B33; border-radius: 18px; padding: 6px 34px; box-shadow: 0 5px 0 #140B33; white-space: nowrap"><h1 style="margin: 0; font-size: 30px; font-weight: 700">KEŞİF DEFTERİ</h1></div>
+<button aria-label="Kapat" style="position: absolute; top: 14px; right: 14px; width: 50px; height: 50px; border-radius: 50%; background: #FF6B6B; border: 4px solid #140B33; box-shadow: 0 4px 0 #140B33; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 4 L18 18 M18 4 L4 18" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/></svg></button>
+
+<div style="display: flex; align-items: center; gap: 10px">
+<button style="height: 52px; padding: 0 18px; background: #9B5CFF; color: #FFFFFF; border: 4px solid #140B33; border-radius: 16px; box-shadow: 0 4px 0 #140B33; font-size: 17px; font-weight: 700">Hepsi</button>
+<button style="height: 52px; padding: 0 18px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 16px; box-shadow: 0 4px 0 #140B33; font-size: 17px; font-weight: 700; color: #140B33">Meydan</button>
+<button style="height: 52px; padding: 0 18px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 16px; box-shadow: 0 4px 0 #140B33; font-size: 17px; font-weight: 700; color: #140B33">Slime Lab</button>
+<button style="height: 52px; padding: 0 18px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 16px; box-shadow: 0 4px 0 #140B33; font-size: 17px; font-weight: 700; color: #140B33">Okyanus</button>
+<button style="height: 52px; padding: 0 18px; background: #EDE8F7; border: 4px solid #8A7CB8; border-radius: 16px; font-size: 17px; font-weight: 700; color: #8A7CB8">🔒 Volkan</button>
+<div style="margin-left: auto; margin-right: 56px; width: 200px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 16px; font-weight: 700; text-align: right">12 / 30 tarif</span>
+<div style="height: 18px; background: #FFFFFF; border: 3px solid #140B33; border-radius: 9px; overflow: hidden"><div style="width: 40%; height: 100%; background: #FFC83D"></div></div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 200px; gap: 14px; align-content: start; flex: 1">
+<article style="background: #FFFFFF; border: 4px solid #140B33; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><div style="font-size: 40px; line-height: 1.2">🦈</div> <span style="text-align: center; line-height: 1.15; font-size: 15px; font-weight: 700">Pizza Köpekbalığı</span><span style="font-size: 12px; font-weight: 600; color: #6B5FA0">🍕 + 🌊</span><span style="margin-top: auto; background: #9B5CFF; color: #FFFFFF; border-radius: 8px; padding: 0 8px; font-size: 12px; font-weight: 700">Epic</span></article>
+<article style="background: #FFFFFF; border: 4px solid #140B33; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><div style="font-size: 40px; line-height: 1.2">🌈</div> <span style="text-align: center; line-height: 1.15; font-size: 15px; font-weight: 700">Gökkuşağı Slime</span><span style="font-size: 12px; font-weight: 600; color: #6B5FA0">🟢 + ☀️</span><span style="margin-top: auto; background: #4CC3FF; border-radius: 8px; padding: 0 8px; font-size: 12px; font-weight: 700">Rare</span></article>
+<article style="position: relative; background: #FFFFFF; border: 4px solid #FFC83D; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 0 0 4px #140B33"><span style="position: absolute; top: -12px; right: -8px; background: #FFC83D; border: 3px solid #140B33; border-radius: 10px; padding: 0 6px; font-size: 12px; font-weight: 700">✨ Parlak</span><div style="font-size: 40px; line-height: 1.2">🚀</div> <span style="text-align: center; line-height: 1.15; font-size: 15px; font-weight: 700">Roket Kedi</span><span style="font-size: 12px; font-weight: 600; color: #6B5FA0">🐱 + 🚀</span><span style="margin-top: auto; background: #9B5CFF; color: #FFFFFF; border-radius: 8px; padding: 0 8px; font-size: 12px; font-weight: 700">Epic</span></article>
+<article style="background: #FFFFFF; border: 4px solid #140B33; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><div style="font-size: 40px; line-height: 1.2">🍦</div> <span style="text-align: center; line-height: 1.15; font-size: 15px; font-weight: 700">Dondurma Volkan</span><span style="font-size: 12px; font-weight: 600; color: #6B5FA0">🍨 + 🌋</span><span style="margin-top: auto; background: #D9D3EA; border-radius: 8px; padding: 0 8px; font-size: 12px; font-weight: 700">Common</span></article>
+<article style="background: #E7D7B4; border: 4px solid #140B33; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><div style="font-size: 40px; line-height: 1.2; filter: brightness(0) opacity(0.35)">🐉</div> <span style="text-align: center; line-height: 1.15; font-size: 15px; font-weight: 700; color: #6B5A3A">???</span><span style="font-size: 12px; font-weight: 600; color: #6B5A3A">🦖 + ❓</span><span style="margin-top: auto; font-size: 12px; font-weight: 700; color: #6B5A3A">İpucu: yumurtalı bir şey</span></article>
+<article style="background: #E7D7B4; border: 4px solid #140B33; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><div style="font-size: 40px; line-height: 1.2; filter: brightness(0) opacity(0.35)">🧁</div> <span style="text-align: center; line-height: 1.15; font-size: 15px; font-weight: 700; color: #6B5A3A">???</span><span style="font-size: 12px; font-weight: 600; color: #6B5A3A">❓ + ❓</span><span style="margin-top: auto; font-size: 12px; font-weight: 700; color: #6B5A3A">Henüz ipucu yok</span></article>
+
+<article style="background: #FFFFFF; border: 4px solid #140B33; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><div style="font-size: 40px; line-height: 1.2">🤖</div> <span style="text-align: center; line-height: 1.15; font-size: 15px; font-weight: 700">Robo Ördek</span><span style="font-size: 12px; font-weight: 600; color: #6B5FA0">🦆 + ⚙️</span><span style="margin-top: auto; background: #4CC3FF; border-radius: 8px; padding: 0 8px; font-size: 12px; font-weight: 700">Rare</span></article>
+<article style="background: #FFFFFF; border: 4px solid #140B33; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><div style="font-size: 40px; line-height: 1.2">🍩</div> <span style="text-align: center; line-height: 1.15; font-size: 15px; font-weight: 700">Uçan Simit</span><span style="font-size: 12px; font-weight: 600; color: #6B5FA0">🍩 + 🪽</span><span style="margin-top: auto; background: #D9D3EA; border-radius: 8px; padding: 0 8px; font-size: 12px; font-weight: 700">Common</span></article>
+<article style="background: #E7D7B4; border: 4px solid #140B33; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><div style="font-size: 40px; line-height: 1.2; filter: brightness(0) opacity(0.35)">🐙</div> <span style="text-align: center; line-height: 1.15; font-size: 15px; font-weight: 700; color: #6B5A3A">???</span><span style="font-size: 12px; font-weight: 600; color: #6B5A3A">🌊 + ❓</span><span style="margin-top: auto; font-size: 12px; font-weight: 700; color: #6B5A3A">İpucu: 8 kollu</span></article>
+<article style="background: #E7D7B4; border: 4px solid #140B33; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><div style="font-size: 40px; line-height: 1.2; filter: brightness(0) opacity(0.35)">🦄</div> <span style="text-align: center; line-height: 1.15; font-size: 15px; font-weight: 700; color: #6B5A3A">???</span><span style="font-size: 12px; font-weight: 600; color: #6B5A3A">❓ + ❓</span><span style="margin-top: auto; font-size: 12px; font-weight: 700; color: #6B5A3A">Henüz ipucu yok</span></article>
+<article style="grid-column: span 2; background: #241A58; border: 4px solid #140B33; border-radius: 18px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; color: #FFFFFF"><div style="width: 64px; height: 64px; flex: none; border-radius: 16px; background: #3B2F7A; border: 3px dashed #CFE9FF; display: flex; align-items: center; justify-content: center; font-size: 30px">❄️</div><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 700">Gizli Kış Keşfi</span><span style="font-size: 13px; font-weight: 500; color: #CFE9FF">İpucu: Kar Dede'nin yüzünde ne var?</span></div></article>
+</div>
+<p style="margin: 0; font-size: 14px; font-weight: 500; color: #6B5A3A">Her yeni keşif: coin + XP. Bir tarifi sunucuda ilk sen bulursan billboard'da adın görünür.</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

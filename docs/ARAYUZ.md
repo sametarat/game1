@@ -34,5 +34,9 @@ Kaynak: Design canvas "Mix Anything – Arayüz tasarımı". Her ekranın birebi
 | Kış ana ekranı ve ödül yolu | `docs/arayuz/KisHUD.*` |
 | Kar Dede'ye hediye ver | `docs/arayuz/KarDedeHediye.*` |
 | Kardan Kanka seviye kartı | `docs/arayuz/KardanKanka.*` |
+| Butik | `docs/arayuz/Butik.*` |
+| Karakter ekranı (Ben): seviye, hedefler, giyilenler, pet | `docs/arayuz/Karakter.*` |
+| Keşif Defteri: bölge sekmeleri, siluetler, ipuçları, gizli kış kartı | `docs/arayuz/Defter.*` |
+| Ayarlar: büyük −/+ ses satırları, efekt azaltma, tur, dil | `docs/arayuz/Ayarlar.*` |
 
-Tasarımı olmayan ekranlar (butik, karakter ekranı, keşif defteri, ayarlar, bölge kilidi, seviye atlama, günlük hediye): aynı dille yap; planlayıcı tasarımlarını sonra ekleyebilir.
+Tasarımı olmayan ekranlar (bölge kilidi, seviye atlama, günlük hediye): aynı dille yap; planlayıcı tasarımlarını sonra ekleyebilir.

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Karakter ekranı (Ben)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; position: relative; overflow: hidden; font-family: Fredoka, sans-serif; color: #140B33; background: #6FA35A">
+<div style="position: absolute; inset: 0; background: rgba(20,11,51,0.55)"></div>
+<section aria-label="Ben" style="position: absolute; left: 160px; top: 60px; width: 960px; height: 600px; background: #F7F2FF; border: 6px solid #140B33; border-radius: 34px; box-shadow: 0 10px 0 #140B33; box-sizing: border-box; padding: 40px 26px 22px; display: flex; gap: 22px">
+<div style="position: absolute; top: -30px; left: 50%; transform: translateX(-50%); background: #4CFF8A; border: 5px solid #140B33; border-radius: 18px; padding: 6px 34px; box-shadow: 0 5px 0 #140B33"><h1 style="margin: 0; font-size: 30px; font-weight: 700">BEN</h1></div>
+<button aria-label="Kapat" style="position: absolute; top: 14px; right: 14px; width: 50px; height: 50px; border-radius: 50%; background: #FF6B6B; border: 4px solid #140B33; box-shadow: 0 4px 0 #140B33; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 4 L18 18 M18 4 L4 18" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/></svg></button>
+
+<!-- Left: avatar preview with equipped slots -->
+<div style="width: 360px; flex: none; display: flex; flex-direction: column; gap: 12px">
+<div style="position: relative; height: 380px; background: #241A58; border: 4px solid #140B33; border-radius: 26px; overflow: hidden">
+<div style="position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: 220px; height: 34px; border-radius: 50%; background: rgba(155,92,255,0.45)"></div>
+<svg width="220" height="300" viewBox="0 0 220 300" style="position: absolute; left: 70px; top: 40px" aria-hidden="true">
+<path d="M60 120 Q40 230 30 270 L190 270 Q180 230 160 120 Z" fill="#7B3FE4" stroke="#140B33" stroke-width="6" stroke-linejoin="round"/>
+<rect x="70" y="120" width="80" height="90" rx="18" fill="#4CC3FF" stroke="#140B33" stroke-width="6"/>
+<rect x="76" y="206" width="30" height="58" rx="10" fill="#3B3F8F" stroke="#140B33" stroke-width="6"/>
+<rect x="114" y="206" width="30" height="58" rx="10" fill="#3B3F8F" stroke="#140B33" stroke-width="6"/>
+<rect x="44" y="126" width="26" height="70" rx="12" fill="#FFD9B8" stroke="#140B33" stroke-width="6"/>
+<rect x="150" y="126" width="26" height="70" rx="12" fill="#FFD9B8" stroke="#140B33" stroke-width="6"/>
+<rect x="72" y="58" width="76" height="66" rx="22" fill="#FFD9B8" stroke="#140B33" stroke-width="6"/>
+<circle cx="96" cy="90" r="6" fill="#140B33"/><circle cx="124" cy="90" r="6" fill="#140B33"/>
+<path d="M98 106 Q110 114 122 106" fill="none" stroke="#140B33" stroke-width="5" stroke-linecap="round"/>
+<path d="M110 4 Q122 6 126 20 L136 58 L84 58 L94 20 Q98 6 110 4 Z" fill="#7B3FE4" stroke="#140B33" stroke-width="6" stroke-linejoin="round"/>
+<ellipse cx="110" cy="60" rx="46" ry="10" fill="#5A2FB8" stroke="#140B33" stroke-width="6"/>
+<path d="M112 26 L115 34 L123 36 L115 38 L112 46 L109 38 L101 36 L109 34 Z" fill="#FFC83D"/>
+</svg>
+<svg width="70" height="70" viewBox="0 0 70 70" style="position: absolute; right: 18px; bottom: 34px" aria-label="Pet: Kardan Kanka">
+<circle cx="35" cy="48" r="20" fill="#FFFFFF" stroke="#140B33" stroke-width="5"/>
+<circle cx="35" cy="22" r="14" fill="#FFFFFF" stroke="#140B33" stroke-width="5"/>
+<circle cx="30" cy="20" r="2.5" fill="#140B33"/><circle cx="40" cy="20" r="2.5" fill="#140B33"/>
+<path d="M35 24 L46 27 L35 28 Z" fill="#FF8A3D"/>
+<rect x="20" y="32" width="30" height="7" rx="3" fill="#FF6B6B" stroke="#140B33" stroke-width="3"/>
+</svg>
+<div style="position: absolute; top: 14px; left: 14px; display: flex; gap: 8px">
+<span style="background: #FFC83D; border: 3px solid #140B33; border-radius: 12px; padding: 2px 10px; font-size: 15px; font-weight: 700">✨ Parlak Mix: 2</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+<div title="Şapka" style="height: 62px; box-sizing: border-box; background: #FFFFFF; border: 4px solid #9B5CFF; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px">🎩<span style="font-size: 11px; font-weight: 700">Şapka</span></div>
+<div title="Pelerin" style="height: 62px; box-sizing: border-box; background: #FFFFFF; border: 4px solid #9B5CFF; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px">🦸<span style="font-size: 11px; font-weight: 700">Pelerin</span></div>
+<div title="Aura" style="height: 62px; box-sizing: border-box; background: #EDE8F7; border: 4px dashed #8A7CB8; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px; color: #8A7CB8">+<span style="font-size: 11px; font-weight: 700">Aura</span></div>
+<div title="İz" style="height: 62px; box-sizing: border-box; background: #EDE8F7; border: 4px dashed #8A7CB8; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px; color: #8A7CB8">+<span style="font-size: 11px; font-weight: 700">İz</span></div>
+<div title="Pet" style="height: 62px; box-sizing: border-box; background: #FFFFFF; border: 4px solid #4CFF8A; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px">⛄<span style="font-size: 11px; font-weight: 700">Pet</span></div>
+</div>
+</div>
+
+<!-- Right: level, goals, collection -->
+<div style="flex: 1; display: flex; flex-direction: column; gap: 14px">
+<div style="background: #241A58; border: 4px solid #140B33; border-radius: 22px; padding: 14px 18px; color: #FFFFFF; display: flex; align-items: center; gap: 16px">
+<div style="width: 76px; height: 76px; flex: none; border-radius: 50%; background: #FFC83D; border: 5px solid #140B33; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #140B33"><span style="font-size: 12px; font-weight: 700; line-height: 1">SEVİYE</span><span style="font-size: 32px; font-weight: 700; line-height: 1">7</span></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 22px; font-weight: 700">Mixçi Çırak</span>
+<div style="height: 22px; background: #140B33; border-radius: 11px; overflow: hidden; border: 3px solid #140B33"><div style="width: 64%; height: 100%; background: #4CFF8A; border-radius: 8px"></div></div>
+<span style="font-size: 14px; font-weight: 500; color: #CFC4F2">320 / 500 XP · Seviye 8'de: Hızlı Kazan +1</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 18px; font-weight: 700">Bugünün hedefleri</span>
+<div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 18px; padding: 8px 14px"><span style="font-size: 22px">🧪</span><span style="flex: 1; font-size: 17px; font-weight: 600">5 mix yap</span><span style="font-size: 16px; font-weight: 700; color: #2EA85A">5/5 ✓</span><button style="height: 44px; padding: 0 16px; background: #4CFF8A; border: 4px solid #140B33; border-radius: 14px; box-shadow: 0 3px 0 #140B33; font-size: 16px; font-weight: 700; color: #140B33">Al: 50 coin</button></div>
+<div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 18px; padding: 8px 14px"><span style="font-size: 22px">📖</span><span style="flex: 1; font-size: 17px; font-weight: 600">Yeni bir tarif keşfet</span><span style="font-size: 16px; font-weight: 700; color: #4A3F73">0/1</span></div>
+<div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 18px; padding: 8px 14px"><span style="font-size: 22px">🥚</span><span style="flex: 1; font-size: 17px; font-weight: 600">Bir gizli yumurta bul</span><span style="font-size: 16px; font-weight: 700; color: #4A3F73">0/1</span></div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: auto">
+<div style="background: #FFF6D6; border: 4px solid #140B33; border-radius: 18px; padding: 10px; text-align: center"><div style="font-size: 26px; font-weight: 700">12/30</div><div style="font-size: 14px; font-weight: 600">Keşif</div></div>
+<div style="background: #E6FFEE; border: 4px solid #140B33; border-radius: 18px; padding: 10px; text-align: center"><div style="font-size: 26px; font-weight: 700">3/4</div><div style="font-size: 14px; font-weight: 600">Bölge açık</div></div>
+<div style="background: #FFE6F3; border: 4px solid #140B33; border-radius: 18px; padding: 10px; text-align: center"><div style="font-size: 26px; font-weight: 700">2. kazan</div><div style="font-size: 14px; font-weight: 600">Kazan seviyesi</div></div>
+</div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

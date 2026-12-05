@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ayarlar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; position: relative; overflow: hidden; font-family: Fredoka, sans-serif; color: #140B33; background: #5B7FA6">
+<div style="position: absolute; inset: 0; background: rgba(20,11,51,0.55)"></div>
+<section aria-label="Ayarlar" style="position: absolute; left: 290px; top: 70px; width: 700px; height: 580px; background: #F7F2FF; border: 6px solid #140B33; border-radius: 34px; box-shadow: 0 10px 0 #140B33; box-sizing: border-box; padding: 44px 30px 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="position: absolute; top: -30px; left: 50%; transform: translateX(-50%); background: #FFFFFF; border: 5px solid #140B33; border-radius: 18px; padding: 6px 34px; box-shadow: 0 5px 0 #140B33"><h1 style="margin: 0; font-size: 30px; font-weight: 700">AYARLAR</h1></div>
+<button aria-label="Kapat" style="position: absolute; top: 14px; right: 14px; width: 50px; height: 50px; border-radius: 50%; background: #FF6B6B; border: 4px solid #140B33; box-shadow: 0 4px 0 #140B33; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 4 L18 18 M18 4 L4 18" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/></svg></button>
+
+<span style="font-size: 18px; font-weight: 700; color: #4A3F73">Ses</span>
+<div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 18px; padding: 8px 12px"><span style="width: 130px; font-size: 19px; font-weight: 700">🎵 Müzik</span><button aria-label="Azalt" style="width: 56px; height: 56px; background: #EDE8F7; border: 4px solid #140B33; border-radius: 16px; box-shadow: 0 3px 0 #140B33; font-size: 26px; font-weight: 700; color: #140B33">−</button><div style="flex: 1; position: relative; height: 20px; background: #EDE8F7; border: 3px solid #140B33; border-radius: 10px"><div style="width: 60%; height: 100%; background: #9B5CFF; border-radius: 7px"></div><div style="position: absolute; left: 60%; top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); background: #FFFFFF; border: 4px solid #140B33; border-radius: 50%"></div></div><button aria-label="Artır" style="width: 56px; height: 56px; background: #EDE8F7; border: 4px solid #140B33; border-radius: 16px; box-shadow: 0 3px 0 #140B33; font-size: 26px; font-weight: 700; color: #140B33">+</button><span style="width: 44px; text-align: right; font-size: 18px; font-weight: 700">60</span></div>
+<div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 18px; padding: 8px 12px"><span style="width: 130px; font-size: 19px; font-weight: 700">🌊 Ortam</span><button aria-label="Azalt" style="width: 56px; height: 56px; background: #EDE8F7; border: 4px solid #140B33; border-radius: 16px; box-shadow: 0 3px 0 #140B33; font-size: 26px; font-weight: 700; color: #140B33">−</button><div style="flex: 1; position: relative; height: 20px; background: #EDE8F7; border: 3px solid #140B33; border-radius: 10px"><div style="width: 45%; height: 100%; background: #4CC3FF; border-radius: 7px"></div><div style="position: absolute; left: 45%; top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); background: #FFFFFF; border: 4px solid #140B33; border-radius: 50%"></div></div><button aria-label="Artır" style="width: 56px; height: 56px; background: #EDE8F7; border: 4px solid #140B33; border-radius: 16px; box-shadow: 0 3px 0 #140B33; font-size: 26px; font-weight: 700; color: #140B33">+</button><span style="width: 44px; text-align: right; font-size: 18px; font-weight: 700">45</span></div>
+<div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 18px; padding: 8px 12px"><span style="width: 130px; font-size: 19px; font-weight: 700">💥 Efektler</span><button aria-label="Azalt" style="width: 56px; height: 56px; background: #EDE8F7; border: 4px solid #140B33; border-radius: 16px; box-shadow: 0 3px 0 #140B33; font-size: 26px; font-weight: 700; color: #140B33">−</button><div style="flex: 1; position: relative; height: 20px; background: #EDE8F7; border: 3px solid #140B33; border-radius: 10px"><div style="width: 80%; height: 100%; background: #FFC83D; border-radius: 7px"></div><div style="position: absolute; left: 80%; top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); background: #FFFFFF; border: 4px solid #140B33; border-radius: 50%"></div></div><button aria-label="Artır" style="width: 56px; height: 56px; background: #EDE8F7; border: 4px solid #140B33; border-radius: 16px; box-shadow: 0 3px 0 #140B33; font-size: 26px; font-weight: 700; color: #140B33">+</button><span style="width: 44px; text-align: right; font-size: 18px; font-weight: 700">80</span></div>
+
+<span style="font-size: 18px; font-weight: 700; color: #4A3F73; margin-top: 4px">Oyun</span>
+<div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 18px; padding: 8px 12px"><span style="flex: 1; font-size: 19px; font-weight: 700">✨ Efektleri azalt <span style="font-size: 14px; font-weight: 500; color: #4A3F73">(eski telefonlar için)</span></span><div role="switch" aria-checked="false" aria-label="Efektleri azalt" style="width: 136px; height: 52px; box-sizing: border-box; background: #EDE8F7; border: 4px solid #140B33; border-radius: 26px; position: relative"><div style="position: absolute; left: 4px; top: 4px; width: 36px; height: 36px; background: #FFFFFF; border: 4px solid #140B33; border-radius: 50%; box-sizing: border-box"></div><span style="position: absolute; right: 16px; top: 11px; font-size: 16px; font-weight: 700; color: #4A3F73">Kapalı</span></div></div>
+<div style="display: flex; gap: 12px">
+<button style="flex: 1; height: 58px; background: #FFC83D; border: 4px solid #140B33; border-radius: 18px; box-shadow: 0 4px 0 #140B33; font-size: 19px; font-weight: 700; color: #140B33">🎬 Turu tekrar izle</button>
+<div style="flex: 1; height: 58px; box-sizing: border-box; background: #EDE8F7; border: 4px solid #140B33; border-radius: 18px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 700">🌐 Dil: Türkçe <span style="font-size: 13px; font-weight: 500; color: #4A3F73">(otomatik)</span></div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

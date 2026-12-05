@@ -489,6 +489,13 @@ Amaç: Oyuncu her an "sıradaki ne?" sorusunun cevabını görsün, ilk dakikala
 ## G16b – İnceleme
 - kidemli-inceleyici G16 commit'lerine baksın: kilitlerin sunucuda zorlanması (istemci kapıyı silse bile kilitli bölgeden toplayamaz), veri göçü, XP/coin sömürüsü (aynı eylemi tekrar ederek sınırsız XP), mobil arayüz. KRİTİK'leri düzelt.
 
+**Akış ayarı (kullanıcı onayladı: "mantıklı süre işi hoşuma gitti"):** Kilitler duvar değil, merak kapısı olsun.
+- **Süreye göre eşik:** Simülasyonla (G16'daki XP simülasyonunun aynısı) ilk oturumda medyan oyuncunun Slime Lab'ı 1–2. dakikada, Okyanus'u 6–8. dakikada, Volkan'ı 15–20. dakikada açmasını sağla. Eşikleri buna göre değiştir ve sonuçları ILERLEME'ye yaz. Bu hedefler testli olsun: simülasyon medyanı bu aralıklarda.
+- **İki yol:** Kilit "X keşif **veya** Mixer Seviyesi Y" ile açılsın, hangisi önce gelirse. Tarif bulamayan çocuk da her mix'ten XP alıp sonunda kapıyı açar.
+- **Görünen kapı:** Kapı şeffaf olsun; içerideki ışık, müzik ve malzemeler görünsün. Kapının üstünde "Okyanus: 4/6 🔍 · ya da Seviye 6" yazsın, yanında en yakın keşfin ipucu olsun.
+- **Misafir girişi:** Kilidi açık bir arkadaşının (Roblox arkadaşı ya da aynı sunucuda takip ettiği oyuncu) 30 stud yakınındaysan o bölgeye misafir olarak girebilirsin. Gezebilirsin ama orada mix yapamazsın; kazan "Kendi kilidini açınca mix yapabilirsin" der. Sunucu kontrolünde, testli.
+- Kilitler Robux ile açılmaz (kural).
+
 ## G17 → DUR
 - ILERLEME.md'ye özet ve Studio kontrol listesi: yeni bir hesapla ilk 10 dakikayı oyna (ilk kilit kaç dakikada açıldı, hedefler hep anlaşılır mıydı, seviye 3–4'e ulaşıldı mı).
 
@@ -504,6 +511,20 @@ Hedef: ~20 Aralık civarı yayında ve etkinlik açık. Önce TASARIM.md'ye "Etk
 - Tasarımı olmayan ekranları (butik, karakter, defter, ayarlar, kilit, seviye atlama, günlük hediye) aynı dille güncelle.
 - Telefon kontrolü: Studio'da 3 cihaz görünümünde (küçük telefon, büyük telefon, tablet) ekran görüntüsü alınamıyorsa en azından yerleşim mantığını saf fonksiyonla test et: güvenli bölgelerde etkileşimli öğe yok, hiçbir düğme 44 px'ten küçük değil (ölçeklenmiş hâlde).
 - Bitince harita-testci yerine ayrıca bir "arayüz denetimi" yap: kontrast (metin/zemin ≥4.5:1, renkler ARAYUZ.md'den), dokunma hedefleri, güvenli bölgeler. Sonucu `docs/ARAYUZ_RAPORU.md`'ye yaz.
+
+## G17b – Fotoğraf Stüdyosu: mağaza görselleri oyunun kendisinden (kullanıcı: "önce kendimiz en iyisini deneyelim")
+Hedef: Roblox mağazası için oyun ikonu (512×512), 3 kapak görseli (1920×1080) ve 9 ürün ikonu (512×512), **oyunun gerçek modelleri ve gerçek ışığıyla**. Çizim ya da yapay zekâ görseli kullanılmayacak.
+- **Sadece Studio'da çalışan bir sahne** (`RunService:IsStudio()`): oyun dünyasından ayrı, ada altında bir "foto stüdyosu". Future ışıklandırma, Atmosphere, Bloom, DepthOfField, ColorCorrection. Mor-pembe stüdyo arka planı, 3 nokta ışık (ana, dolgu, arka kontur ışığı), zemin yansıması.
+- **Kamera ön ayarları:** F9 ile sıradaki çekime geç, F10 ile arayüzü gizle. Kullanıcı her ön ayarda Studio'nun ekran görüntüsü aracıyla çeker. Her çekim için ekranın köşesinde küçük bir etiket olsun ("ikon_galaksi_sapka 1/13"); çekimde görünmesin, F10 bunu da gizlesin.
+- **Çekimler:**
+  - Ürünler: her kozmetik, avatar üstünde ya da tek başına, 3/4 açıyla; arka planda ürünün renginde parıltı.
+  - Oyun ikonu: kazandan fırlayan sonuç, şaşkın ve mutlu iki avatar.
+  - Kapak 1: kazan mix anı, patlama ve renkler.
+  - Kapak 2: Keşif Defteri ve "DÜNYA İLKİ" billboard'u.
+  - Kapak 3: kış meydanı; dev ağaç, Kar Dede, geyikler.
+- **Avatar pozları:** Stüdyo avatarı (R15) ve hazır animasyonlarla (zıplama, şaşırma, alkış) sabitlenmiş kare. Yüz ifadesi abartılı mutlu olsun.
+- Planlayıcı çekimlere logo, yazı ve kontur ekleyip son hâline getirecek. Çekimler `assets/magaza/ham/` altına konur.
+- Bu görev modeller üretildikten sonra en iyi sonucu verir. Modeller henüz yoksa sahneyi ve ön ayarları kur, çekimi "modeller gelince" diye ILERLEME'ye not et.
 
 ## G18a – Etkinlik altyapısı
 - `src/shared/Events.luau` (saf, testli): etkinlik tanımı `{id, startUtc, endUtc, ...}`; sunucu saatine göre aktif mi? Kış Mix: 2026-12-19 00:00 UTC – 2027-01-07 00:00 UTC (Config'den değişebilir). Studio'da test için `Config.ForceEvent` niteliği.
