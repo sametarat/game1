@@ -12,6 +12,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local MapLayout = require(ReplicatedStorage.Shared.MapLayout)
 local Shapes3D = require(ReplicatedStorage.Shared.Shapes3D)
 local Models = require(ReplicatedStorage.Shared.Models)
+local PartRules = require(ReplicatedStorage.Shared.PartRules)
 
 local MapBuilder = {}
 
@@ -323,11 +324,19 @@ local function buildFence(root: Folder)
 			Color = Color3.fromRGB(150, 105, 75),
 			Material = Enum.Material.Wood,
 		})
-		-- Invisible guard above the low fence: a jump (7.2 studs) must not carry anyone off the island.
+	end
+	-- Invisible guard above the low fence: a jump (7.2 studs) must not carry anyone off the island.
+	-- One guard per two fence segments (a straight chord just inside the fence) halves the parts.
+	local guards = segments / 2
+	local chord = 2 * r * math.sin(math.pi / guards)
+	for i = 1, guards do
+		local a = (i - 0.5) / guards * 2 * math.pi
+		local inner = r * math.cos(math.pi / guards) -- the chord's middle lies a bit inside the circle
+		local position = Vector3.new(math.cos(a) * inner, 8.5, math.sin(a) * inner)
 		part(root, {
 			Name = "FenceGuard",
-			Size = Vector3.new(length + 0.3, 12, 0.6),
-			CFrame = CFrame.lookAt(position + Vector3.new(0, 7.25, 0), Vector3.new(0, 8.5, 0)),
+			Size = Vector3.new(chord + 0.6, 12, 0.6),
+			CFrame = CFrame.lookAt(position, Vector3.new(0, 8.5, 0)),
 			Transparency = 1,
 			CastShadow = false,
 		})
@@ -1260,6 +1269,36 @@ function MapBuilder.build(): BuiltMap
 	local spawnFolder = Instance.new("Folder")
 	spawnFolder.Name = "IngredientSpawns"
 	spawnFolder.Parent = root
+
+	-- Physics/render settings for every static part (Shared.PartRules, 7c). Characters (the
+	-- shopkeeper) and the runtime folders (spawn points, secret spots) are left alone.
+	local function inCharacter(d: Instance): boolean
+		local model = d:FindFirstAncestorWhichIsA("Model")
+		while model do
+			if model:FindFirstChildOfClass("Humanoid") then
+				return true
+			end
+			model = model:FindFirstAncestorWhichIsA("Model")
+		end
+		return false
+	end
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and not inCharacter(d) then
+			local size = d.Size
+			local rules = PartRules.settingsFor({
+				name = d.Name,
+				folder = if d.Parent then d.Parent.Name else "",
+				maxSize = math.max(size.X, size.Y, size.Z),
+				transparency = d.Transparency,
+				canCollide = d.CanCollide,
+			})
+			d.Anchored = rules.anchored
+			d.CanTouch = rules.canTouch
+			d.CastShadow = rules.castShadow
+			d.CanCollide = rules.canCollide
+			d.CanQuery = rules.canQuery
+		end
+	end
 
 	root.Parent = workspace
 	return {

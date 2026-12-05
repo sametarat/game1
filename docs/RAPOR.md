@@ -436,3 +436,31 @@ Her madde ayrı commit'te. Push yapılmadı.
   - SpawnAudit `print` ile yazıyor.
   - Yeni ses anahtarlarının ID'si ya dolu ya da "boş kalabilir" listesinde, yani eksik ses uyarısı çıkmayacak.
 - **Motor içi test:** Yine 2. adımda 403 verdi (Saved yükleme izni yok). Bu yüzden Output'u ben göremiyorum; Studio'da bir kez açıp bakman gerekiyor.
+
+## Akıcılık ve yükleme (7a–7f)
+
+### 7c. Harita parça ayarları ve birleştirme
+Harita kodla kurulmaya devam ediyor (hazır model yok).
+- **`Shared.PartRules`:** MapBuilder kurduğu her sabit parçaya bu kuralları uyguluyor. Dükkâncı karakterine dokunulmuyor.
+  - **Anchored:** Hepsi.
+  - **CanTouch:** Hiçbiri. Haritada `Touched` kullanan parça yok.
+  - **CastShadow:** Sadece ada üstündeki büyük ve dolu parçalar. 3 stud'dan küçük süsler, yarı saydam parçalar, zemin ve yollar ile uzak manzara (gökyüzü simgeleri, adacıklar, şelaleler, bulutlar, balon) gölge düşürmüyor.
+  - **CanCollide ve CanQuery:** Uzak manzarada kapalı. Yürünen her şey (çit, görünmez çit koruması, bulut basamakları) aynen kalıyor.
+- **Birleştirme:** Çitin görünmez koruma parçaları 40'tan 20'ye indi (iki çit parçasına bir düz duvar).
+- **Ölçüm:** `lune run scripts/count_parts`, haritayı Studio olmadan, Lune'un Roblox kütüphanesiyle kuruyor ve sayıyor.
+
+| | Öncesi | Sonrası |
+|---|---|---|
+| Harita parçası | 404 | 384 |
+| CastShadow açık | 306 | 212* |
+| CanCollide açık | 209 | 189 |
+| CanQuery açık | 275 | 189 |
+| CanTouch açık | 279 | 0 |
+| Anchored olmayan | 0 | 0 |
+
+\* Lune'da vitrin eşyaları gerçek boyutlarında kurulamıyor (77 parça varsayılan 4 stud boyutunda sayılıyor). Oyunda bunlar 1,4 stud'dan küçük, yani gölge düşürmüyor. Gerçek sayı yaklaşık 212 − 77 = **~135**.
+
+Bu sayılara malzeme noktaları (oyuncu sayısına göre 10–23 nokta, her biri 3–9 parça), gizli noktalar (5 nokta, her biri 3–5 parça) ve oyuncuların pet'leri dahil değil.
+
+- **Test:** `tests/partrules.spec.luau`. Görünmez çit korumasının oyuncuyu hâlâ durdurduğunu da kontrol ediyor.
+- **Motor içi test:** Harita değişti; yine 2. adımda 403 verdi.
