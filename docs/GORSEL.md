@@ -28,6 +28,37 @@ Her istemin sonuna şu stil eki eklenir:
 
 Modeller `ReplicatedStorage.Assets.Models` klasörüne, aşağıdaki **kimlik (ID)** adıyla kaydedilir. Beğenilmeyen bir model 2–3 kez yeniden üretilir, en iyisi seçilir.
 
+### İlk yayın sırası (16 model, kopyala-yapıştır)
+İlk yayın için sadece bunlar yeter: 10 malzeme (her oyuncu her an görüyor) ve 6 Epic (oyunun en büyük "vay" anları). Kalan 25 sonuç ileride.
+
+**Studio'da her biri için:**
+1. Assistant'ı aç ve `/generate_mesh` yaz, ardından aşağıdaki satırı yapıştır.
+2. Beğenmezsen aynı satırla 1–2 kez daha üret, en iyisini seç.
+3. Çıkan modeli Explorer'da `ReplicatedStorage → Assets → Models` klasörüne taşı (klasörler Rojo ile zaten var).
+4. Modelin adını soldaki **ID** ile birebir aynı yap (büyük/küçük harf dahil).
+5. Hepsi bitince **File → Save to Roblox**. Rojo modelleri silmez (`$ignoreUnknownInstances`).
+
+Boyut, konum ve yüzme hareketini oyun kendisi ayarlıyor; modeli büyütüp küçültmene gerek yok.
+
+| # | ID | Yapıştırılacak satır |
+|---|---|---|
+| 1 | Kitten | `a tiny fluffy orange kitten sitting, huge sparkly eyes, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 2 | Plushie | `a soft brown teddy bear plush toy with stitched details, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 3 | BubbleTea | `a cup of bubble tea with a big straw and tapioca pearls, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 4 | Slime | `a wobbly green slime blob with two eyes, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 5 | Squishy | `a soft pink squishy toy shaped like a dumpling with a cute face, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 6 | Glitter | `a small jar overflowing with purple and pink glitter sparkles, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 7 | Shark | `a cute chubby blue cartoon shark smiling, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 8 | Rainbow | `a small puffy rainbow arch with two little clouds at the ends, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 9 | DinoEgg | `a speckled green dinosaur egg with a small crack, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 10 | Rocket | `a small red and white toy rocket with fins, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 11 | CrystalDragon | `a small dragon made of shiny purple crystals, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 12 | Unicorn | `a cute white unicorn with a rainbow mane and sparkles, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 13 | JetShark | `a blue shark with a jet engine on its back and goggles, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 14 | RocketRex | `a little T-rex riding a red rocket, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 15 | RainbowRaptor | `a raptor dinosaur with rainbow feathers, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+| 16 | Megalodon | `a huge friendly prehistoric shark with big teeth, cute chunky cartoon style, bright saturated colors, rounded shapes, clean simple shapes, game asset` |
+
 ### Malzemeler (10)
 | ID | İstem |
 |---|---|

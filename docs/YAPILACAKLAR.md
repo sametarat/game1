@@ -309,5 +309,13 @@ Kurallar CLAUDE.md "Para kazanma kuralları" ve "Satın almalar" bölümleri. Ö
 ## G12b – Kıdemli inceleme (satın alma odaklı)
 - `kidemli-inceleyici`'yi G12a–G12 commit'leri için çalıştır; özellikle satın alma, makbuz idempotentliği, coin harcama yarışları ve çocuk güvenliği kurallarına baksın. Raporu `docs/INCELEME_RAPORU.md`'ye yeni bölüm olarak ekle, KRİTİK'leri düzelt.
 
+## G12c – Bildirimler görünmüyor (kullanıcı playtest'te bildirdi, G13'ten önce yap)
+Kullanıcı: "Satın alınca bakiye bitince sadece ses var." Sebep: `Hud.noticeLabel` ZIndex'i varsayılan (1); dükkân paneli (ZIndex 4–5) ekranın ortasını kapladığı için uyarı panelin altında kalıyor. Ayrıca `ui.boop` sesi boş.
+- Bildirim etiketi her panelin üstünde görünsün (ZIndex ≥ 20 ya da ayrı, DisplayOrder'ı yüksek bir ScreenGui) ve panel açıkken panelin hemen altında/üstünde okunur bir yerde dursun. Mobilde de görünür olsun.
+- **Yetersiz coin mesajı yol göstersin:** `Yeterli coin yok: {price} lazım, sende {coins} var. Haritadan ücretsiz malzeme topla!` (EN/TR, Strings'e). Sunucu `NotEnoughCoins` ile birlikte fiyatı da göndersin ya da istemci kendi state'inden doldursun.
+- Alınamayan malzemenin "Satın Al" düğmesi gri ve üstünde küçük bir kilit/“{fark} coin eksik” yazısı olsun; tıklanınca aynı mesaj çıksın (sunucuya boş istek gitmesin).
+- Diğer bildirim kodları da (TooFar, AlreadyBrewing, EggPending vb.) panel açıkken görünür olmalı; hepsini Studio'da dene.
+- `ui.boop` için yumuşak bir ses seç: `docs/SES.md`'deki arama kelimesiyle bulamazsan `ui.pop` sesini daha düşük perdeyle (0.8) kullan.
+
 ## G13 → DUR
 - ILERLEME.md'ye özet yaz, kullanıcıya: pet sorununun kök nedeni, Studio'da elle test listesi ve URUNLER.md'deki oluşturulacak ürünler.
