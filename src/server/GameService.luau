@@ -461,7 +461,12 @@ end
 local function onLoaded(player: Player, data: Data)
 	-- A player who has never brewed is new: only they go through the onboarding funnel.
 	Analytics.playerJoined(player, data.stats.totalMixes == 0)
+	-- Rewards already earned (e.g. before achievements existed) and pack ingredients that were
+	-- waiting for room arrive now.
+	local unlocked = PlayerData.unlockAchievements(data)
+	PlayerData.drainStash(data)
 	sendState(player, data)
+	task.delay(3, notifyUnlocked, player, unlocked)
 	-- Filter the display name now (it yields once), so announcements later never wait on it.
 	task.spawn(TextFilter.playerName, player)
 	-- A Mystery Egg from last time lands again, or opens right away if it is old.
