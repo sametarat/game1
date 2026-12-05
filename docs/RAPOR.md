@@ -528,3 +528,38 @@ Bu sayılara malzeme noktaları (oyuncu sayısına göre 10–23 nokta, her biri
 - **Persistent:** `MixWorld` artık Folder değil, `ModelStreamingMode = Persistent` olan bir Model. Kazan, pano, bölge tabelaları ve geri kalan bütün harita tur sırasında hiç boş ya da parça parça görünmüyor. Harita küçük (~384 parça) olduğu için tamamının kalıcı olması sorun değil.
 - **Testler:** `tests/loading.spec.luau`, 5 test.
 - **Studio'da bakılmalı:** Yükleme ekranının telefonda nasıl göründüğü ve ilk görüntüye kadar geçen süre.
+
+### 7f. Kod tarafı öncesi/sonrası (kare hızı ve bellek Studio'da senin ölçümün)
+| | Öncesi | Sonrası |
+|---|---|---|
+| Harita parçası | 404 | 384 |
+| Gölge düşüren parça | 306 | ~135 (Lune'da sayılan: 212, nedeni 7c'de) |
+| CanTouch açık | 279 | 0 |
+| CanQuery açık | 275 | 189 |
+| Sürekli her karede çalışan döngü | 3 | 1 (sadece yumurta varken) |
+| Kısa süreli her karede döngü | 7 | 7 |
+| Parçacık hızı sınırı | yok | 20/sn (düşük kalitede ×0,4) |
+
+## 8. Bölge dosyaları
+- **Yer:** `src/shared/Zones/` altında `Volcano.luau`, `Ocean.luau`, `ToyMarket.luau`, `SlimeLab.luau` ve onları yükleyen `init.luau`.
+- **Her dosyada:** ad (EN/TR), yön, malzemeler, zemin rengi ve malzemesi, gökyüzü teması, ortam sesi (id ve hız), gizli nokta elementleri ve adayları, Studio model adı.
+- **Bu dosyalardan okuyanlar:**
+  - `MapLayout.Zones` ve `MARKET_ZONE` (`market = true` olan bölge)
+  - `ZoneSky.Themes`
+  - `SoundCatalog` (`ambience.*` ve `LOOP_SPEED`)
+  - `SecretSpots.Elements`
+  - `Strings` (`zone.*`)
+- **Eski listeler:** Kaldırıldı.
+- **Davranış:** Değişmedi.
+  - Harita yine 384 parça.
+  - Bütün eski testler aynı sonuçla geçiyor (sıra, adaylar, temalar, sesler).
+- **Yeni bölge = yeni dosya:** Yeni bölge eklenmedi.
+  - Kodla yazılmış süsü olmayan bir bölgenin ortasına basit bir işaret taşı konur.
+  - `ReplicatedStorage.Assets.Models.Zone_<Bölge>` diye bir Studio modeli varsa, kodla kurulan orta parçanın yerine o kullanılır.
+- **Testler:** `tests/zones.spec.luau`, 4 test:
+  - her dosya yükleniyor ve sıra sabit
+  - her dosyada gerekli alanlar var
+  - beş tüketici de dosyalardan okuyor
+  - başka bir yerde elle yazılmış bölge listesi kalmadı
+- **Motor içi test:** Yine 2. adımda (kaydetme) 403 verdi: "Scope not authorized". Anahtarın Place kaydetme yetkisi yok.
+- **Sonuç:** Testler 224/224, `scripts/analyze.sh` hatasız geçiyor, `rojo build` sorunsuz.

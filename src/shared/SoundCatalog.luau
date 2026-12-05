@@ -5,6 +5,8 @@
 -- the sound is skipped silently (Studio prints one warning listing them). "rbxasset://" ids are
 -- temporary built-in placeholders until the Creator Store ids are picked (docs/SES.md).
 
+local Zones = if script then require(script.Parent.Zones) else require("./Zones")
+
 local SoundCatalog = {}
 
 export type Group = "Music" | "SFX" | "UI" | "Ambience"
@@ -38,7 +40,7 @@ SoundCatalog.DUCK = { level = 0.4, downSeconds = 0.4, upSeconds = 1, groups = { 
 SoundCatalog.AMBIENCE = { maxVolume = 0.08, rollOffMin = 15, rollOffMax = 60, fadeSeconds = 1.5 }
 
 -- Playback speed of looping sounds that differ from 1 (the volcano bubbles lower than the lab).
-SoundCatalog.LOOP_SPEED = { ["ambience.Volcano"] = 0.85 } :: { [string]: number }
+SoundCatalog.LOOP_SPEED = {} :: { [string]: number }
 SoundCatalog.PITCH_JITTER = 0.05
 
 local function entry(
@@ -106,13 +108,9 @@ SoundCatalog.Sounds = {
 	-- Soft, quiet "+1" flight whoosh (0.5: never sudden or loud).
 	["ui.whoosh"] = entry("UI", 0.35, { "rbxasset://sounds/swoosh.wav" }, false, 0.08, false),
 	["ui.boop"] = entry("UI", 0.25, { "rbxassetid://17208204604" }, false, 0.3, false),
-	-- Natural sound per zone (3D at the zone, see AMBIENCE). Plaza: birds + a light breeze;
-	-- Ocean: waves; Slime Lab and Volcano: bubbling (Volcano lower, LOOP_SPEED); market: wind chimes.
+	-- Natural sound per zone (3D at the zone, see AMBIENCE): the plaza's here (birds + a light
+	-- breeze, id to be chosen); every zone's own comes from its zone file (added below).
 	["ambience.Plaza"] = entry("Ambience", 0.08, {}, false, 0, true),
-	["ambience.Volcano"] = entry("Ambience", 0.08, { "rbxassetid://318794788" }, false, 0, true),
-	["ambience.Ocean"] = entry("Ambience", 0.08, { "rbxassetid://137826155053556" }, false, 0, true),
-	["ambience.SlimeLab"] = entry("Ambience", 0.08, { "rbxassetid://318794788" }, false, 0, true),
-	["ambience.ToyMarket"] = entry("Ambience", 0.08, {}, false, 0, true),
 	-- Music only in moments (no background music): a short happy jingle on a new discovery, and
 	-- the hourly event's music (later).
 	["jingle.discover"] = entry("Music", 0.45, {}, false, 1, false),
@@ -128,11 +126,23 @@ SoundCatalog.Sounds = {
 -- Keys that stay silent on purpose for now (no id chosen yet); no Studio warning for them.
 SoundCatalog.OPTIONAL = {
 	["ambience.Plaza"] = true,
-	["ambience.ToyMarket"] = true,
 	["pet.idle"] = true,
 	["jingle.discover"] = true,
 	["music.event"] = true,
 } :: { [string]: boolean }
+
+-- Zone ambience from the zone files (Shared.Zones): "ambience.<zone id>", at the ambience level,
+-- with its playback speed; a zone whose sound is not chosen yet stays quiet without a warning.
+for _, zone in Zones.list do
+	local key = "ambience." .. zone.id
+	SoundCatalog.Sounds[key] = entry("Ambience", SoundCatalog.AMBIENCE.maxVolume, zone.ambience.ids, false, 0, true)
+	if zone.ambience.speed then
+		SoundCatalog.LOOP_SPEED[key] = zone.ambience.speed
+	end
+	if #zone.ambience.ids == 0 then
+		SoundCatalog.OPTIONAL[key] = true
+	end
+end
 
 -- Used instead of a key's ids when they fail to load (Sfx checks this once at start).
 SoundCatalog.FALLBACK = {

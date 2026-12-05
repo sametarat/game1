@@ -5,10 +5,12 @@
 -- player can collect from every spot once (personal: one player's pickup never removes it for
 -- anyone else); no daily limit. Pure data and rules, no Roblox APIs; tested with Lune.
 --
--- Candidates are listed per element under their zone id, so a new zone only adds its own block
--- (see docs/TASARIM.md, "Gizli Keşif Noktaları").
+-- Candidates are listed in each zone's own file (Shared.Zones), so a new zone brings its own
+-- (see docs/TASARIM.md, "Gizli Keşif Noktaları" and "Bölge dosyaları").
 
+local Catalog = if script then require(script.Parent.Catalog) else require("./Catalog")
 local MapLayout = if script then require(script.Parent.MapLayout) else require("./MapLayout")
+local Zones = if script then require(script.Parent.Zones) else require("./Zones")
 
 local SecretSpots = {}
 
@@ -52,54 +54,21 @@ local function cloudSpots(): { { number } }
 	return out
 end
 
--- In the order the Map page shows them.
-SecretSpots.Elements = {
-	{
-		id = "Pearl",
-		zone = "Ocean",
-		catalyst = "Water",
-		-- The sandy front and the far sides, by the water.
-		candidates = zoneSpots(
-			"Ocean",
-			{ { -6, -20 }, { 6, -20 }, { -4, -8 }, { 4, -8 }, { -24, 0 }, { 24, 0 }, { -17, -3 } }
-		),
-	},
-	{
-		id = "RainbowDust",
-		zone = "Ocean",
-		catalyst = "Light",
-		-- The back half, under the rainbow arch.
-		candidates = zoneSpots(
-			"Ocean",
-			{ { -8, 6 }, { 8, 6 }, { 0, 12 }, { -16, 10 }, { 16, 10 }, { -7, 21 }, { 7, 21 } }
-		),
-	},
-	{
-		id = "LavaCrystal",
-		zone = "Volcano",
-		catalyst = "Fire",
-		-- Never near the lava pool in the centre: at least 8 studs from it.
-		candidates = zoneSpots(
-			"Volcano",
-			{ { -6, -20 }, { 6, -20 }, { -17, -3 }, { 17, -3 }, { -16, 10 }, { 16, 10 }, { -7, 21 }, { 7, 21 } }
-		),
-	},
-	{
-		id = "SlimeCore",
-		zone = "SlimeLab",
-		catalyst = "Nature",
-		candidates = zoneSpots(
-			"SlimeLab",
-			{ { -6, -20 }, { 6, -20 }, { -8, 6 }, { 8, 6 }, { 0, 12 }, { -24, 0 }, { 24, 0 }, { -4, -8 } }
-		),
-	},
-	{
-		id = "CloudPuff",
-		zone = "ToyMarket",
-		catalyst = "Ice",
-		candidates = cloudSpots(),
-	},
-} :: { Element }
+-- From the zone files (Shared.Zones), zone by zone in zone order (the Map page order).
+-- Candidate spots are hand-picked there; the catalyst mark comes from Shared.Catalog.
+SecretSpots.Elements = {} :: { Element }
+for _, zone in Zones.list do
+	for _, secret in zone.secrets do
+		local info = Catalog.IngredientInfo[secret.id]
+		assert(info and info.secret, zone.id .. " hides " .. secret.id .. ", which is not a special element")
+		table.insert(SecretSpots.Elements, {
+			id = secret.id,
+			zone = zone.id,
+			catalyst = info.catalyst or "",
+			candidates = if secret.onCloudSteps then cloudSpots() else zoneSpots(zone.id, secret.spots or {}),
+		})
+	end
+end
 
 local byId: { [string]: Element } = {}
 for _, element in SecretSpots.Elements do

@@ -3,6 +3,8 @@
 -- The server map builder places everything from here, and tests/map.spec.luau checks distances,
 -- island bounds and overlaps. See docs/GORSEL.md.
 
+local Zones = if script then require(script.Parent.Zones) else require("./Zones")
+
 local MapLayout = {}
 
 MapLayout.ISLAND_RADIUS = 130
@@ -22,41 +24,27 @@ export type Zone = {
 	ingredients: { string },
 	floorColor: { number },
 	floorMaterial: string, -- Enum.Material name
+	model: string, -- Studio model name for the centre piece (ReplicatedStorage.Assets.Models)
 }
 
--- Ingredients spawn in their own zone. Zone names are in Shared.Strings ("zone.<id>").
-MapLayout.Zones = {
-	{
-		id = "Volcano",
-		direction = { 0, -1 },
-		ingredients = { "DinoEgg", "Rocket" },
-		floorColor = { 110, 45, 40 },
-		floorMaterial = "Basalt",
-	},
-	{
-		id = "Ocean",
-		direction = { 1, 0 },
-		ingredients = { "Shark", "Rainbow" },
-		floorColor = { 205, 190, 145 },
-		floorMaterial = "Sand",
-	},
-	{
-		id = "ToyMarket",
-		direction = { 0, 1 },
-		ingredients = { "Plushie", "BubbleTea", "Kitten" },
-		floorColor = { 222, 150, 150 },
-		floorMaterial = "Pavement",
-	},
-	{
-		id = "SlimeLab",
-		direction = { -1, 0 },
-		ingredients = { "Slime", "Squishy", "Glitter" },
-		floorColor = { 105, 90, 135 },
-		floorMaterial = "Slate",
-	},
-} :: { Zone }
-
-MapLayout.MARKET_ZONE = 3 -- the shop stands here
+-- Zones come from their own files (Shared.Zones, one per zone), in their fixed order.
+-- Ingredients spawn in their own zone. Zone names are in the zone files (Strings reads them).
+MapLayout.Zones = {} :: { Zone }
+MapLayout.MARKET_ZONE = 0 -- the shop stands here (set below from the zone marked `market`)
+for index, def in Zones.list do
+	table.insert(MapLayout.Zones, {
+		id = def.id,
+		direction = def.direction,
+		ingredients = def.ingredients,
+		floorColor = def.floorColor,
+		floorMaterial = def.floorMaterial,
+		model = def.model,
+	})
+	if def.market then
+		MapLayout.MARKET_ZONE = index
+	end
+end
+assert(MapLayout.MARKET_ZONE > 0, "no zone is marked as the market")
 
 -- Zone-local coordinates: s = sideways, f = outwards (away from the plaza).
 -- Spawn slots are at least 15 studs apart; the zone centre is kept for the zone's centre piece.

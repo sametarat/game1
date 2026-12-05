@@ -379,3 +379,33 @@ Kontrollü rastgelelik. Kurallar `Shared.SecretSpots`'ta, yerleşim `Server.Secr
 - Pet kancası: `SecretSpotsView.NearestChanged` ve `SecretSpotsView.nearest()`. Pet büyümesi geldiğinde Yavru aşamasından itibaren pet en yakın elemente bakıp zıplayacak; o kısım henüz yok.
 
 **Yeni bölge eklemek:** `SecretSpots.Elements`'e bölge kimliğiyle bir blok eklenir. 8. madde (bölge veri dosyası) gelince bu blok bölgenin kendi dosyasına taşınacak.
+
+## Yükleme ekranı ve akıcılık (2026-12-05)
+- **Yükleme ekranı:** `src/first` (ReplicatedFirst) içinde. Kazan, "Karıştırılıyor… / Mixing…" yazısı ve ilerleme çubuğu var.
+  - Sırayla bekliyor: oyun yüklensin, sunucu `MixWorld`'ü kurup `Ready` işaretini koysun, `PreloadAsync` bitsin.
+  - En fazla 12 sn kalıyor. Kalkınca oyuncuya `LoadingDone` işareti konuyor.
+- **Merak turu:** `LoadingDone` gelince başlıyor (en geç 15 sn sonra).
+- **Streaming:** StreamingEnabled açılırsa tur, her durağın çevresini önceden ister (`RequestStreamAroundAsync`).
+- **MixWorld:** `ModelStreamingMode = Persistent` olan bir Model.
+- **Parça ayarları:** `Shared.PartRules` kurallarıyla belirleniyor. Yeni harita parçası ekleyen buna bakmalı.
+- **Her karede çalışan döngüler:** Kalıcı olarak sadece yumurta oku çalışıyor. Hareketler TweenService ile yapılıyor. `tests/quality.spec.luau` dosya başına bütçeyi sayar.
+- **Grafik kalitesi:** Kalite düşükken (1–3) parçacıklar %40'a iner, eski tip efektler kapanır, ışıklar kısılır (`Shared.Quality`).
+
+## Bölge dosyaları (2026-12-05)
+- **Yer:** Her bölge `src/shared/Zones/<Bölge>.luau` dosyasında tek başına tanımlı.
+- **İçerik:**
+  - Adı (EN/TR)
+  - Yönü
+  - Malzemeleri
+  - Zemin rengi ve malzemesi
+  - Gökyüzü teması
+  - Ortam sesi (id'ler ve hız)
+  - Gizli nokta elementleri ve aday noktaları
+  - Studio model adı (`Zone_<Bölge>`)
+- **Okuyanlar:** `MapLayout`, `ZoneSky`, `SoundCatalog` (`ambience.<Bölge>`), `SecretSpots` ve `Strings` (`zone.<Bölge>`) bu dosyalardan okur. Başka hiçbir yerde bölge listesi elle yazılmaz (test kontrol eder).
+- **Yeni bölge = yeni dosya:**
+  - `order` bir sonraki sayı olmalı. Mevcut sıralar asla değişmez, çünkü kayıtlı Gizemli Yumurtalar bölgeyi sırasıyla tutar.
+  - Dosya adı ve `id` aynı olmalı.
+  - Gizli nokta elementi `Catalog`'da `secret = true` olmalı.
+  - Kodla yazılmış süs parçaları yoksa, Studio modeli gelene kadar bölgenin ortasında basit bir işaret taşı durur.
+  - Ada ve halka şu an 4 bölgeye göre ölçülü. 5. bölge eklenirken harita ölçüleri (yön, uzaklık, köprü) ayrıca ele alınmalı.

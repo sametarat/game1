@@ -242,7 +242,7 @@ local function zoneDecor(parent: Instance, zoneId: string, x: number, z: number,
 				})
 			end
 		end)
-	else
+	elseif zoneId == "SlimeLab" then
 		placeOr("SlimeVat", parent, base, 7, true, function()
 			part(parent, {
 				Name = "SlimeVat",
@@ -262,11 +262,30 @@ local function zoneDecor(parent: Instance, zoneId: string, x: number, z: number,
 				Material = Enum.Material.Metal,
 			})
 		end)
+	else
+		-- A zone without its own coded pieces (a new zone file): a simple glowing marker stone
+		-- until its Studio model arrives.
+		part(parent, {
+			Name = "ZoneStone",
+			Size = Vector3.new(3, 4, 3),
+			CFrame = base * CFrame.new(0, 2, 0) * CFrame.Angles(0, math.rad(45), 0),
+			Color = Color3.fromRGB(200, 190, 240),
+			Material = Enum.Material.Rock,
+		})
 	end
 end
 
--- The centre piece of a zone, recognisable from far away.
+-- The centre piece of a zone, recognisable from far away. The zone file's Studio model
+-- (ReplicatedStorage.Assets.Models[zone.model]) replaces the coded one when it exists.
 local function zoneCentre(parent: Instance, zoneId: string, x: number, z: number)
+	for _, zone in MapLayout.Zones do
+		if zone.id == zoneId then
+			local at = CFrame.new(x, MapLayout.ZONE_FLOOR_TOP, z)
+			if Models.place(zone.model, at, MapLayout.ZONE_RADIUS * 2, parent, true) then
+				return
+			end
+		end
+	end
 	if zoneId == "Volcano" then
 		local pool =
 			disc(parent, "LavaPool", x, z, 4, 0.3, 0.35, Color3.fromRGB(230, 100, 30), Enum.Material.SmoothPlastic)

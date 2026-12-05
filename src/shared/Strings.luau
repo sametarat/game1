@@ -4,6 +4,8 @@
 -- Roblox automatic translation can still handle other languages.
 -- The ingredient set is the same for every language and region.
 
+local Zones = if script then require(script.Parent.Zones) else require("./Zones")
+
 local Strings = {}
 
 Strings.DEFAULT = "en"
@@ -68,10 +70,6 @@ local en: { [string]: string } = {
 	["result.CloudBoba"] = "Cloud Boba",
 	["result.Gloop"] = "Gloop",
 	-- Zones, rarities, kinds
-	["zone.Volcano"] = "Volcano",
-	["zone.Ocean"] = "Ocean & Rainbow",
-	["zone.ToyMarket"] = "Toy Market",
-	["zone.SlimeLab"] = "Slime Lab",
 	["rarity.Common"] = "Common",
 	["rarity.Rare"] = "Rare",
 	["rarity.Epic"] = "Epic",
@@ -243,10 +241,6 @@ local tr: { [string]: string } = {
 	["result.CloudKitty"] = "Bulut Kedicik",
 	["result.CloudBoba"] = "Bulut Boba",
 	["result.Gloop"] = "Gloop",
-	["zone.Volcano"] = "Volkan",
-	["zone.Ocean"] = "Okyanus ve Gökkuşağı",
-	["zone.ToyMarket"] = "Oyuncak Pazarı",
-	["zone.SlimeLab"] = "Slime Laboratuvarı",
 	["rarity.Common"] = "Sıradan",
 	["rarity.Rare"] = "Nadir",
 	["rarity.Epic"] = "Destansı",
@@ -357,6 +351,16 @@ local tr: { [string]: string } = {
 }
 
 Strings.Tables = { en = en, tr = tr } :: { [string]: { [string]: string } }
+
+-- Zone names come from the zone files ("zone.<id>"), so a new zone brings its own names.
+for _, zone in Zones.list do
+	for language, name in zone.names do
+		local texts = Strings.Tables[language]
+		if texts then
+			texts["zone." .. zone.id] = name
+		end
+	end
+end
 
 -- "tr-tr", "tr_TR" or "TR" -> "tr"; anything unsupported -> "en".
 function Strings.resolveLocale(localeId: unknown): string

@@ -5,6 +5,7 @@
 -- haze and time of day change, never Lighting.Brightness or Bloom.
 
 local MapLayout = if script then require(script.Parent.MapLayout) else require("./MapLayout")
+local Zones = if script then require(script.Parent.Zones) else require("./Zones")
 
 local ZoneSky = {}
 
@@ -39,55 +40,11 @@ ZoneSky.Themes = {
 		cloudColor = { 255, 255, 255 },
 		clockTime = 14,
 	},
-	-- Orange-pink sunset, a little hazy.
-	Volcano = {
-		atmosphereColor = { 255, 170, 140 },
-		atmosphereDecay = { 230, 110, 120 },
-		density = 0.34,
-		haze = 2,
-		tint = { 255, 225, 210 },
-		saturation = 0.2,
-		cloudCover = 0.5,
-		cloudColor = { 255, 190, 170 },
-		clockTime = 17.4,
-	},
-	-- Clear bright blue with white puffy clouds.
-	Ocean = {
-		atmosphereColor = { 190, 225, 255 },
-		atmosphereDecay = { 110, 170, 240 },
-		density = 0.22,
-		haze = 0.6,
-		tint = { 245, 252, 255 },
-		saturation = 0.2,
-		cloudCover = 0.6,
-		cloudColor = { 255, 255, 255 },
-		clockTime = 13,
-	},
-	-- Purple-green dusk where the stars show.
-	SlimeLab = {
-		atmosphereColor = { 170, 150, 215 },
-		atmosphereDecay = { 110, 170, 130 },
-		density = 0.32,
-		haze = 1.6,
-		tint = { 235, 245, 255 },
-		saturation = 0.1,
-		cloudCover = 0.35,
-		cloudColor = { 190, 170, 230 },
-		clockTime = 17.8, -- dusk, but the sun is still up so the dark floor stays readable
-	},
-	-- Cotton-candy pink and peach pastel.
-	ToyMarket = {
-		atmosphereColor = { 255, 205, 220 },
-		atmosphereDecay = { 255, 180, 170 },
-		density = 0.27,
-		haze = 1.4,
-		tint = { 255, 245, 245 },
-		saturation = 0.18,
-		cloudCover = 0.55,
-		cloudColor = { 255, 230, 240 },
-		clockTime = 15.5,
-	},
 } :: { [string]: Theme }
+-- Every zone's own theme comes from its zone file (Shared.Zones).
+for _, zone in Zones.list do
+	ZoneSky.Themes[zone.id] = zone.sky :: any
+end
 
 local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)

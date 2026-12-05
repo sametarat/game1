@@ -40,8 +40,27 @@ local loaded = {}
 local function marker(dir: string)
 	return setmetatable({ __dir = dir }, {
 		__index = function(self, key)
+			local dir = rawget(self, "__dir")
 			if key == "Parent" then
-				return marker(string.match(rawget(self, "__dir"), "^(.*)/[^/]+$") or "src")
+				return marker(string.match(dir, "^(.*)/[^/]+$") or "src")
+			end
+			-- Folder modules (Shared.Zones): list the module files next to init.luau.
+			if key == "GetChildren" then
+				return function()
+					local children = {}
+					for _, name in fs.readDir(dir) do
+						local base = string.match(name, "^(.+)%.luau$")
+						if base and base ~= "init" then
+							table.insert(children, marker(dir .. "/" .. base))
+						end
+					end
+					return children
+				end
+			end
+			if key == "IsA" then
+				return function()
+					return true
+				end
 			end
 			return marker(rawget(self, "__dir") .. "/" .. key)
 		end,
@@ -51,6 +70,9 @@ local loadModule
 local function req(target)
 	if type(target) == "table" and rawget(target, "__dir") then
 		local path = rawget(target, "__dir") .. ".luau"
+		if not fs.isFile(path) then
+			path = rawget(target, "__dir") .. "/init.luau"
+		end
 		return loadModule(path)
 	end
 	error("unsupported require " .. tostring(target))
@@ -82,7 +104,7 @@ function loadModule(path: string)
 	local env = setmetatable({
 		game = gameProxy,
 		workspace = workspace,
-		script = marker(string.gsub(path, "%.luau$", "")),
+		script = marker((string.gsub(string.gsub(path, "/init%.luau$", ""), "%.luau$", ""))),
 		require = req,
 		Instance = roblox.Instance,
 		Vector3 = roblox.Vector3,
