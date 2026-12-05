@@ -401,3 +401,13 @@ Her madde ayrı commit'te. Push yapılmadı.
   - Sonradan eklenen SpawnLocation'lar da kapatılıyor.
   - Bunlar `print` ile yazılıyor, uyarı (`warn`) değil.
 - **Testler:** İzin verilen yol, harita kurulduktan sonra çalışması, harita spawn'ının adı ve yeri.
+
+### 4. Tur kamerası duraklar arasında yüksekten kavis çiziyor
+- **Önceki:** Kamera iki durak arasında düz bir çizgide kayıyordu; Okyanus → Slime geçişi alçaktan, Mix Bilgisayarı'nın yanından geçiyordu.
+- **Şimdi:** Kamera her geçişte 25 stud yükseklikteki bir ara noktadan kavis çiziyor (`IntroTour.arcPoint`). Okyanus → Slime geçişi meydanın üstünden geçiyor.
+  - Zaten yüksekten başlayan geçiş (genel görünüm → Okyanus) düz kalıyor.
+  - Sine yumuşaklığı korunuyor. İlerlemeyi bir `NumberValue` tween'i taşıyor, yani her karede çalışan yeni bir döngü yok.
+- **Test:**
+  - Kavisin ortası en az 25 stud yüksekte.
+  - Hiçbir geçiş uçlarından daha alçağa inmiyor.
+  - Kamera Mix Bilgisayarı'na 12 stud'dan fazla yaklaşmıyor; tek istisna, durağın kendisi daha yakın olan pano çekimi.

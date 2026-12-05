@@ -90,4 +90,38 @@ return T.describe("IntroTour", function()
 		PlayerData.sanitize(old)
 		T.expectEqual(old.introSeen, false)
 	end)
+
+	T.it("between stops the camera swings high (~25 studs), never skimming past the Mix Computer", function()
+		local MapLayout = require("../src/shared/MapLayout")
+		local computer = { MapLayout.COMPUTER[1], 4, MapLayout.COMPUTER[2] }
+		local stops = IntroTour.STOPS
+		for i = 2, #stops do
+			local from, to = stops[i - 1].position, stops[i].position
+			if from and to then
+				local mid = IntroTour.arcPoint(from, to, 0.5)
+				T.expectTrue(mid[2] >= math.min(IntroTour.ARC_HEIGHT, math.max(from[2], to[2])) - 0.01, stops[i].id)
+				local function away(p: { number }): number
+					return math.sqrt((p[1] - computer[1]) ^ 2 + (p[2] - computer[2]) ^ 2 + (p[3] - computer[3]) ^ 2)
+				end
+				-- No closer than 12 studs, unless a stop itself is that close (the billboard shot).
+				local limit = math.min(12, away(from), away(to)) - 0.01
+				for k = 0, 20 do
+					local p = IntroTour.arcPoint(from, to, k / 20)
+					local d = away(p)
+					T.expectTrue(d >= limit, string.format("%s passes %.1f studs from the computer", stops[i].id, d))
+					T.expectTrue(p[2] >= math.min(from[2], to[2]) - 0.01, stops[i].id .. " dips below its ends")
+				end
+			end
+		end
+		-- Ocean -> Slime Lab in particular peaks at the waypoint height over the plaza.
+		local ocean, slime = stops[2].position :: { number }, stops[3].position :: { number }
+		local mid = IntroTour.arcPoint(ocean, slime, 0.5)
+		T.expectTrue(math.abs(mid[2] - 25) < 0.01)
+		-- Ends are exact; a move that starts high stays straight.
+		local a = IntroTour.arcPoint(ocean, slime, 0)
+		T.expectEqual(a[1], ocean[1])
+		T.expectEqual(a[2], ocean[2])
+		local straight = IntroTour.arcPoint({ 0, 45, 70 }, { 48, 9, 30 }, 0.5)
+		T.expectTrue(math.abs(straight[2] - 27) < 0.01)
+	end)
 end)

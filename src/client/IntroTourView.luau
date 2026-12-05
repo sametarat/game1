@@ -150,23 +150,40 @@ function IntroTourView.play(options: Options)
 				return
 			end
 			local stop = step.stop
-			local target: CFrame
+			local targetPos: Vector3, targetLook: Vector3
 			if stop.position and stop.lookAt then
-				target = CFrame.lookAt(vec(stop.position), vec(stop.lookAt))
+				targetPos, targetLook = vec(stop.position), vec(stop.lookAt)
 			else
 				local o = IntroTour.PLAYER_OFFSET
 				local at = (root :: BasePart).CFrame
-				target = CFrame.lookAt((at * CFrame.new(o[1], o[2], o[3])).Position, at.Position + Vector3.new(0, 2, 0))
+				targetPos, targetLook = (at * CFrame.new(o[1], o[2], o[3])).Position, at.Position + Vector3.new(0, 2, 0)
 			end
 			showText(stop.textKey)
 			if step.move <= 0 then
-				camera.CFrame = target
+				camera.CFrame = CFrame.lookAt(targetPos, targetLook)
 			else
+				-- Swing through the high waypoint (IntroTour.arcPoint); a NumberValue carries the
+				-- Sine-eased progress so the curve is followed by a tween, not a frame loop.
+				local startPos = camera.CFrame.Position
+				local startLook = startPos + camera.CFrame.LookVector * (targetLook - targetPos).Magnitude
+				local from = { startPos.X, startPos.Y, startPos.Z }
+				local to = { targetPos.X, targetPos.Y, targetPos.Z }
+				local progress = Instance.new("NumberValue")
+				progress.Changed:Connect(function(t: number)
+					if finished then
+						return
+					end
+					local p = IntroTour.arcPoint(from, to, t)
+					camera.CFrame = CFrame.lookAt(Vector3.new(p[1], p[2], p[3]), startLook:Lerp(targetLook, t))
+				end)
 				local tween = TweenService:Create(
-					camera,
+					progress,
 					TweenInfo.new(step.move, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
-					{ CFrame = target }
+					{ Value = 1 }
 				)
+				tween.Completed:Once(function()
+					progress:Destroy()
+				end)
 				currentTween = tween
 				tween:Play()
 			end

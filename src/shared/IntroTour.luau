@@ -70,6 +70,29 @@ function IntroTour.timeline(reduced: boolean?, stops: { Stop }?): ({ Step }, num
 	return steps, t
 end
 
+-- Between stops the camera does not glide in a straight (low) line: it swings up through a
+-- high waypoint (a quadratic curve that peaks at ARC_HEIGHT), so e.g. Ocean -> Slime Lab passes
+-- over the plaza instead of skimming past the Mix Computer. Moves that already start or end
+-- that high stay straight.
+IntroTour.ARC_HEIGHT = 25
+
+-- Camera position at progress t (0-1, already eased) of the move from `from` to `to`.
+function IntroTour.arcPoint(from: { number }, to: { number }, t: number): { number }
+	local u = math.clamp(t, 0, 1)
+	local peak = IntroTour.ARC_HEIGHT
+	local control = { (from[1] + to[1]) / 2, (from[2] + to[2]) / 2, (from[3] + to[3]) / 2 }
+	if math.max(from[2], to[2]) < peak then
+		-- The curve's middle (t = 0.5) reaches exactly `peak`.
+		control[2] = 2 * peak - (from[2] + to[2]) / 2
+	end
+	local a, b, c = (1 - u) * (1 - u), 2 * (1 - u) * u, u * u
+	return {
+		a * from[1] + b * control[1] + c * to[1],
+		a * from[2] + b * control[2] + c * to[2],
+		a * from[3] + b * control[3] + c * to[3],
+	}
+end
+
 -- Plays only on a player's very first visit: never seen it and never mixed (players from before
 -- the tour existed have mixed already, so they are not sent through it).
 function IntroTour.shouldPlay(introSeen: boolean?, totalMixes: number?): boolean
